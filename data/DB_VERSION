@@ -1,5 +1,5 @@
 # Written by offline/package_db.py. cloudbuild.yaml copies gs://<bucket>/<object>,
 # unzips it to data/lca.db, and fails the build unless its SHA-256 matches.
-object: lca-fy2026-v1.db.gz
-sha256: ba4e24907a80f0a77226f6c9b77636098c14a8ec54918c9e19fe361f8b36cfa9
-bytes: 154189824
+object: lca-fy2023-2026-v1.db.gz
+sha256: f2b592cb79ec4b09e2bb30c166cca4cfa1368c2dfd334d0b89ce6361b6ca0819
+bytes: 600629248
