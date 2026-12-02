@@ -1,0 +1,12 @@
+config.yaml
+!config.prod.yaml
+*.db
+*.db-journal
+*.db.gz
+*.xlsx
+raw/
+logs/
+__pycache__/
+.pytest_cache/
+.venv/
+data/build/

@@ -1,0 +1,5 @@
+config.yaml
+*.db
+*.xlsx
+raw/
+__pycache__/

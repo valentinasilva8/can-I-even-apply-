@@ -1,0 +1,11 @@
+{
+  "planted": 42,
+  "controls": 42,
+  "companies": 21,
+  "planted_caught_by_keyword_scan": 32,
+  "controls_false_positive": 0,
+  "missed_sentences": [
+    "Please note: we cannot support visa sponsorship or OPT/STEM OPT extensions for this role.",
+    "This role is not eligible for visa sponsorship."
+  ]
+}

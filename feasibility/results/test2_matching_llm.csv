@@ -1,0 +1,31 @@
+typed_name,category,top_match,filings,confidence,correct,runner_up,method
+Google,big tech,Google LLC,9016,1.0,yes,Hooglee Corp.,fuzzy
+amazon,big tech,Amazon.com Services LLC,17579,0.91,yes,"Aman Enterprises, INC",fuzzy
+Microsoft,big tech,Microsoft Corporation,6135,1.0,yes,Macrosoft Inc.,fuzzy
+Apple,big tech,Apple Inc.,6488,1.0,yes,APPLE PAYMENTS SERVICES LLC,fuzzy
+Meta,big tech,"Meta Platforms, Inc",6167,0.91,yes,META IT SYSTEMS LLC,fuzzy
+Netflix,big tech,"Netflix, Inc.",405,1.0,yes,"Betaflix, Inc.",fuzzy
+nvidia,big tech,NVIDIA Corporation,2999,1.0,yes,"VITIA, Inc.",fuzzy
+Salesforce,big tech,"Salesforce, Inc.",2073,1.0,yes,SForce Corp,fuzzy
+IBM,big tech,IBM Corporation,1074,1.0,yes,IBM Global Systems Inc,fuzzy
+Uber,big tech,"Uber Technologies, Inc.",834,1.0,yes,Uber Freight US LLC,fuzzy
+JP Morgan,bank,JPMorgan Chase & Co.,3337,0.8,yes,Morgan Corp.,fuzzy
+Goldman Sachs,bank,GOLDMAN SACHS & CO. LLC,1932,1.0,yes,"J. Goldman & Co., L.P.",fuzzy
+Morgan Stanley,bank,Morgan Stanley Services Group Inc.,1009,1.0,yes,AD STANLEY LLC,fuzzy
+Citi,bank,"Citibank, N.A.",1426,0.8,yes,Citi Diamonds Inc.,llm
+Bank of America,bank,BANK OF AMERICA N.A.,563,1.0,yes,Nokia of America Corporation,fuzzy
+Capital One,bank,"Capital One Services, LLC",1129,1.0,yes,Monroe Capital LLC,fuzzy
+Two Sigma,finance,"Two Sigma Investments, LP",136,0.91,yes,SIGMA SOFTWARE LLC,fuzzy
+The New York Times,media,The New York Times Company,28,1.0,yes,"TOP – New York, Inc.",fuzzy
+Spotify,media,"SPOTIFY USA, INC.",93,1.0,yes,Shopify USA Inc.,fuzzy
+Disney,media,"DISNEY WORLDWIDE SERVICES, INC.",6,0.91,yes,The Dinex Group LLC,fuzzy
+Bloomberg,media,Bloomberg L.P.,427,1.0,yes,Bloom Energy Corporation,fuzzy
+Warner Bros Discovery,media,,19,0.0,no,"Fermi Forward Discovery Group, LLC",llm: none
+Deloitte,consulting,Deloitte Services LP,133,1.0,yes,"Fidelity Technology Group, LLC d/b/a Fidelity Investments",fuzzy
+McKinsey,consulting,"McKinsey & Company, Inc. United States",523,0.88,yes,"J.T. Mckinney Co., Inc.",fuzzy
+Stripe,startup,"Stripe, LLC",324,1.0,yes,"Stride, Inc.",fuzzy
+Databricks,startup,"Databricks, Inc.",636,1.0,yes,Datics Inc,fuzzy
+Ramp,startup,Ramp Business Corporation,60,0.91,yes,"RAMPS INTERNATIONAL, INC",fuzzy
+Scale AI,startup,"Scale AI, Inc.",95,1.0,yes,"Upscale AI, Inc",fuzzy
+Figma,startup,"Figma, Inc.",81,1.0,yes,SIGMA Corporation,fuzzy
+Anthropic,startup,"Anthropic, PBC",270,0.91,yes,"LATHROPC, LLC",fuzzy
