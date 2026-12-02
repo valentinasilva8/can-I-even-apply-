@@ -105,7 +105,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-012: Gemini API through LiteLLM, paid tier for the deployed app
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: SUPERSEDED
+- Status change: 2026-12-02, PROPOSED to SUPERSEDED. Closed by D-044 after Valentina accepted D-037.
 - Decision: Use the Gemini API route through LiteLLM for testing, with a paid tier for the deployed app. Final route to be confirmed in Phase 0.
 - Options considered: Gemini API (AI Studio key); Vertex AI.
 - Why: The Gemini API route worked in feasibility; the free tier was limited to 5 requests per minute.
@@ -348,7 +349,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-037: Develop and eval on the Gemini API key, run production on Vertex (Agent Platform)
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina with the additions in D-043.
 - Decision: Develop and run evals on the Gemini API key (`gemini/` route). Deploy production on Vertex (now called Gemini Enterprise Agent Platform) through LiteLLM's `vertex_ai/` route with `vertex_location: global`, project `valentinas-project-ieor4570`, authenticated by the Cloud Run service account (no API key, no secret value). Before submission, re-run a small smoke slice of the eval set on the Vertex route and compare. If accepted, D-012 can be closed by a new entry.
 - Options considered: Gemini API key everywhere; Vertex everywhere; Gemini API for dev and evals, Vertex for production.
 - Why: All four models are on the Vertex `global` endpoint at the same prices as the Gemini API; LiteLLM's `vertex_ai/` route uses the same reasoning_effort to thinking-level code and returns thought summaries; production then holds no API key at all; the eval runner keeps the simple key-based route.
@@ -400,3 +402,36 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: Answers PLAN.md open question 6. The corpus must be fetched offline without credentials, and the app never downloads from government sites at runtime.
 - Evidence: Valentina's Phase 0 review, 2026-12-02.
 - Tradeoff or risk: Loses Columbia-specific advice (for example ISSO processing times).
+
+### D-043: Additions to D-037 (Vertex in production)
+- Date: 2026-12-02
+- Status: ACCEPTED
+- Decision: Valentina accepted D-037 with five additions:
+  1. The Cloud Run runtime service account `can-i-apply-run@valentinas-project-ieor4570.iam.gserviceaccount.com` has `roles/aiplatform.user` on the project. Done by Valentina on 2026-12-02 (condition None).
+  2. The Phase 1 smoke-test app also makes one tiny Vertex chat call (`gemini-3.8-flash`, `vertex_location: global`) and one `gemini-embedding-2` call, and `/healthz` shows whether both succeeded.
+  3. Embedding check: embed the same 3 test sentences through the `gemini/` route and the `vertex_ai/` route and report the cosine similarity of each pair. If any pair is below 0.999, the corpus is embedded through Vertex instead (so stored vectors and query vectors come from the same route). This runs as one command in Cloud Shell: Vertex through Application Default Credentials, the Gemini key from the gitignored `config.yaml`.
+  4. Smoke slice before submission (Phase 7): 20 eval rows with at least one row per label plus the Grainger posting, run on both routes. Pass = at least 19 of 20 rows get the same label on both routes, and total cost on Vertex is within 10% of the Gemini API run.
+  5. Check whether `config.yaml` holds any secret in production. Answer: no. On Vertex with the service account it holds only the route, model names, project ID, location, price table, and file paths; none of these is a credential. See D-045 for the proposal that follows from this.
+- Options considered: as in D-037.
+- Why: Valentina's review of D-037, 2026-12-02.
+- Evidence: PRECHECKS.md section (f). Smoke app and embedding check script in the Phase 1 pull request.
+- Tradeoff or risk: The smoke slice is small; 19 of 20 can pass by luck on a weak route. It is a sanity check, not a full eval.
+
+### D-044: LLM route: Gemini API key for dev and evals, Vertex global with the service account for production
+- Date: 2026-12-02
+- Status: ACCEPTED
+- Supersedes: D-012
+- Decision: Development and eval runs use the Gemini API key through LiteLLM's `gemini/` route (paid Tier 1). The deployed app uses LiteLLM's `vertex_ai/` route with `vertex_location: global` in project `valentinas-project-ieor4570`, authenticated by the Cloud Run runtime service account, with no API key.
+- Options considered: Gemini API key everywhere; Vertex everywhere; split as above.
+- Why: Closes D-012 now that D-037 is accepted.
+- Evidence: D-037, D-043, PRECHECKS.md sections (c) and (f).
+- Tradeoff or risk: Two routes to keep equivalent; covered by the embedding check and the smoke slice in D-043.
+
+### D-045: Ship a non-secret production config file inside the image instead of a Secret Manager mount
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: Because the production config holds no secret (D-043 item 5), ship it as a committed file, `config.prod.yaml`, copied into the image. The app reads the first file that exists from a fixed list in code: `/secrets/config.yaml`, `./config.yaml`, `./config.prod.yaml`. The image never contains `config.yaml` (it is gitignored and excluded by `.dockerignore`), so on Cloud Run the in-image `config.prod.yaml` is used. The dev and eval Gemini key stays only in the local, gitignored `config.yaml`. The app refuses to start if the in-image file contains any field that looks like a credential, and a pytest checks the same. If accepted, this supersedes D-017; if not, the smoke deploy switches back to the Secret Manager mount with one changed line in `cloudbuild.yaml`.
+- Options considered: keep the Secret Manager mount for a config with no secret (D-017); in-image config file; environment variables (ruled out by the spec).
+- Why: Still a file, no environment variables. Removes one secret, one IAM grant (Secret Accessor), and a deploy flag. Config changes are reviewed in Git like code, and every revision has the exact config it was built with.
+- Evidence: D-043 item 5.
+- Tradeoff or risk: Changing a setting needs a rebuild instead of a new secret version. If a secret is ever needed in production again, it must go back to Secret Manager (D-017), never into `config.prod.yaml`. The project ID becomes visible in the repo; it is an identifier, not a credential.
