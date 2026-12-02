@@ -1,0 +1,17 @@
+# Only app/, config.prod.yaml, requirements.txt, and data/{lca.db,DB_VERSION,*.yaml} go into the image.
+# config.yaml (local Gemini key) must never reach the image (D-045).
+config.yaml
+**/config.yaml
+.git
+.gitignore
+raw
+data/build
+feasibility
+scripts
+results
+offline
+tests
+logs
+**/__pycache__
+.pytest_cache
+*.md

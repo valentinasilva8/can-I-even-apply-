@@ -1,0 +1,32 @@
+# Production settings, copied into the image (D-045, PROPOSED). Committed to Git.
+# This file must never hold a secret: the app refuses to start if it finds a field such as
+# api_key, token, or password with a real value, and tests/test_config.py checks the same.
+# Production calls Vertex with the Cloud Run service account, so no key is needed (D-044).
+
+llm:
+  route: vertex_ai
+  vertex_project: valentinas-project-ieor4570
+  vertex_location: global
+  models:
+    chat: gemini-3.8-flash
+    classifier: gemini-3.8-flash
+    critic: gemini-3.8-flash
+    card: gemini-3.8-flash
+    embedding: gemini-embedding-2
+  timeout_seconds: 60
+
+# USD per 1M tokens, used for the cost footer instead of LiteLLM's cost map (D-014).
+prices:
+  gemini-3.8-flash: {input: 1.50, output: 7.50}
+  gemini-4-hydrogen: {input: 1.50, output: 7.50}
+  gemini-3.5-flash-lite: {input: 0.30, output: 2.50}
+  gemini-embedding-2: {input: 0.20, output: 0.0}
+
+data:
+  db_path: data/lca.db
+  db_version_path: data/DB_VERSION
+  max_rows: 1000
+
+smoke:
+  # One tiny chat call and one embedding call, once at startup, results shown on /healthz (D-043, D-046).
+  llm_check_on_startup: true

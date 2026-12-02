@@ -1,0 +1,34 @@
+# Local settings for development and evals. Copy to config.yaml (gitignored) and fill in the key.
+# Settings live in this file only, never in environment variables.
+# Production does not use this file: it uses config.prod.yaml inside the image (D-045).
+
+llm:
+  # gemini: Gemini API key below (dev and evals). vertex_ai: Vertex with your gcloud ADC login.
+  route: gemini
+  vertex_project: valentinas-project-ieor4570
+  vertex_location: global
+  models:
+    chat: gemini-3.8-flash
+    classifier: gemini-3.8-flash
+    critic: gemini-3.8-flash
+    card: gemini-3.8-flash
+    embedding: gemini-embedding-2
+  timeout_seconds: 60
+
+gemini:
+  api_key: YOUR_GEMINI_API_KEY
+
+# USD per 1M tokens (D-014). 3.8 Flash is 0.75 / 3.75 until 2026-12-31.
+prices:
+  gemini-3.8-flash: {input: 1.50, output: 7.50}
+  gemini-4-hydrogen: {input: 1.50, output: 7.50}
+  gemini-3.5-flash-lite: {input: 0.30, output: 2.50}
+  gemini-embedding-2: {input: 0.20, output: 0.0}
+
+data:
+  db_path: data/lca.db
+  db_version_path: data/DB_VERSION
+  max_rows: 1000
+
+smoke:
+  llm_check_on_startup: false

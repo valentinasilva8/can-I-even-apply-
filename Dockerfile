@@ -1,0 +1,19 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+WORKDIR /srv
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY app/ app/
+COPY config.prod.yaml .
+COPY data/DB_VERSION data/aliases.yaml data/family_overrides.yaml data/
+# Copied into the build context by cloudbuild.yaml from Cloud Storage; never committed (D-016).
+COPY data/lca.db data/lca.db
+
+RUN useradd --uid 10001 --no-create-home appuser && chmod -R a-w /srv
+USER appuser
+
+# PORT is set by Cloud Run (platform contract); app settings come only from config files.
+CMD exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1

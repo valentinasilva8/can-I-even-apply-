@@ -1,0 +1,45 @@
+# Famous abbreviations and other names a student may type -> family name (from family_overrides.yaml)
+# or an employer name in the data. Checked first by the matcher. The build fails if a target is missing.
+
+aliases:
+  citi: Citi
+  citigroup: Citi
+  bofa: Bank of America
+  boa: Bank of America
+  merrill: Bank of America
+  jpm: JPMorgan Chase
+  jpmc: JPMorgan Chase
+  jp morgan: JPMorgan Chase
+  jpmorgan: JPMorgan Chase
+  chase: JPMorgan Chase
+  nyt: The New York Times Company
+  new york times: The New York Times Company
+  ey: Ernst & Young
+  ernst young: Ernst & Young
+  pwc: PwC
+  pricewaterhousecoopers: PwC
+  facebook: Meta
+  meta: Meta
+  instagram: Meta
+  aws: Amazon
+  amazon web services: Amazon
+  google: Google
+  alphabet: Google
+  tcs: Tata Consultancy Services Limited
+  disney: The Walt Disney Company
+  wbd: Warner Bros. Discovery
+  warner bros: Warner Bros. Discovery
+  warner bros discovery: Warner Bros. Discovery
+  hbo: Warner Bros. Discovery
+  grainger: Grainger
+  w w grainger: Grainger
+  walmart: Walmart
+  wells fargo: Wells Fargo
+  capital one: Capital One
+  citadel: Citadel
+  oracle: Oracle
+  cognizant: Cognizant
+  two sigma: Two Sigma
+  ibm: IBM Corporation
+  msft: Microsoft Corporation
+  mckinsey: McKinsey & Company, Inc. United States

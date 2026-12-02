@@ -1,0 +1,6 @@
+# Offline build and tests. Not installed in the image.
+-r requirements.txt
+python-calamine==0.10.0
+pytest==9.2.0
+httpx
+numpy
