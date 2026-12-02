@@ -4,5 +4,5 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 -m venv .venv >/dev/null
-.venv/bin/pip install -q "litellm==1.112.1" "google-auth==2.63.2" "PyYAML==6.0.1"
+.venv/bin/pip install -q "litellm==1.112.1" "google-auth==2.63.2" "PyYAML==6.0.3"
 .venv/bin/python scripts/check_embedding_routes.py
