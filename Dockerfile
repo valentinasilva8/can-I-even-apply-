@@ -12,7 +12,8 @@ COPY data/DB_VERSION data/aliases.yaml data/family_overrides.yaml data/
 # Copied into the build context by cloudbuild.yaml from Cloud Storage; never committed (D-016).
 COPY data/lca.db data/lca.db
 
-RUN useradd --uid 10001 --no-create-home appuser && chmod -R a-w /srv
+# Files are owned by root, so the non-root app user cannot change them.
+RUN useradd --uid 10001 --no-create-home appuser
 USER appuser
 
 # PORT is set by Cloud Run (platform contract); app settings come only from config files.

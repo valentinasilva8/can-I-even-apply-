@@ -435,3 +435,102 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: Still a file, no environment variables. Removes one secret, one IAM grant (Secret Accessor), and a deploy flag. Config changes are reviewed in Git like code, and every revision has the exact config it was built with.
 - Evidence: D-043 item 5.
 - Tradeoff or risk: Changing a setting needs a rebuild instead of a new secret version. If a secret is ever needed in production again, it must go back to Secret Manager (D-017), never into `config.prod.yaml`. The project ID becomes visible in the repo; it is an identifier, not a credential.
+
+### D-046: Smoke LLM checks run once at startup, not on every /healthz request
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: The app makes the one Vertex chat call and the one embedding call from D-043 once, in a background thread at startup, and `/healthz` shows the cached result (`llm_check.status`, `chat_ok`, `embedding_ok`, latency, error class name). A failed LLM check does not make `/healthz` fail; `ok` covers the DB and config only. Turned on by `smoke.llm_check_on_startup` in `config.prod.yaml`, off in the local example.
+- Options considered: call the LLM on every `/healthz` request; call once at startup and cache; separate admin endpoint.
+- Why: `/healthz` is public. Calling a paid API on every hit would let anyone run up cost, and a slow model call should not mark the container unhealthy.
+- Evidence: `app/smoke.py`, `app/main.py`, `tests/test_app.py`. Local container run without credentials: both checks report `APIConnectionError` and the app stays up.
+- Tradeoff or risk: The result reflects the moment the instance started. Each new instance makes two tiny calls (well under one cent).
+
+### D-047: Company family rules
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: Families are built offline (`offline/families.py`) in three steps. (1) FEIN: names are linked only when their most used FEIN is the same (a FEIN that is the main FEIN of more than 10 names is ignored as bad data). (2) Big filer prefix: a name whose words start with the full normalized name of an employer with at least 100 certified H-1B filings joins that employer ("deloitte consulting" joins "deloitte"). A one-word head must be at least 4 letters, not on a list of generic words (american, global, data, meta, ...), and shared as a first word by at most 20 names. (3) Manual fixes in `data/family_overrides.yaml`: 18 named brands (Amazon, Citi, JPMorgan Chase, Bank of America, Disney, Warner Bros. Discovery, PwC, Grainger, ...) and a `keep_separate` list for look-alikes and bad links (Apple Tree Dental, Tesla Dentistry, Waymo, The Citadel, Tata Technologies, ...). The family name is the override name or the biggest member's name.
+- Options considered: FEIN only; any shared FEIN (first try); first-word grouping for every name; LLM grouping; the three steps above.
+- Why: Any-shared-FEIN linking merged Chewy into Siemens and a law firm into Tech Mahindra because of a single stray row. First-word grouping merged "American Express" with "American Airlines". The chosen rules are conservative and every manual fix is visible in one reviewed file.
+- Evidence: `results/build_fy2023-2026-v1.json` (`families`, `top_families`), `tests/test_families.py`. 4-year DB: 125,096 employer names in 119,904 families, 3,867 with more than one name.
+- Tradeoff or risk: Real acquisitions with a different FEIN and no shared name (Xilinx and AMD, Cruise and GM, Kaleidoscope and Infosys) stay separate unless added to the overrides. Small unrelated names can still slip into a big family through a prefix; the student sees the member list and can confirm.
+
+### D-048: Matcher returns a family, aliases first, "not found" below 0.6 confidence
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: `app/data/matcher.py` checks `data/aliases.yaml` first (41 aliases such as Citi, BofA, JPM, NYT, EY, AWS, Facebook, TCS, Grainger), then scores legal entities as in feasibility but uses the family's H-1B filings as the popularity prior and reports the family with its top 8 entities. The runner-up is the best candidate from another family. Confidence below 0.6 returns `status: not_found` (history becomes UNCLEAR), with the closest name for display only. The LLM tie-breaker is left for Phase 4.
+- Options considered: keep feasibility's best-entity answer; threshold 0.5 or 0.7; always call the LLM tie-breaker.
+- Why: Feasibility's two wrong answers had confidence 0.46 and 0.56, and every right answer was at 0.74 or more, so 0.6 separates them. Aliases fix abbreviations no fuzzy score can.
+- Evidence: `tests/test_real_db.py::test_matcher_regression`: 30 of 30 feasibility names plus 9 aliases match the right family on both the FY2026 and 4-year DBs; two invented names return `not_found`.
+- Tradeoff or risk: A real but tiny employer typed with a typo may come back "not found". Aliases must be maintained by hand.
+
+### D-049: History queries and history strength thresholds
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: `app/data/history.py` uses fixed SQL over certified H-1B rows of one family and returns, per fiscal year and in total: filings (LCAs), worker positions, Level I filings, new employment filings (`new_employment > 0`), and Level I new employment filings, for four slices: all roles, same role family (a list of `soc6` codes), same state, same role family and state. History strength (D-032): "strong entry-level history" if, in the last 2 fiscal years in the DB, there are at least 10 Level I filings and at least 5 of them are new employment; else "some history" if there are at least 3 H-1B filings in all years; else "weak or no history" (also when the employer is not found). The scope is the role family when one is given, otherwise all roles. The card wording "No H-1B record does not mean ..." is a constant in the same file.
+- Options considered: one total; filings only; thresholds on all years; thresholds on share of Level I.
+- Why: Recent Level I new-employment filings are the closest signal to "they sponsored someone like me lately". Counts are easier to explain than shares.
+- Evidence: `tests/test_history.py` (edges of every threshold), `tests/test_real_db.py::test_history_matches_independent_count` (fixed SQL equals a plain Python count for Grainger, Deloitte, Palantir, Airbnb). Example on the 4-year DB: Google data scientists (15-2051) in total get "some history" (5 Level I filings in FY2025 to FY2026), Deloitte software developers (15-1252) "strong".
+- Tradeoff or risk: The thresholds are judgment calls; Phase 2 evals may suggest changes. On the FY2026-only DB "recent" is one year, so labels differ from the 4-year DB.
+
+### D-050: DB file names and gzip in Cloud Storage
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: The bucket holds gzipped DBs with a version in the name: `lca-fy2026-v1.db.gz` (smoke, 41 MB, 154 MB unzipped) and `lca-fy2023-2026-v1.db.gz` (151 MB, 601 MB unzipped). `data/DB_VERSION` has the object name and the SHA-256 of the unzipped DB. `cloudbuild.yaml` copies the object, unzips it to `data/lca.db`, and fails unless the SHA-256 matches. `offline/package_db.py` writes both files; gzip has no timestamp, so the same DB always gives the same object.
+- Options considered: upload the raw `.db` (D-016 as written); gzip.
+- Why: 4 times smaller to upload and to copy in every build. The check is on the file that ships, not on the archive.
+- Evidence: `offline/package_db.py`, `data/DB_VERSION`, `cloudbuild.yaml`; local simulation of the copy, unzip, and check step passed.
+- Tradeoff or risk: One more step (gunzip, about 5 seconds) in each build.
+
+### D-051: Count a case as certified if it was ever certified (alternative to part of D-020)
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: Not applied. The Phase 1 DB follows D-020 ("latest status wins"). This entry proposes changing that one rule: keep one row per case number, taken from the latest file in which the case was Certified, even if a later file marks it "Certified - Withdrawn". If accepted, it supersedes the "latest status wins" part of D-020 and the DB is rebuilt (one command, under a minute).
+- Options considered: latest status wins (D-020, current); ever certified, counted once.
+- Why: Under D-020 every dropped case is one that a later file marks "Certified - Withdrawn", and older years have had more time to be withdrawn. Dropped share by fiscal year: FY2023 4.5% (22,554), FY2024 3.2% (16,624), FY2025 2.4% (13,223), FY2026 0%. This tilts every Feature C trend upward, which is the kind of fake trend D-020 was meant to prevent. Ever-certified counts match PRECHECKS.md exactly (500,972 / 514,896 / 552,026 / 505,314).
+- Evidence: staging DB query in the Phase 1 report; `results/build_fy2023-2026-v1.json` (`certified_somewhere_but_latest_not_certified`: 52,401).
+- Tradeoff or risk: Includes LCAs the employer later withdrew. D-028 (exclude rows whose status is Certified-Withdrawn) would then apply only to cases never seen as plain Certified.
+
+### D-052: Shipped DB schema
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: Table `lca` has 23 columns: the D-029 slim set with `fiscal_year` as an integer (2026, not "FY2026"), plus `soc6` and `family_id`. Extra tables: `families` (id, name, entity count, filings, H-1B filings, how it was formed), `employers` (normalized name, display name, family, filings), `aliases`, and `meta` (build tag, years, row count, build time, SQLite version). Indexes: (family_id, fiscal_year), (soc6, worksite_state, fiscal_year), employer_name_norm, fiscal_year. No FEIN column anywhere; the build asserts this.
+- Options considered: as D-029; add pre-aggregated tables now.
+- Why: Everything Phases 1 to 5 need, with the family join done once at build time.
+- Evidence: `offline/build_db.py`, `tests/test_build_dedup.py`, `tests/test_permissions.py::test_real_db_has_no_fein_column`.
+- Tradeoff or risk: Changing the families means a rebuild and a new DB version.
+
+### D-053: Cloud Run and Cloud Build settings for the smoke deploy
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: Service `can-i-apply` in `us-east1`; image `us-east1-docker.pkg.dev/valentinas-project-ieor4570/can-i-apply/app:<BUILD_ID>` (plus `latest`); runtime service account `can-i-apply-run`; second-generation environment, 1 vCPU, 1 GiB, at most 3 instances, public. The container runs as a non-root user with the app files read-only and one uvicorn worker. `cloudbuild.yaml` sets `options.logging: CLOUD_LOGGING_ONLY` (required because the trigger runs as the user-managed build service account). Manual runs use the existing trigger: `gcloud builds triggers run deploy-main --branch=<branch>` (or `--sha=<commit>`), so no source upload and no extra bucket permission is needed.
+- Options considered: `gcloud builds submit` from Cloud Shell (needs the build service account to read the Cloud Build source bucket); trigger run.
+- Why: Uses exactly the setup Valentina already made; names as given, nothing renamed.
+- Evidence: `cloudbuild.yaml`, `Dockerfile`; local Docker build and run passed (image 1.15 GB with the FY2026 DB).
+- Tradeoff or risk: `max-instances=3` caps cost but could queue requests under a grader rush; easy to raise. A university organization policy could block public access (`allUsers`); the deploy step would then warn.
+
+### D-054: Pinned dependency versions
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: Runtime: fastapi 0.165.0, uvicorn 0.55.0, PyYAML 6.0.3, rapidfuzz 3.14.7, litellm 1.112.1, google-auth 2.63.2. Build and tests: python-calamine 0.10.0, pytest 9.2.0. Base image `python:3.12-slim`.
+- Options considered: unpinned; pinned.
+- Why: Repeatable builds; LiteLLM changes often. PyYAML must be at least 6.0.3 for LiteLLM 1.112.1.
+- Evidence: `requirements.txt`, `requirements-dev.txt`.
+- Tradeoff or risk: Pins need occasional manual updates.
+
+### D-055: Details of the read-only access layer
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: Adds to D-023. The authorizer denies (raises an error, rather than silently returning NULL) any read of `employer_fein`, any table not on the whitelist (including `sqlite_master`), transactions, and functions such as `load_extension`. `SELECT *` on a table that has a FEIN column therefore fails. Every query helper caps rows at `data.max_rows` (1000) and a caller cannot raise it. One read-only connection per thread.
+- Options considered: SQLITE_IGNORE for FEIN (returns NULL); DENY.
+- Why: A loud error is easier to catch in tests and logs than a silent NULL.
+- Evidence: `app/data/db.py`, `tests/test_permissions.py` (19 denied statements, file bytes unchanged after attempted writes).
+- Tradeoff or risk: Text2SQL (Phase 4) must avoid `SELECT *` only if a FEIN column ever comes back; today it cannot.
+
+### D-056: How the embedding route check compares vectors
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: `scripts/check_embedding_routes.py` sends the same 3 sentences with default settings (no dimension or task type override) to `gemini/gemini-embedding-2` and `vertex_ai/gemini-embedding-2` and computes the cosine of each pair. A dimension mismatch counts as a fail. Output goes to the screen and `results/embedding_route_check.json`.
+- Options considered: compare only dimensions; compare cosine at default settings; also test reduced dimensions.
+- Why: Implements D-043 item 3 with the settings Phase 5 will use unless changed.
+- Evidence: `scripts/check_embedding_routes.py`. Not run here (no Gemini key or GCP credentials).
+- Tradeoff or risk: If Phase 5 changes the dimension or task type, re-run the check with those settings.
