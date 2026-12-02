@@ -2,6 +2,8 @@
 
 Phase 0 output, Dec 2, 2026, updated the same day after Valentina's review. This is a plan, not code. Every choice not in the spec has a number in `DECISIONS.md` and is marked here. Pre-check results are in `PRECHECKS.md`.
 
+Phase 1 update (Dec 2, 2026): D-037 accepted with additions (D-043), D-012 closed by D-044, in-image config proposed (D-045), Phase 1 choices D-046 to D-056 (all PROPOSED). Commands to deploy are in `RUNBOOK.md`.
+
 What changed after the review: hybrid orchestrator (D-030, replaces D-022), verdict mapping for "no sponsorship" (D-031), history strength note (D-032), varied consistency runs (D-033), RAG retrieval after the classifier (D-034), README claims rule (D-035), evals before Dec 31 (D-036), model choice by evals including flash-lite for the classifier runs (D-039), low vs high effort comparison (D-040), lottery wording (D-041), corpus sources (D-042), smoke deploy in Phase 1 (D-038), and the Vertex route check (D-037, still PROPOSED).
 
 ## 1. What the app does
@@ -84,19 +86,21 @@ Python 3.12, FastAPI, Jinja2 server-rendered page with a little vanilla JavaScri
 ### LLM route
 
 - Development and evals: Gemini API key, LiteLLM `gemini/` route (D-012, D-039).
-- Production: proposed Vertex (Gemini Enterprise Agent Platform), LiteLLM `vertex_ai/` route, `vertex_location: global`, authenticated by the Cloud Run service account, no API key (D-037, PROPOSED). If not accepted, production uses the Gemini API key from the mounted `config.yaml` (D-017).
-- `config.yaml` holds `llm.route` (`gemini` or `vertex_ai`), model names per step, `vertex_project`, `vertex_location`, the price table (D-014), and the Gemini API key only where the `gemini` route is used. It is always mounted at `/secrets/config.yaml` on Cloud Run (D-017).
+- Production: Vertex (Gemini Enterprise Agent Platform), LiteLLM `vertex_ai/` route, `vertex_location: global`, authenticated by the Cloud Run service account `can-i-apply-run` (has `roles/aiplatform.user`), no API key (D-037, D-043, D-044, ACCEPTED).
+- Config files hold `llm.route` (`gemini` or `vertex_ai`), model names per step, `vertex_project`, `vertex_location`, the price table (D-014), and the Gemini API key only in the local `config.yaml`. The app reads the first file that exists: `/secrets/config.yaml`, `./config.yaml` (local, gitignored), `./config.prod.yaml` (committed, in the image, no secret). Proposed in D-045: production uses the in-image `config.prod.yaml` instead of the Secret Manager mount (D-017).
 
 ## 3. Folder structure (future repo root)
 
 ```
 can-i-even-apply/
   PLAN.md  DECISIONS.md  PRECHECKS.md  README.md (Phase 7)  DESIGN.md (Valentina only, never touched)
-  config.yaml.example  config.yaml (gitignored)  requirements.txt  .gitignore
-  Dockerfile  cloudbuild.yaml (Phase 1 smoke deploy)  submission.json (Phase 7)
+  config.yaml.example  config.yaml (gitignored)  config.prod.yaml (in image, no secret, D-045)
+  requirements.txt  requirements-dev.txt  .gitignore  .dockerignore
+  Dockerfile  cloudbuild.yaml  RUNBOOK.md (Cloud Shell commands)  submission.json (Phase 7)
   app/
     main.py              FastAPI routes: page, /check, /ask, /healthz (starts as the Phase 1 smoke app)
-    config.py            loads config.yaml from a fixed path list (/secrets/config.yaml, ./config.yaml)
+    smoke.py             Phase 1: one Vertex chat call and one embedding call at startup, shown on /healthz (D-046)
+    config.py            loads the first config file from a fixed path list; refuses secrets in config.prod.yaml
     llm.py               LiteLLM wrapper from feasibility: structured output, reasoning_effort, usage, cost from own price table, gemini or vertex_ai route
     guardrails.py        untrusted-input wrapping, output schema validation, citation check
     pipeline/
@@ -124,26 +128,29 @@ can-i-even-apply/
     charts.py            Vega-Lite specs built from query results
     templates/  static/
   data/
-    DB_VERSION           file name + SHA-256 of the DB in Cloud Storage
+    DB_VERSION           object name in Cloud Storage + SHA-256 of the unzipped DB (D-050)
     lca.db               gitignored, copied in by Cloud Build
     aliases.yaml         famous abbreviations (Citi, BofA, JPM, NYT, EY, ...)
     family_overrides.yaml manual family fixes
     examples/            grainger_ds_intern.txt, real_sentences.csv (Valentina), sample postings for the 4 buttons
     corpus/              fetched guidance pages, meta.json, chunks.jsonl, embeddings.npy
   offline/               build-time only, never imported by app/
-    download_lca.sh  build_db.py  build_families.py  fetch_corpus.py  embed_corpus.py
+    download_lca.sh  lca_rules.py  build_db.py  families.py  package_db.py  fetch_corpus.py  embed_corpus.py
   evals/
     datasets/            planted.csv (copied from feasibility), real_sentences.csv link, split.json (fixed seed), fewshot_sets.json (A, B, C)
     run_evals.py         paced under the spend limit; writes evals/results.md, keeps every run under evals/runs/<timestamp>/
     metrics.py
   tests/                 pytest: data layer, permissions, prescan, verdict rules, matcher, Text2SQL validator, orchestrator guardrail
-  scripts/               Phase 0 helpers (kept for reproducibility)
+  scripts/               Phase 0 helpers (kept for reproducibility); check_embedding_routes.sh (D-043, D-056)
+  results/               Phase 0 pre-check outputs; build_<tag>.json build reports
   logs/                  gitignored reasoning and request logs
 ```
 
 Reused from `feasibility/`: `namenorm.py`, `matcher.py` (upgraded), `load_lca.py` (becomes `offline/build_db.py` with the harmonization plan from `PRECHECKS.md`), `llm.py` (upgraded), `download_lca.sh` (now takes years as arguments), `test3_questions.py` (seed for Text2SQL tests), `planted.csv` (eval data).
 
 ## 4. Data layer plan (Phase 1)
+
+Built in Phase 1. Results: FY2026-only DB 505,314 rows (154 MB, 41 MB gzipped); 4-year DB 2,020,807 rows (601 MB, 151 MB gzipped): FY2023 478,418, FY2024 498,272, FY2025 538,803, FY2026 505,314. These are lower than PRECHECKS.md for older years because D-020 drops cases a later file marks "Certified - Withdrawn" (4.5% of FY2023, 0% of FY2026); D-051 proposes counting "ever certified" instead. Families: D-047. Matcher: D-048 (30 of 30 feasibility names plus 9 aliases). History and strength thresholds: D-049. Tests: 112 pytest tests in `tests/`.
 
 - Load FY2023 to FY2026, all statuses, map headers by name, apply the rename map, dedup by case number keeping the latest file, keep Certified only, derive `fiscal_year` from the decision date, add `soc6` (D-020). Details and numbers in `PRECHECKS.md` section (a).
 - Card numbers use H-1B rows only (D-018). Certified-Withdrawn stays excluded as in feasibility (D-028). Slim 21-column set (D-029).
@@ -200,7 +207,8 @@ Then the overrides in step [7] of the pipeline apply.
 - Phase 3 comparisons: low vs high effort on the same rows with accuracy, cost, and latency (D-040); dynamic policy (D-024); consistency disagreement rate and whether disagreement predicts errors (D-033); optional orchestrator tool-call rate and how often it changed the card (D-030).
 - Timing (D-036): every expensive comparison runs before Dec 31, 2026, while 3.8 Flash is $0.75 / $3.75 per 1M tokens. From Jan 1, 2027 it is $1.50 / $7.50.
 - Budget: about $8 to $15 per full eval run in December 2026 (double from 2027). The runner paces calls to stay under the Gemini API Tier 1 spend limit of $10 per 10 minutes and stops at a per-run budget set in `config.yaml`.
-- Route check (D-037, if accepted): before submission, re-run a small smoke slice of the eval set on the Vertex route and compare with the Gemini API results.
+- Embedding route check (D-043 item 3): `bash scripts/check_embedding_routes.sh` in Cloud Shell before Phase 5. If any of the 3 cosine values is below 0.999, the corpus is embedded through Vertex.
+- Smoke slice before submission (D-043 item 4, Phase 7): 20 eval rows with at least one row per label (citizenship_or_clearance_required, no_sponsorship_now_or_future, authorized_to_work_only, explicitly_welcomes, silent) plus the Grainger posting, run on the `gemini/` and `vertex_ai/` routes with the same prompts and models. Pass = at least 19 of 20 rows get the same label on both routes, and total Vertex cost is within 10% of the Gemini API run. Rows are drawn from the eval set (never the few-shot pool) with a fixed seed and saved in `evals/datasets/smoke_slice.json`.
 
 ## 8. Phases
 
@@ -215,7 +223,9 @@ Then the overrides in step [7] of the pipeline apply.
 | 6 | One-page UI with 4 sample buttons | manual walkthrough video |
 | 7 | Production deploy with continuous deployment (route per D-037), submission.json, README draft with honest concept claims (D-035) | live URL check |
 
-### Phase 1 smoke deploy (D-038, planned only, not built in Phase 0)
+### Phase 1 smoke deploy (D-038; built in Phase 1, see RUNBOOK.md for the commands)
+
+As built: `/healthz` also reports the Vertex chat and embedding checks (D-043, D-046); config comes from the in-image `config.prod.yaml`, not Secret Manager (D-045, PROPOSED; one commented line in `cloudbuild.yaml` switches back); the DB object is gzipped (D-050); Cloud Build runs through the existing `deploy-main` trigger as `can-i-apply-build` with `options.logging: CLOUD_LOGGING_ONLY` (D-053). The original plan follows.
 
 Goal: prove the real deploy path while the app is tiny.
 
@@ -247,7 +257,10 @@ Resolved in the review:
 5. H-1B-only card numbers: yes (D-018).
 6. Columbia ISSO: public DHS, USCIS, and ICE pages if ISSO needs a login (D-042).
 
+Resolved after Phase 0: 7. D-037 accepted with additions (D-043). 8. D-012 closed by D-044.
+
 Still open:
 4. Billing for the paid Gemini API tier, and confirm the old feasibility key is revoked. The GCP project is `valentinas-project-ieor4570`.
-7. D-037: Gemini API for dev and evals, Vertex for production? Run the confirmation commands in `PRECHECKS.md` section (f) first.
-8. D-012 stays PROPOSED until D-037 is decided.
+9. D-045: ship `config.prod.yaml` in the image instead of the Secret Manager mount?
+10. D-051: count "ever certified" cases to remove the withdrawal bias in older years?
+11. Phase 1 PROPOSED choices D-046 to D-050 and D-052 to D-056.
