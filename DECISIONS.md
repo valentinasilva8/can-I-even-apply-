@@ -155,8 +155,9 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-017: config.yaml mounted at /secrets/config.yaml
 - Date: 2026-12-02
-- Status: ACCEPTED
+- Status: SUPERSEDED
 - Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina as written.
+- Status change: 2026-12-02, ACCEPTED to SUPERSEDED. Replaced by D-045 (in-image config.prod.yaml), which Valentina accepted.
 - Decision: Store the whole `config.yaml` as one Secret Manager secret and mount it at `/secrets/config.yaml`. The app reads the first file that exists from a fixed list in code: `/secrets/config.yaml`, then `./config.yaml`. No environment variables.
 - Options considered: env vars (ruled out by spec); one secret per key; whole file as one secret.
 - Why: Matches the spec and keeps local and cloud config identical in shape.
@@ -429,7 +430,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-045: Ship a non-secret production config file inside the image instead of a Secret Manager mount
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina as written.
 - Decision: Because the production config holds no secret (D-043 item 5), ship it as a committed file, `config.prod.yaml`, copied into the image. The app reads the first file that exists from a fixed list in code: `/secrets/config.yaml`, `./config.yaml`, `./config.prod.yaml`. The image never contains `config.yaml` (it is gitignored and excluded by `.dockerignore`), so on Cloud Run the in-image `config.prod.yaml` is used. The dev and eval Gemini key stays only in the local, gitignored `config.yaml`. The app refuses to start if the in-image file contains any field that looks like a credential, and a pytest checks the same. If accepted, this supersedes D-017; if not, the smoke deploy switches back to the Secret Manager mount with one changed line in `cloudbuild.yaml`.
 - Options considered: keep the Secret Manager mount for a config with no secret (D-017); in-image config file; environment variables (ruled out by the spec).
 - Why: Still a file, no environment variables. Removes one secret, one IAM grant (Secret Accessor), and a deploy flag. Config changes are reviewed in Git like code, and every revision has the exact config it was built with.
@@ -438,7 +440,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-046: Smoke LLM checks run once at startup, not on every /healthz request
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina as written.
 - Decision: The app makes the one Vertex chat call and the one embedding call from D-043 once, in a background thread at startup, and `/healthz` shows the cached result (`llm_check.status`, `chat_ok`, `embedding_ok`, latency, error class name). A failed LLM check does not make `/healthz` fail; `ok` covers the DB and config only. Turned on by `smoke.llm_check_on_startup` in `config.prod.yaml`, off in the local example.
 - Options considered: call the LLM on every `/healthz` request; call once at startup and cache; separate admin endpoint.
 - Why: `/healthz` is public. Calling a paid API on every hit would let anyone run up cost, and a slow model call should not mark the container unhealthy.
@@ -447,7 +450,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-047: Company family rules
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina with a review sample; see D-057.
 - Decision: Families are built offline (`offline/families.py`) in three steps. (1) FEIN: names are linked only when their most used FEIN is the same (a FEIN that is the main FEIN of more than 10 names is ignored as bad data). (2) Big filer prefix: a name whose words start with the full normalized name of an employer with at least 100 certified H-1B filings joins that employer ("deloitte consulting" joins "deloitte"). A one-word head must be at least 4 letters, not on a list of generic words (american, global, data, meta, ...), and shared as a first word by at most 20 names. (3) Manual fixes in `data/family_overrides.yaml`: 18 named brands (Amazon, Citi, JPMorgan Chase, Bank of America, Disney, Warner Bros. Discovery, PwC, Grainger, ...) and a `keep_separate` list for look-alikes and bad links (Apple Tree Dental, Tesla Dentistry, Waymo, The Citadel, Tata Technologies, ...). The family name is the override name or the biggest member's name.
 - Options considered: FEIN only; any shared FEIN (first try); first-word grouping for every name; LLM grouping; the three steps above.
 - Why: Any-shared-FEIN linking merged Chewy into Siemens and a law firm into Tech Mahindra because of a single stray row. First-word grouping merged "American Express" with "American Airlines". The chosen rules are conservative and every manual fix is visible in one reviewed file.
@@ -456,7 +460,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-048: Matcher returns a family, aliases first, "not found" below 0.6 confidence
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina with a test on 20 new names; see D-057.
 - Decision: `app/data/matcher.py` checks `data/aliases.yaml` first (41 aliases such as Citi, BofA, JPM, NYT, EY, AWS, Facebook, TCS, Grainger), then scores legal entities as in feasibility but uses the family's H-1B filings as the popularity prior and reports the family with its top 8 entities. The runner-up is the best candidate from another family. Confidence below 0.6 returns `status: not_found` (history becomes UNCLEAR), with the closest name for display only. The LLM tie-breaker is left for Phase 4.
 - Options considered: keep feasibility's best-entity answer; threshold 0.5 or 0.7; always call the LLM tie-breaker.
 - Why: Feasibility's two wrong answers had confidence 0.46 and 0.56, and every right answer was at 0.74 or more, so 0.6 separates them. Aliases fix abbreviations no fuzzy score can.
@@ -465,7 +470,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-049: History queries and history strength thresholds
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina for now; thresholds change only in Phase 2 with a new entry; see D-057.
 - Decision: `app/data/history.py` uses fixed SQL over certified H-1B rows of one family and returns, per fiscal year and in total: filings (LCAs), worker positions, Level I filings, new employment filings (`new_employment > 0`), and Level I new employment filings, for four slices: all roles, same role family (a list of `soc6` codes), same state, same role family and state. History strength (D-032): "strong entry-level history" if, in the last 2 fiscal years in the DB, there are at least 10 Level I filings and at least 5 of them are new employment; else "some history" if there are at least 3 H-1B filings in all years; else "weak or no history" (also when the employer is not found). The scope is the role family when one is given, otherwise all roles. The card wording "No H-1B record does not mean ..." is a constant in the same file.
 - Options considered: one total; filings only; thresholds on all years; thresholds on share of Level I.
 - Why: Recent Level I new-employment filings are the closest signal to "they sponsored someone like me lately". Counts are easier to explain than shares.
@@ -474,7 +480,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-050: DB file names and gzip in Cloud Storage
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina as written.
 - Decision: The bucket holds gzipped DBs with a version in the name: `lca-fy2026-v1.db.gz` (smoke, 41 MB, 154 MB unzipped) and `lca-fy2023-2026-v1.db.gz` (151 MB, 601 MB unzipped). `data/DB_VERSION` has the object name and the SHA-256 of the unzipped DB. `cloudbuild.yaml` copies the object, unzips it to `data/lca.db`, and fails unless the SHA-256 matches. `offline/package_db.py` writes both files; gzip has no timestamp, so the same DB always gives the same object.
 - Options considered: upload the raw `.db` (D-016 as written); gzip.
 - Why: 4 times smaller to upload and to copy in every build. The check is on the file that ships, not on the archive.
@@ -492,7 +499,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-052: Shipped DB schema
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina as written.
 - Decision: Table `lca` has 23 columns: the D-029 slim set with `fiscal_year` as an integer (2026, not "FY2026"), plus `soc6` and `family_id`. Extra tables: `families` (id, name, entity count, filings, H-1B filings, how it was formed), `employers` (normalized name, display name, family, filings), `aliases`, and `meta` (build tag, years, row count, build time, SQLite version). Indexes: (family_id, fiscal_year), (soc6, worksite_state, fiscal_year), employer_name_norm, fiscal_year. No FEIN column anywhere; the build asserts this.
 - Options considered: as D-029; add pre-aggregated tables now.
 - Why: Everything Phases 1 to 5 need, with the family join done once at build time.
@@ -501,7 +509,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-053: Cloud Run and Cloud Build settings for the smoke deploy
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina as written.
 - Decision: Service `can-i-apply` in `us-east1`; image `us-east1-docker.pkg.dev/valentinas-project-ieor4570/can-i-apply/app:<BUILD_ID>` (plus `latest`); runtime service account `can-i-apply-run`; second-generation environment, 1 vCPU, 1 GiB, at most 3 instances, public. The container runs as a non-root user with the app files read-only and one uvicorn worker. `cloudbuild.yaml` sets `options.logging: CLOUD_LOGGING_ONLY` (required because the trigger runs as the user-managed build service account). Manual runs use the existing trigger: `gcloud builds triggers run deploy-main --branch=<branch>` (or `--sha=<commit>`), so no source upload and no extra bucket permission is needed.
 - Options considered: `gcloud builds submit` from Cloud Shell (needs the build service account to read the Cloud Build source bucket); trigger run.
 - Why: Uses exactly the setup Valentina already made; names as given, nothing renamed.
@@ -510,7 +519,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-054: Pinned dependency versions
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina as written.
 - Decision: Runtime: fastapi 0.165.0, uvicorn 0.55.0, PyYAML 6.0.3, rapidfuzz 3.14.7, litellm 1.112.1, google-auth 2.63.2. Build and tests: python-calamine 0.10.0, pytest 9.2.0. Base image `python:3.12-slim`.
 - Options considered: unpinned; pinned.
 - Why: Repeatable builds; LiteLLM changes often. PyYAML must be at least 6.0.3 for LiteLLM 1.112.1.
@@ -519,7 +529,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-055: Details of the read-only access layer
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina as written.
 - Decision: Adds to D-023. The authorizer denies (raises an error, rather than silently returning NULL) any read of `employer_fein`, any table not on the whitelist (including `sqlite_master`), transactions, and functions such as `load_extension`. `SELECT *` on a table that has a FEIN column therefore fails. Every query helper caps rows at `data.max_rows` (1000) and a caller cannot raise it. One read-only connection per thread.
 - Options considered: SQLITE_IGNORE for FEIN (returns NULL); DENY.
 - Why: A loud error is easier to catch in tests and logs than a silent NULL.
@@ -528,9 +539,73 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-056: How the embedding route check compares vectors
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-02, PROPOSED to ACCEPTED. Approved by Valentina as written.
 - Decision: `scripts/check_embedding_routes.py` sends the same 3 sentences with default settings (no dimension or task type override) to `gemini/gemini-embedding-2` and `vertex_ai/gemini-embedding-2` and computes the cosine of each pair. A dimension mismatch counts as a fail. Output goes to the screen and `results/embedding_route_check.json`.
 - Options considered: compare only dimensions; compare cosine at default settings; also test reduced dimensions.
 - Why: Implements D-043 item 3 with the settings Phase 5 will use unless changed.
 - Evidence: `scripts/check_embedding_routes.py`. Not run here (no Gemini key or GCP credentials).
 - Tradeoff or risk: If Phase 5 changes the dimension or task type, re-run the check with those settings.
+
+### D-057: Valentina's Phase 1 review conditions
+- Date: 2026-12-02
+- Status: ACCEPTED
+- Decision: Recorded as Valentina stated them in her Phase 1 review. (1) D-047 accepted, with `results/family_sample.md`: a random sample of 25 families with more than one name (fixed seed, stated), each with member names and filing counts, so she can check for bad merges by eye. Anything she flags later becomes a new entry in `data/family_overrides.yaml`. (2) D-048 accepted, with a test of the 0.6 cutoff on 20 new company names never used in any earlier test (small companies, startups, media, consulting, and 3 invented names), reporting accuracy and confidence for each; if 0.6 fails on the new set, a new cutoff is proposed as PROPOSED. (3) D-049 accepted for now, with a report of how many (family, role family) combinations fall in each history strength bucket on the 4-year DB; thresholds change only in Phase 2 with a new logged entry. (4) D-051 stays PROPOSED until she decides, before she uploads the 4-year DB (she uploads once), so the store DB files are not regenerated until then. (5) Eval data prep without labels: `data/examples/real_sentences.csv` (header only), `data/examples/postings/` for full postings, `scripts/validate_examples.py` with a test, and unlabeled candidate sentences from the feasibility Test 4 postings in `data/examples/candidates_unlabeled.csv`, including EEO boilerplate.
+- Options considered: as stated by Valentina.
+- Why: Her review of Phase 1.
+- Evidence: D-047, D-048, D-049, D-051; results in D-058 to D-063.
+- Tradeoff or risk: none beyond the entries it references.
+
+### D-058: Family sample method, and what it shows
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: `scripts/family_sample.py` draws 25 of the 3,868 families with more than one name in the `families` table of the 4-year DB with `random.Random(42).sample` over families ordered by `family_id`, lists them by filings, and shows every member name with its filings and H-1B filings in `results/family_sample.md`. No override was added: flags come from Valentina. One likely bad merge in the sample, for her to confirm: family 1133 "KINGSTON TECHNOLOGIES INC" (joined by the big-filer prefix rule) also holds Kingston Infrastructure Partners, Kingston Alliance, Kingston Petroleum and Kingston Brass (7 filings in total). Two debatable ones: Vanderbilt University with Vanderbilt University Medical Center (separate employers since 2016), and Moelis & Company with Moelis Asset Management (1 filing).
+- Options considered: seed 42; a different seed; sample weighted by filings (would show mostly big families already covered by overrides).
+- Why: A uniform sample shows what the rules do to ordinary families, not just the famous ones.
+- Evidence: `results/family_sample.md`, `scripts/family_sample.py`.
+- Tradeoff or risk: 25 of 3,868 can miss rare bad merges. D-047 reported 3,867 such families from the build report; the `families` table count is 3,868 (one family is counted differently by the build report; no effect on matching).
+
+### D-059: Keep the 0.6 "not found" cutoff after the 20-name test
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: Keep `NOT_FOUND_BELOW = 0.6`. On 20 new names (`scripts/check_matcher_cutoff.py`, `results/matcher_cutoff_check.md`) the matcher is right on 16 of 20. All 3 invented names return "not found" (confidence 0.33 to 0.44). 3 real filers return "not found" because their legal name differs from the brand (Rippling files as People Center, Inc.; The Washington Post as WP Company LLC; Conde Nast as Advance Magazine Publishers Inc.); confidence 0.36 to 0.50. One answer is wrong above the cutoff: "Peloton" gives Peloton Group, LLC (17 H-1B filings) at 0.72 instead of Peloton Interactive, Inc. (258), because "Peloton Group" normalizes to exactly "peloton". Across these 20 names and the 30 earlier regression names, every correct answer has confidence 0.74 or more and every "not found" is 0.50 or less.
+- Options considered: keep 0.6; raise to 0.73 (turns the Peloton error into "not found" but sits 0.01 under NBCUniversal's correct 0.74, so it is fitted to one example); raise to 0.75 (also drops NBCUniversal).
+- Why: The cutoff does its job, separating names with no real match from names with one. The Peloton error is a ranking problem (an exact match on a tiny filer beats a prefix match on a much bigger one) that no cutoff fixes cleanly; D-060 fixes the misses and the Peloton case directly.
+- Evidence: `results/matcher_cutoff_check.md` and `.json`.
+- Tradeoff or risk: Other small filers whose name normalizes to a famous brand can still win over the famous company; the student sees the matched legal name on the card.
+
+### D-060: Four new aliases and d/b/a names as extra matcher keys, applied at the next DB rebuild
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: At the next rebuild (the one that follows the D-051 decision, so the 4-year DB is uploaded once), add aliases `peloton` to Peloton Interactive, `rippling` to People Center, `washington post` to WP Company, and `conde nast` to Advance Magazine Publishers; and index the brand after "d/b/a" or "dba" in a legal name as a second matcher key for the same family (342 names, 11,502 H-1B filings, for example "Fidelity Investments" and "Rippling"). The same change gives the 4 shipped rows whose whole name is a d/b/a phrase ("DBA Media LLC", "d/b/a Rinker Materials") a family; today they have none and cannot be found. Not applied now, because aliases live inside the DB.
+- Options considered: aliases only; aliases plus d/b/a keys; change the normalizer itself (would change every family key and needs a full regression run).
+- Why: Fixes all four errors in D-059 and a class of similar misses without touching the cutoff.
+- Evidence: D-059; query on the `employers` table.
+- Tradeoff or risk: A d/b/a brand shared by unrelated filers would need a keep_separate entry; the regression tests would catch known names.
+
+### D-061: How history strength buckets were counted for D-049
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: Role families are not defined until Phase 2, so buckets were counted at two role levels plus all roles, over certified H-1B rows of the 4-year DB with the D-049 rules ("recent" = FY2025 and FY2026). Each count is (family, role) combinations with at least one H-1B filing, followed by the H-1B filings they hold. Exact 6-digit SOC: strong 1,715 (499,322 filings), some 81,571 (1,221,999), weak 197,155 (251,343); 280,441 combinations. SOC minor group (first two digits after the dash, for example 15-12 computer occupations): strong 2,088 (661,410), some 59,334 (1,142,406), weak 132,302 (168,848); 193,724 combinations. All roles (one per family): strong 2,191 (906,801), some 43,318 (979,739), weak 66,099 (86,124); 111,608 families. Families with no H-1B filing at all are "weak or no history" and are not in these counts.
+- Options considered: exact SOC only; SOC minor group only; both plus all roles.
+- Why: The Phase 2 role families will sit between these two levels, so the two bracket the real answer.
+- Evidence: `scripts/history_buckets.py`, `results/history_buckets.md` (also shares). The all-roles count includes one group for the 4 rows with no family (D-060).
+- Tradeoff or risk: Only 0.6% to 2% of combinations are "strong", but they hold 25% to 46% of all H-1B filings; most combinations are "weak" because most employers file one or two LCAs.
+
+### D-062: D-051 check result: no third option proposed
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: D-051 stays PROPOSED for Valentina. Cases that appear only as "Certified - Withdrawn" (never plain Certified) were counted per fiscal year (`scripts/check_withdrawn.py`, `results/d051_withdrawn_check.md`): FY2023 7,354 (1.5% of D-020 certified cases), FY2024 9,534 (1.9%), FY2025 9,714 (1.8%), FY2026 12,179 (2.4%). The share rises toward recent years, not with age, so per Valentina's condition no third option is proposed. For comparison only, totals counting every case DOL ever certified (D-051 plus these) would be 508,326 / 524,430 / 561,740 / 517,493. Another 42,366 such cases were filed before FY2023 (FY2020 4,503, FY2021 12,681, FY2022 25,182) and count under no rule.
+- Options considered: D-020 (shipped); D-051; every case ever certified.
+- Why: A withdrawn-only row carries the withdrawal date, not the certification date, so those cases are dated by the received date in the case number (I-200-YYDDD-...). On cases with a Certified row that date gives the same fiscal year 98.4% of the time and the year before otherwise. The D-051 per-year numbers (dated by the Certified row) are confirmed: D-020 drops 4.5%, 3.2%, 2.4%, 0% of D-051's counts.
+- Evidence: `results/d051_withdrawn_check.md` and `.json`.
+- Tradeoff or risk: The withdrawn-only fiscal year is an estimate for about 1.6% of those cases.
+
+### D-063: Eval data prep details
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: `scripts/validate_examples.py` checks the exact header, the allowed values Valentina listed, unique ids, and also that `id` and `text` are not empty; it prints counts per label (0 for labels with no rows) and exits 1 on any problem. `tests/test_validate_examples.py` covers good rows, every bad-value case, duplicate ids, and a wrong header. `scripts/extract_candidates.py` reads both Test 4 posting files (755 postings after removing duplicate URLs), splits each description into sentences, keeps a sentence when it mentions sponsorship, visas, OPT/CPT, work authorization, citizenship, permanent residence, clearance, export control, or EEO, E-Verify, affirmative action, pay transparency or accommodation boilerplate, and keeps the same sentence once per company. Text is copied as is except collapsed whitespace and em or en dashes written as " - " (repo rule). Keyword false positives (for example "executive sponsorship", "citizen developers") are kept as realistic distractors for labeling. `data/examples/postings/` holds a `.gitkeep` until full postings arrive; `grainger_ds_intern.txt` does not exist anywhere in the repo, the feasibility files, or the Project store, so it could not be moved and is not invented.
+- Options considered: keep every repeat of boilerplate; one per company; one overall.
+- Why: One per company keeps each company's own wording without 600 copies of the same EEO line.
+- Evidence: `data/examples/candidates_unlabeled.csv` (98 sentences, 19 companies, 58 postings).
+- Tradeoff or risk: A narrow keyword list can miss unusual phrasing; the posting text stays in the feasibility files for a later pass.

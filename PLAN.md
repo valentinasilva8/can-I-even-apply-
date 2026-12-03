@@ -4,6 +4,8 @@ Phase 0 output, Dec 2, 2026, updated the same day after Valentina's review. This
 
 Phase 1 update (Dec 2, 2026): D-037 accepted with additions (D-043), D-012 closed by D-044, in-image config proposed (D-045), Phase 1 choices D-046 to D-056 (all PROPOSED). Commands to deploy are in `RUNBOOK.md`.
 
+Phase 1 review (Dec 2, 2026): Valentina accepted D-045, D-046, D-050, D-052 to D-056 as written and D-047 to D-049 with conditions (D-057); D-017 is superseded by D-045. Results of her checks and new proposals: D-058 to D-063. D-051 is still open and decides the 4-year DB she uploads once.
+
 What changed after the review: hybrid orchestrator (D-030, replaces D-022), verdict mapping for "no sponsorship" (D-031), history strength note (D-032), varied consistency runs (D-033), RAG retrieval after the classifier (D-034), README claims rule (D-035), evals before Dec 31 (D-036), model choice by evals including flash-lite for the classifier runs (D-039), low vs high effort comparison (D-040), lottery wording (D-041), corpus sources (D-042), smoke deploy in Phase 1 (D-038), and the Vertex route check (D-037, still PROPOSED).
 
 ## 1. What the app does
@@ -87,7 +89,7 @@ Python 3.12, FastAPI, Jinja2 server-rendered page with a little vanilla JavaScri
 
 - Development and evals: Gemini API key, LiteLLM `gemini/` route (D-012, D-039).
 - Production: Vertex (Gemini Enterprise Agent Platform), LiteLLM `vertex_ai/` route, `vertex_location: global`, authenticated by the Cloud Run service account `can-i-apply-run` (has `roles/aiplatform.user`), no API key (D-037, D-043, D-044, ACCEPTED).
-- Config files hold `llm.route` (`gemini` or `vertex_ai`), model names per step, `vertex_project`, `vertex_location`, the price table (D-014), and the Gemini API key only in the local `config.yaml`. The app reads the first file that exists: `/secrets/config.yaml`, `./config.yaml` (local, gitignored), `./config.prod.yaml` (committed, in the image, no secret). Proposed in D-045: production uses the in-image `config.prod.yaml` instead of the Secret Manager mount (D-017).
+- Config files hold `llm.route` (`gemini` or `vertex_ai`), model names per step, `vertex_project`, `vertex_location`, the price table (D-014), and the Gemini API key only in the local `config.yaml`. The app reads the first file that exists: `/secrets/config.yaml`, `./config.yaml` (local, gitignored), `./config.prod.yaml` (committed, in the image, no secret). Production uses the in-image `config.prod.yaml`, not a Secret Manager mount (D-045, ACCEPTED; supersedes D-017).
 
 ## 3. Folder structure (future repo root)
 
@@ -132,7 +134,8 @@ can-i-even-apply/
     lca.db               gitignored, copied in by Cloud Build
     aliases.yaml         famous abbreviations (Citi, BofA, JPM, NYT, EY, ...)
     family_overrides.yaml manual family fixes
-    examples/            grainger_ds_intern.txt, real_sentences.csv (Valentina), sample postings for the 4 buttons
+    examples/            real_sentences.csv (Valentina labels; header only so far), candidates_unlabeled.csv (98 Test 4 sentences, D-063)
+      postings/          full postings as .txt (grainger_ds_intern.txt to come from Valentina), sample postings for the 4 buttons
     corpus/              fetched guidance pages, meta.json, chunks.jsonl, embeddings.npy
   offline/               build-time only, never imported by app/
     download_lca.sh  lca_rules.py  build_db.py  families.py  package_db.py  fetch_corpus.py  embed_corpus.py
@@ -141,8 +144,10 @@ can-i-even-apply/
     run_evals.py         paced under the spend limit; writes evals/results.md, keeps every run under evals/runs/<timestamp>/
     metrics.py
   tests/                 pytest: data layer, permissions, prescan, verdict rules, matcher, Text2SQL validator, orchestrator guardrail
-  scripts/               Phase 0 helpers (kept for reproducibility); check_embedding_routes.sh (D-043, D-056)
-  results/               Phase 0 pre-check outputs; build_<tag>.json build reports
+  scripts/               Phase 0 helpers (kept for reproducibility); check_embedding_routes.sh (D-043, D-056);
+                         validate_examples.py, extract_candidates.py (D-063); review checks: family_sample.py,
+                         check_matcher_cutoff.py, history_buckets.py, check_withdrawn.py (D-058 to D-062)
+  results/               Phase 0 pre-check outputs; build_<tag>.json build reports; Phase 1 review results
   logs/                  gitignored reasoning and request logs
 ```
 
@@ -150,7 +155,7 @@ Reused from `feasibility/`: `namenorm.py`, `matcher.py` (upgraded), `load_lca.py
 
 ## 4. Data layer plan (Phase 1)
 
-Built in Phase 1. Results: FY2026-only DB 505,314 rows (154 MB, 41 MB gzipped); 4-year DB 2,020,807 rows (601 MB, 151 MB gzipped): FY2023 478,418, FY2024 498,272, FY2025 538,803, FY2026 505,314. These are lower than PRECHECKS.md for older years because D-020 drops cases a later file marks "Certified - Withdrawn" (4.5% of FY2023, 0% of FY2026); D-051 proposes counting "ever certified" instead. Families: D-047. Matcher: D-048 (30 of 30 feasibility names plus 9 aliases). History and strength thresholds: D-049. Tests: 112 pytest tests in `tests/`.
+Built in Phase 1. Results: FY2026-only DB 505,314 rows (154 MB, 41 MB gzipped); 4-year DB 2,020,807 rows (601 MB, 151 MB gzipped): FY2023 478,418, FY2024 498,272, FY2025 538,803, FY2026 505,314. These are lower than PRECHECKS.md for older years because D-020 drops cases a later file marks "Certified - Withdrawn" (4.5% of FY2023, 0% of FY2026); D-051 proposes counting "ever certified" instead. Families: D-047. Matcher: D-048 (30 of 30 feasibility names plus 9 aliases; 16 of 20 new names, cutoff kept, D-059; aliases and d/b/a keys proposed for the next rebuild, D-060). History and strength thresholds: D-049 (bucket counts in D-061). Tests: 116 pytest tests in `tests/`.
 
 - Load FY2023 to FY2026, all statuses, map headers by name, apply the rename map, dedup by case number keeping the latest file, keep Certified only, derive `fiscal_year` from the decision date, add `soc6` (D-020). Details and numbers in `PRECHECKS.md` section (a).
 - Card numbers use H-1B rows only (D-018). Certified-Withdrawn stays excluded as in feasibility (D-028). Slim 21-column set (D-029).
@@ -225,7 +230,7 @@ Then the overrides in step [7] of the pipeline apply.
 
 ### Phase 1 smoke deploy (D-038; built in Phase 1, see RUNBOOK.md for the commands)
 
-As built: `/healthz` also reports the Vertex chat and embedding checks (D-043, D-046); config comes from the in-image `config.prod.yaml`, not Secret Manager (D-045, PROPOSED; one commented line in `cloudbuild.yaml` switches back); the DB object is gzipped (D-050); Cloud Build runs through the existing `deploy-main` trigger as `can-i-apply-build` with `options.logging: CLOUD_LOGGING_ONLY` (D-053). The original plan follows.
+As built: `/healthz` also reports the Vertex chat and embedding checks (D-043, D-046); config comes from the in-image `config.prod.yaml`, not Secret Manager (D-045, ACCEPTED); the DB object is gzipped (D-050); Cloud Build runs through the existing `deploy-main` trigger as `can-i-apply-build` with `options.logging: CLOUD_LOGGING_ONLY` (D-053). The original plan follows.
 
 Goal: prove the real deploy path while the app is tiny.
 
@@ -257,10 +262,11 @@ Resolved in the review:
 5. H-1B-only card numbers: yes (D-018).
 6. Columbia ISSO: public DHS, USCIS, and ICE pages if ISSO needs a login (D-042).
 
-Resolved after Phase 0: 7. D-037 accepted with additions (D-043). 8. D-012 closed by D-044.
+Resolved after Phase 0: 7. D-037 accepted with additions (D-043). 8. D-012 closed by D-044. 9. D-045 accepted.
 
 Still open:
 4. Billing for the paid Gemini API tier, and confirm the old feasibility key is revoked. The GCP project is `valentinas-project-ieor4570`.
-9. D-045: ship `config.prod.yaml` in the image instead of the Secret Manager mount?
-10. D-051: count "ever certified" cases to remove the withdrawal bias in older years?
-11. Phase 1 PROPOSED choices D-046 to D-050 and D-052 to D-056.
+10. D-051: count "ever certified" cases to remove the withdrawal bias in older years? Decide before uploading the 4-year DB (D-062 has the numbers).
+11. Phase 1 review proposals D-058 to D-063 (family sample method, keep the 0.6 cutoff, new aliases and d/b/a keys at the next rebuild, bucket counting, no third D-051 option, eval data prep).
+12. Bad merges to flag in `results/family_sample.md` (Kingston looks wrong, D-058).
+13. The Grainger posting text for `data/examples/postings/grainger_ds_intern.txt`.

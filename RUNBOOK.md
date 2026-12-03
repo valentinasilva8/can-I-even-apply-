@@ -9,7 +9,24 @@ Two commits matter on branch `cursor/phase1-data-layer-342e`:
 | Step | Commit | `data/DB_VERSION` points to |
 |---|---|---|
 | Smoke deploy | `69b2e0324fd55293c34cd5caa51b2d1eb43f8480` | `lca-fy2026-v1.db.gz` (FY2026 only) |
-| Full DB | branch head | `lca-fy2023-2026-v1.db.gz` (FY2023 to FY2026) |
+| Full DB | branch head, after the D-051 decision | the 4-year DB built under the rule you pick |
+
+The 4-year DB waits for your D-051 decision so you upload it once. Today's 4-year file
+(`lca-fy2023-2026-v1.db.gz`, D-020 rule) is in the store; if you pick D-051 I rebuild it under a new name
+(`lca-fy2023-2026-v2.db.gz`, also with the D-060 aliases), put that in the store, and commit its `DB_VERSION`.
+
+## Hashes
+
+Each DB has two SHA-256 values. The zipped hash is of the `.db.gz` file you download and upload; use it
+to check your copy. The unzipped hash is of the `.db` inside; that is the one in `data/DB_VERSION` (D-050)
+and the one the build checks after `gunzip`.
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `lca-fy2026-v1.db.gz` (zipped) | 40,546,729 | `d7bc10d359eb0339d88fec3b3918e3d48028f614a9548cb41141f361e2607dcb` |
+| `lca-fy2026-v1.db` (unzipped, in `DB_VERSION` at the smoke commit) | 154,189,824 | `ba4e24907a80f0a77226f6c9b77636098c14a8ec54918c9e19fe361f8b36cfa9` |
+| `lca-fy2023-2026-v1.db.gz` (zipped) | 151,108,453 | `4d15721bc9f2635bb0fa92d7c8ee93946e21d6601090e5316a4bf02ff49c6a01` |
+| `lca-fy2023-2026-v1.db` (unzipped, in `DB_VERSION` at the branch head today) | 600,629,248 | `f2b592cb79ec4b09e2bb30c166cca4cfa1368c2dfd334d0b89ce6361b6ca0819` |
 
 ## 0. Set the project (every new Cloud Shell session)
 
@@ -21,37 +38,44 @@ BUCKET=gs://can-i-apply-data-vt2450
 TRIGGER_REGION=global
 ```
 
-## 1. Put the two DB files in the bucket
+## 1. Check that the build service account can read the bucket
 
-Download these files from the Project store, folder `docs/capstone/db/`, and upload them to Cloud Shell
-(Cloud Shell menu: More, Upload). The 4-year file is split into 5 parts because the store limits file size.
-
-- `lca-fy2026-v1.db.gz`
-- `lca-fy2023-2026-v1.db.gz.part0` to `.part4`
+You already granted `roles/storage.objectViewer` on the bucket to `can-i-apply-build`. That is the only
+storage permission the build needs: `fetch-db` only downloads one object (`storage.objects.get`). To see it:
 
 ```bash
-cat lca-fy2023-2026-v1.db.gz.part0 lca-fy2023-2026-v1.db.gz.part1 lca-fy2023-2026-v1.db.gz.part2 \
-    lca-fy2023-2026-v1.db.gz.part3 lca-fy2023-2026-v1.db.gz.part4 > lca-fy2023-2026-v1.db.gz
-sha256sum lca-fy2026-v1.db.gz lca-fy2023-2026-v1.db.gz
+gcloud storage buckets get-iam-policy $BUCKET --format=json | python3 -c '
+import json, sys
+for b in json.load(sys.stdin).get("bindings", []):
+    if any("can-i-apply-build@" in m for m in b["members"]):
+        print(b["role"])'
 ```
 
-Must print exactly:
+Expect `roles/storage.objectViewer`. Nothing else is needed for the bucket. (If it prints nothing, the fix
+is in the table at the end.)
 
-```
-d7bc10d359eb0339d88fec3b3918e3d48028f614a9548cb41141f361e2607dcb  lca-fy2026-v1.db.gz
-4d15721bc9f2635bb0fa92d7c8ee93946e21d6601090e5316a4bf02ff49c6a01  lca-fy2023-2026-v1.db.gz
-```
+## 2. Put the FY2026 DB in the bucket
+
+Download `lca-fy2026-v1.db.gz` from the Project store, folder `docs/capstone/db/`, and upload it to
+Cloud Shell (Cloud Shell menu: More, Upload).
 
 ```bash
-gcloud storage cp lca-fy2026-v1.db.gz lca-fy2023-2026-v1.db.gz $BUCKET/
+sha256sum lca-fy2026-v1.db.gz
+gcloud storage cp lca-fy2026-v1.db.gz $BUCKET/
 gcloud storage ls -l $BUCKET/
+gcloud storage cat $BUCKET/lca-fy2026-v1.db.gz | sha256sum
+gcloud storage cat $BUCKET/lca-fy2026-v1.db.gz | gunzip | sha256sum
 ```
 
-Success: both objects listed, 40,546,729 and 151,108,453 bytes.
+Success: the local `sha256sum` and the first `gcloud storage cat` line both print the zipped hash
+`d7bc10d3...7dcb`, the listing shows 40,546,729 bytes, and the last line prints the unzipped hash
+`ba4e2490...cfa9` (full values in Hashes).
+
+(If downloading from the store does not work, rebuild instead, see section 8.)
 
 (If downloading from the store does not work, rebuild instead, see section 6.)
 
-## 2. Smoke deploy with the FY2026-only DB
+## 3. Smoke deploy with the FY2026-only DB
 
 ```bash
 gcloud builds triggers run deploy-main --region=$TRIGGER_REGION \
@@ -64,7 +88,7 @@ gcloud builds log --stream $BUILD_ID --region=$TRIGGER_REGION
 In the log, step `fetch-db` must print `data/lca.db: OK`. The build ends with `STATUS: SUCCESS` and a
 `Service URL`.
 
-## 3. Prove the smoke deploy works
+## 4. Prove the smoke deploy works
 
 ```bash
 URL=$(gcloud run services describe can-i-apply --region=us-east1 --format='value(status.url)')
@@ -95,7 +119,20 @@ Success looks like this (wait about 30 seconds and repeat if `llm_check.status` 
 model returns by default; any number means the call worked. `config_source: in-image` proves no Secret
 Manager mount is used (D-045).
 
-## 4. Re-run with the full 4-year DB
+## 5. Re-run with the full 4-year DB (after the D-051 decision)
+
+Download the 4-year file from `docs/capstone/db/`. It is split into 5 parts because the store limits file
+size; join them, check, and upload (shown for today's v1 file; for v2 the names change the same way):
+
+```bash
+cat lca-fy2023-2026-v1.db.gz.part0 lca-fy2023-2026-v1.db.gz.part1 lca-fy2023-2026-v1.db.gz.part2 \
+    lca-fy2023-2026-v1.db.gz.part3 lca-fy2023-2026-v1.db.gz.part4 > lca-fy2023-2026-v1.db.gz
+sha256sum lca-fy2023-2026-v1.db.gz          # zipped hash, see Hashes
+gcloud storage cp lca-fy2023-2026-v1.db.gz $BUCKET/
+gcloud storage cat $BUCKET/lca-fy2023-2026-v1.db.gz | gunzip | sha256sum   # unzipped hash, see Hashes
+```
+
+Then build the branch head (its `DB_VERSION` names this file):
 
 ```bash
 gcloud builds triggers run deploy-main --region=$TRIGGER_REGION --branch=cursor/phase1-data-layer-342e
@@ -104,27 +141,57 @@ gcloud builds log --stream $BUILD_ID --region=$TRIGGER_REGION
 curl -s $URL/healthz | python3 -m json.tool
 ```
 
-Success: `"lca_rows": 2020807`, `"db_version": "lca-fy2023-2026-v1.db.gz"`,
-`"db_years": "[2023, 2024, 2025, 2026]"`, and `chat_ok` and `embedding_ok` true.
+Success for the v1 (D-020) file: `"lca_rows": 2020807`, `"db_version": "lca-fy2023-2026-v1.db.gz"`,
+`"db_years": "[2023, 2024, 2025, 2026]"`, and `chat_ok` and `embedding_ok` true. Under D-051 the row count
+would be 2,073,208 (500,972 + 514,896 + 552,026 + 505,314).
 
-## 5. Embedding route check (D-043 item 3)
+## 6. Embedding route check (D-043 item 3)
+
+Runs in Cloud Shell. The Gemini side uses the key in a `config.yaml` you create there; the Vertex side
+uses your own Cloud Shell login through Application Default Credentials (as project owner you have
+Vertex access), not a key. The script makes a virtual environment, installs 3 pinned packages, and makes
+2 embedding calls of 3 sentences each (well under one cent).
 
 ```bash
 git clone https://github.com/valentinasilva8/can-I-even-apply-.git && cd can-I-even-apply-
 git checkout cursor/phase1-data-layer-342e
 cp config.yaml.example config.yaml
-cloudshell edit config.yaml      # put your Gemini API key in gemini.api_key, save
+cloudshell edit config.yaml      # replace YOUR_GEMINI_API_KEY with your key, save
 bash scripts/check_embedding_routes.sh
 ```
 
 Output: three `cosine ...` lines and then `PASS: either route is fine for the corpus` or
 `FAIL: embed the corpus through Vertex`. Send me the output (also saved in
-`results/embedding_route_check.json`). `config.yaml` is gitignored; never commit it.
-If it says `DefaultCredentialsError`, run `gcloud auth application-default login`, then run the script again.
+`results/embedding_route_check.json`, which holds no key).
 
-## 6. Fallback: rebuild the DB in Cloud Shell
+If it says `DefaultCredentialsError` or `Reauthentication`, run `gcloud auth application-default login`,
+then run the script again. If it says the Vertex AI API is not enabled, run
+`gcloud services enable aiplatform.googleapis.com`.
 
-Only if the store download in section 1 does not work. Needs about 3.5 GB of disk.
+Then delete the key file from Cloud Shell (Cloud Shell keeps your home folder between sessions):
+
+```bash
+rm -f config.yaml
+ls config.yaml 2>/dev/null || echo "config.yaml deleted"
+```
+
+Expect `config.yaml deleted`.
+
+## 7. What merging PR #1 does
+
+Yes, merging PR #1 fires a build: the merge is a push to `main`, which matches `deploy-main` (`^main$`).
+But PR #1 only has documents, and `main` will not contain `cloudbuild.yaml` until PR #2 is merged. So
+expect one build in Cloud Build history (Cloud Build, History, region of the trigger) that fails at once
+with an error saying the build config file `cloudbuild.yaml` was not found. Nothing is built or deployed,
+nothing is charged beyond that failed start, and Cloud Run is unchanged. You can ignore it.
+
+After PR #1 is merged, GitHub moves PR #2 onto `main`. Merging PR #2 fires the real build from `main`
+with whatever `data/DB_VERSION` says at that moment, so upload that DB to the bucket (section 5) before
+merging PR #2. If the object is missing, `fetch-db` fails with a 404 and nothing is deployed.
+
+## 8. Fallback: rebuild the DB in Cloud Shell
+
+Only if the store download in section 2 or 5 does not work. Needs about 3.5 GB of disk.
 
 ```bash
 cd ~/can-I-even-apply- && git checkout cursor/phase1-data-layer-342e
@@ -138,7 +205,7 @@ gcloud storage cp data/build/*.db.gz $BUCKET/
 ```
 
 A rebuild records its build time inside the DB, so its SHA-256 differs from mine. `package_db.py` rewrote
-`data/DB_VERSION` for the last file packaged; commit and push it, then run section 4 with that commit.
+`data/DB_VERSION` for the last file packaged; commit and push it, then run section 5 with that commit.
 Row counts must still be 505,314 and 2,020,807.
 
 ## If something fails
@@ -146,7 +213,8 @@ Row counts must still be 505,314 and 2,020,807.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | `fetch-db`: 403 or `AccessDenied` | build SA cannot read the bucket | `gcloud storage buckets add-iam-policy-binding $BUCKET --member=serviceAccount:can-i-apply-build@$PROJECT.iam.gserviceaccount.com --role=roles/storage.objectViewer` |
-| `fetch-db`: `FAILED` from sha256sum | wrong or partial file uploaded | redo section 1 and compare the SHA-256 lines |
+| `fetch-db`: `FAILED` from sha256sum | wrong or partial file uploaded | redo section 2 or 5 and compare with Hashes |
+| `fetch-db`: 404 or `No URLs matched` | the object in `DB_VERSION` is not in the bucket yet | upload it (section 2 or 5) |
 | build rejected: logging or logs bucket | logging option missing | already set: `options.logging: CLOUD_LOGGING_ONLY` in `cloudbuild.yaml` |
 | deploy: `iam.serviceaccounts.actAs` | missing Service Account User on the runtime SA | grant `roles/iam.serviceAccountUser` on `can-i-apply-run` to the build SA |
 | deploy warns about `allUsers` / curl gets 403 | organization policy blocks public services | tell me; graders could not open the URL |

@@ -1,0 +1,51 @@
+{
+  "years": [
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "rows": [
+    {
+      "fiscal_year": 2023,
+      "d020": 478418,
+      "d051": 500972,
+      "third": 508326,
+      "only_withdrawn": 7354,
+      "only_withdrawn_share_of_d020": 0.0154,
+      "d020_dropped_share_of_d051": 0.045
+    },
+    {
+      "fiscal_year": 2024,
+      "d020": 498272,
+      "d051": 514896,
+      "third": 524430,
+      "only_withdrawn": 9534,
+      "only_withdrawn_share_of_d020": 0.0191,
+      "d020_dropped_share_of_d051": 0.0323
+    },
+    {
+      "fiscal_year": 2025,
+      "d020": 538803,
+      "d051": 552026,
+      "third": 561740,
+      "only_withdrawn": 9714,
+      "only_withdrawn_share_of_d020": 0.018,
+      "d020_dropped_share_of_d051": 0.024
+    },
+    {
+      "fiscal_year": 2026,
+      "d020": 505314,
+      "d051": 505314,
+      "third": 517493,
+      "only_withdrawn": 12179,
+      "only_withdrawn_share_of_d020": 0.0241,
+      "d020_dropped_share_of_d051": 0.0
+    }
+  ],
+  "only_withdrawn_filed_before_window": {
+    "2020": 4503,
+    "2021": 12681,
+    "2022": 25182
+  }
+}
