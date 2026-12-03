@@ -609,3 +609,12 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: One per company keeps each company's own wording without 600 copies of the same EEO line.
 - Evidence: `data/examples/candidates_unlabeled.csv` (98 sentences, 19 companies, 58 postings).
 - Tradeoff or risk: A narrow keyword list can miss unusual phrasing; the posting text stays in the feasibility files for a later pass.
+
+### D-064: No app path ends in "z" (Cloud Run reserved paths); the health endpoint is /health
+- Date: 2026-12-02
+- Status: PROPOSED
+- Decision: The smoke health endpoint is `GET /health`, replacing `/healthz` wherever earlier entries name it (D-038, D-043, D-046). No route in the app may end in "z" (for example `/healthz`, `/readyz`, `/livez`); `tests/test_app.py::test_no_route_ends_in_z` fails the build if one is added. The smoke deploy uses commit `08a251036cc6037a428b70ebb49fb62945d49c29` on branch `cursor/smoke-fy2026-342e` (`69b2e03` plus the rename, `data/DB_VERSION` still `lca-fy2026-v1.db.gz`); the Phase 1 branch has the same rename.
+- Options considered: `/health`; `/status`; keep `/healthz` (not reachable on Cloud Run).
+- Why: Valentina's first smoke deploy built and deployed, but `GET /healthz` returned Google's 404 page: Cloud Run's front end answers paths ending in "z" itself, so the request never reaches the container.
+- Evidence: her deploy at the `can-i-apply` service URL; local container run of the smoke commit: `/health` returns 505,314 rows and `config_source: in-image`, `/healthz` returns the app's own 404.
+- Tradeoff or risk: Earlier entries still say `/healthz`; this entry is the correction (append only).

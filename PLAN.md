@@ -100,8 +100,8 @@ can-i-even-apply/
   requirements.txt  requirements-dev.txt  .gitignore  .dockerignore
   Dockerfile  cloudbuild.yaml  RUNBOOK.md (Cloud Shell commands)  submission.json (Phase 7)
   app/
-    main.py              FastAPI routes: page, /check, /ask, /healthz (starts as the Phase 1 smoke app)
-    smoke.py             Phase 1: one Vertex chat call and one embedding call at startup, shown on /healthz (D-046)
+    main.py              FastAPI routes: page, /check, /ask, /health (starts as the Phase 1 smoke app)
+    smoke.py             Phase 1: one Vertex chat call and one embedding call at startup, shown on /health (D-046)
     config.py            loads the first config file from a fixed path list; refuses secrets in config.prod.yaml
     llm.py               LiteLLM wrapper from feasibility: structured output, reasoning_effort, usage, cost from own price table, gemini or vertex_ai route
     guardrails.py        untrusted-input wrapping, output schema validation, citation check
@@ -220,7 +220,7 @@ Then the overrides in step [7] of the pipeline apply.
 | Phase | Deliverable | Tests shown at the end |
 |---|---|---|
 | 0 | PLAN.md, DECISIONS.md, PRECHECKS.md | pre-check results |
-| 1 | Smoke deploy (D-038), then 4-year DB, families, aliases, read-only access, FEIN blocked, fixed history queries, history strength label; smoke deploy re-run with the full DB | live `/healthz` count matches local count; pytest for dedup counts, permissions, matcher (30 names), history numbers |
+| 1 | Smoke deploy (D-038), then 4-year DB, families, aliases, read-only access, FEIN blocked, fixed history queries, history strength label; smoke deploy re-run with the full DB | live `/health` count matches local count; pytest for dedup counts, permissions, matcher (30 names), history numbers |
 | 2 | Rule pre-scan, classifier, eval harness, first eval run, model comparison (D-039) | `evals/results.md` run 1 and model table |
 | 3 | Consistency with varied runs, critic, dynamic effort; low vs high comparison; re-run evals; compare methods (all before Dec 31) | `evals/results.md` runs 2+ |
 | 4 | Router, hybrid orchestrator, history card, trend chart, Text2SQL follow-ups | pytest (orchestrator cannot skip the required route), Text2SQL test set |
@@ -230,12 +230,12 @@ Then the overrides in step [7] of the pipeline apply.
 
 ### Phase 1 smoke deploy (D-038; built in Phase 1, see RUNBOOK.md for the commands)
 
-As built: `/healthz` also reports the Vertex chat and embedding checks (D-043, D-046); config comes from the in-image `config.prod.yaml`, not Secret Manager (D-045, ACCEPTED); the DB object is gzipped (D-050); Cloud Build runs through the existing `deploy-main` trigger as `can-i-apply-build` with `options.logging: CLOUD_LOGGING_ONLY` (D-053). The original plan follows.
+As built: the health endpoint is `/health`, not `/healthz`, because Cloud Run reserves paths ending in "z" (D-064); it also reports the Vertex chat and embedding checks (D-043, D-046); config comes from the in-image `config.prod.yaml`, not Secret Manager (D-045, ACCEPTED); the DB object is gzipped (D-050); Cloud Build runs through the existing `deploy-main` trigger as `can-i-apply-build` with `options.logging: CLOUD_LOGGING_ONLY` (D-053). The original plan follows.
 
 Goal: prove the real deploy path while the app is tiny.
 
 What gets built in Phase 1:
-- `app/main.py` as a hello-world FastAPI app with `GET /healthz` that opens `data/lca.db` with `mode=ro&immutable=1` and returns `{"ok": true, "lca_rows": <count>, "db_version": "<file name>", "config_loaded": true}`. It reads `/secrets/config.yaml` to prove the mount but never returns any config value.
+- `app/main.py` as a hello-world FastAPI app with `GET /health` that opens `data/lca.db` with `mode=ro&immutable=1` and returns `{"ok": true, "lca_rows": <count>, "db_version": "<file name>", "config_loaded": true}`. It reads `/secrets/config.yaml` to prove the mount but never returns any config value.
 - `Dockerfile` (Python 3.12 slim, copies `app/` and `data/lca.db`, runs uvicorn on `$PORT`).
 - `cloudbuild.yaml` with the real steps:
   1. `gcloud storage cp gs://<BUCKET>/<db file from data/DB_VERSION> data/lca.db`, then check the SHA-256 against `data/DB_VERSION`.

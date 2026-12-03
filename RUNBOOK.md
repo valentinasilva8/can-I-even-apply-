@@ -8,8 +8,12 @@ Two commits matter on branch `cursor/phase1-data-layer-342e`:
 
 | Step | Commit | `data/DB_VERSION` points to |
 |---|---|---|
-| Smoke deploy | `69b2e0324fd55293c34cd5caa51b2d1eb43f8480` | `lca-fy2026-v1.db.gz` (FY2026 only) |
+| Smoke deploy | `08a251036cc6037a428b70ebb49fb62945d49c29` (branch `cursor/smoke-fy2026-342e`) | `lca-fy2026-v1.db.gz` (FY2026 only) |
 | Full DB | branch head, after the D-051 decision | the 4-year DB built under the rule you pick |
+
+The smoke commit is `69b2e03` plus the rename of `/healthz` to `/health` (D-064): Cloud Run's front end
+answers any path ending in "z" itself with a Google 404, so the app never sees `/healthz`. Do not use
+`69b2e03` any more.
 
 The 4-year DB waits for your D-051 decision so you upload it once. Today's 4-year file
 (`lca-fy2023-2026-v1.db.gz`, D-020 rule) is in the store; if you pick D-051 I rebuild it under a new name
@@ -79,7 +83,7 @@ Success: the local `sha256sum` and the first `gcloud storage cat` line both prin
 
 ```bash
 gcloud builds triggers run deploy-main --region=$TRIGGER_REGION \
-  --sha=69b2e0324fd55293c34cd5caa51b2d1eb43f8480
+  --sha=08a251036cc6037a428b70ebb49fb62945d49c29
 # follow it
 BUILD_ID=$(gcloud builds list --region=$TRIGGER_REGION --limit=1 --format='value(id)')
 gcloud builds log --stream $BUILD_ID --region=$TRIGGER_REGION
@@ -92,7 +96,7 @@ In the log, step `fetch-db` must print `data/lca.db: OK`. The build ends with `S
 
 ```bash
 URL=$(gcloud run services describe can-i-apply --region=us-east1 --format='value(status.url)')
-curl -s $URL/healthz | python3 -m json.tool
+curl -s $URL/health | python3 -m json.tool
 ```
 
 Success looks like this (wait about 30 seconds and repeat if `llm_check.status` is `running`):
@@ -138,7 +142,7 @@ Then build the branch head (its `DB_VERSION` names this file):
 gcloud builds triggers run deploy-main --region=$TRIGGER_REGION --branch=cursor/phase1-data-layer-342e
 BUILD_ID=$(gcloud builds list --region=$TRIGGER_REGION --limit=1 --format='value(id)')
 gcloud builds log --stream $BUILD_ID --region=$TRIGGER_REGION
-curl -s $URL/healthz | python3 -m json.tool
+curl -s $URL/health | python3 -m json.tool
 ```
 
 Success for the v1 (D-020) file: `"lca_rows": 2020807`, `"db_version": "lca-fy2023-2026-v1.db.gz"`,
@@ -214,6 +218,7 @@ Row counts must still be 505,314 and 2,020,807.
 |---|---|---|
 | `fetch-db`: 403 or `AccessDenied` | build SA cannot read the bucket | `gcloud storage buckets add-iam-policy-binding $BUCKET --member=serviceAccount:can-i-apply-build@$PROJECT.iam.gserviceaccount.com --role=roles/storage.objectViewer` |
 | `fetch-db`: `FAILED` from sha256sum | wrong or partial file uploaded | redo section 2 or 5 and compare with Hashes |
+| `curl $URL/healthz` gives Google's 404 page | Cloud Run reserves paths ending in "z" | use `/health` (D-064); the app has no path ending in "z" |
 | `fetch-db`: 404 or `No URLs matched` | the object in `DB_VERSION` is not in the bucket yet | upload it (section 2 or 5) |
 | build rejected: logging or logs bucket | logging option missing | already set: `options.logging: CLOUD_LOGGING_ONLY` in `cloudbuild.yaml` |
 | deploy: `iam.serviceaccounts.actAs` | missing Service Account User on the runtime SA | grant `roles/iam.serviceAccountUser` on `can-i-apply-run` to the build SA |
