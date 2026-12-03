@@ -76,8 +76,16 @@ def annual_wage(rate, unit):
 
 
 def source_order(file_name):
-    """Sort key for 'latest file wins': FY2025 Q4 -> 20254. Larger is later."""
+    """Sort key so a later file is larger: FY2025 Q4 -> 20254."""
     m = FILE_RE.search(file_name)
     if not m:
         raise ValueError(f"not an LCA file name: {file_name}")
     return int(m.group(1)) * 10 + int(m.group(2))
+
+
+def naics2(code):
+    """First two digits of a NAICS code, or None when the code is missing or too short."""
+    if code is None:
+        return None
+    digits = re.sub(r"\D", "", str(code))
+    return digits[:2] if len(digits) >= 2 else None

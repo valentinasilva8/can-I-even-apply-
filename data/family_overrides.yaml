@@ -50,6 +50,12 @@ families:
   - name: Ernst & Young
     prefixes: [ernst and young]
     members: [ey government]
+  # Split off Vanderbilt University Medical Center (family 288 in the v1 sample). The two spellings
+  # stay together; neither joins Vanderbilt University.
+  - name: Vanderbilt University Medical Center
+    members:
+      - vanderbilt university medical center
+      - vanderbilt university of medical center
 
 keep_separate:
   # Look-alike names caught by a single-word brand prefix.
@@ -79,3 +85,18 @@ keep_separate:
   # "Tata Technologies" normalizes to "tata", which would act as a brand head for every Tata company
   # and pull them into TCS. Tata group companies hire separately.
   - tata
+  # Family 1133 in the v1 sample: Kingston Technologies is a memory company. These four share the
+  # word Kingston and are not that company.
+  - kingston infrastructure partners
+  - kingston alliance
+  - kingston petroleum
+  - kingston brass
+  # Family 288: Vanderbilt University Medical Center has been a separate employer since 2016.
+  - vanderbilt university medical center
+  - vanderbilt university of medical center
+  # Family 2052: Moelis Asset Management is not Moelis & Company.
+  - moelis asset management
+  # "People Tech Group" normalizes to "people" (tech and group are stripped) and would absorb
+  # every People* name in the same NAICS sector, including Rippling. The rippling alias must
+  # land on People Center, not on People Tech Group (D-060).
+  - people center

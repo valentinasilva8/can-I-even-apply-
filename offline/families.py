@@ -3,9 +3,14 @@
 Automatic links (both conservative on purpose):
   1. Same FEIN: name variants of one legal entity (FY2024 onward; FY2023 has no FEIN).
   2. Big filer prefix: a name whose tokens start with the full normalized name of a big filer joins it,
-     for example "deloitte consulting" joins "deloitte". Single-word heads must be distinctive.
+     for example "deloitte consulting" joins "deloitte", and only when both names have the same
+     2-digit NAICS code. Single-word heads must be distinctive.
 Manual links in data/family_overrides.yaml: named brands with prefixes and exact members, plus names
-that must stay alone. Aliases (data/aliases.yaml) point a typed abbreviation at a family.
+that must stay alone. An explicit members list can still group names that stay out of automatic links.
+Aliases (data/aliases.yaml) point a typed abbreviation at a family.
+
+The family name a student sees is the override name, or else the member with the most filings in the
+latest fiscal year of the build.
 
 Build-time only. FEIN never leaves this module.
 """
@@ -43,6 +48,8 @@ class Entity:
     filings: int
     h1b: int
     feins: dict = field(default_factory=dict)  # raw FEIN -> filings
+    naics2: str | None = None                  # modal 2-digit NAICS; None if unknown
+    filings_latest: int = 0                    # certified filings in the latest fiscal year of the build
 
 
 class UnionFind:
@@ -154,12 +161,17 @@ def build_families(entities, overrides):
             stats["generic_heads_skipped"] += 1
             continue
         for n in first_word_groups[ht[0]]:
-            if n not in keep_alone and _starts_with(tokens[n], ht):
-                if uf.find(n) != uf.find(head):
-                    stats["prefix_links"] += 1
-                    how[n].add("prefix")
-                    how[head].add("prefix")
-                uf.union(head, n)
+            if n in keep_alone or not _starts_with(tokens[n], ht):
+                continue
+            # Prefix merges stay inside one 2-digit NAICS sector. A missing code does not match.
+            if not (e.naics2 and by_norm[n].naics2 == e.naics2):
+                stats["prefix_skipped_naics"] += 1
+                continue
+            if uf.find(n) != uf.find(head):
+                stats["prefix_links"] += 1
+                how[n].add("prefix")
+                how[head].add("prefix")
+            uf.union(head, n)
 
     override_name = {}
     for brand in overrides.get("families", []) or []:
@@ -172,11 +184,16 @@ def build_families(entities, overrides):
                 stats["override_members_not_in_data"] += 1
         for p in brand.get("prefixes", []) or []:
             pt = normalize(p).split()
+            if not pt:
+                continue
             for n in first_word_groups.get(pt[0], []):
-                if tokens[n][:len(pt)] == pt:
+                # keep_separate blocks a brand prefix too. Explicit members below are the exception.
+                if n not in keep_alone and tokens[n][:len(pt)] == pt:
                     members.add(n)
         excluded = {normalize(x) for x in brand.get("exclude", []) or []}
-        members = sorted(m for m in members if m not in excluded and m not in keep_alone)
+        # Explicit members still join when keep_separate blocked an automatic link, so a split-off
+        # brand can keep its own name variants together.
+        members = sorted(m for m in members if m not in excluded)
         if not members:
             stats["override_families_empty"] += 1
             continue
@@ -197,10 +214,12 @@ def build_families(entities, overrides):
     for root, members in groups.items():
         n_filings = sum(by_norm[m].filings for m in members)
         n_h1b = sum(by_norm[m].h1b for m in members)
-        biggest = max(members, key=lambda m: (by_norm[m].h1b, by_norm[m].filings, m))
+        # No override name: the member with the most filings in the latest year. Ties break on
+        # total filings, then H-1B filings, then the normalized name.
+        named = max(members, key=lambda m: (by_norm[m].filings_latest, by_norm[m].filings, by_norm[m].h1b, m))
         hows = set().union(*(how[m] for m in members))
         label = "override" if "override" in hows else "+".join(sorted(hows)) if hows else "single"
-        fams.append({"family_name": final_names.get(root, by_norm[biggest].display), "members": members,
+        fams.append({"family_name": final_names.get(root, by_norm[named].display), "members": members,
                      "n_filings": n_filings, "n_h1b": n_h1b, "how": label, "root": root})
     fams.sort(key=lambda f: (-f["n_filings"], f["root"]))
     family_of = {}

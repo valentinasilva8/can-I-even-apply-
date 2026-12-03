@@ -33,3 +33,23 @@ def normalize(name: str) -> str:
     while len(toks) > 1 and toks[-1] in SUFFIXES:
         toks = toks[:-1]
     return " ".join(toks)
+
+
+# Same marker basic_clean strips. d/b/a and dba only; this does not change normalize().
+_DBA_MARK = re.compile(r"\bd/?b/?a\b(.*)$", re.IGNORECASE)
+
+
+def dba_parts(name: str) -> tuple[str, str]:
+    """Brand after d/b/a or dba: (normalized key, display text).
+
+    ('', '') when the name has no marker. The legal name in front of the marker stays the
+    family key (normalize drops the tail). The brand is a second matcher key (D-060).
+    """
+    if not name:
+        return "", ""
+    s = unicodedata.normalize("NFKD", str(name)).encode("ascii", "ignore").decode()
+    m = _DBA_MARK.search(s)
+    if not m or not m.group(1).strip():
+        return "", ""
+    display = re.sub(r"\s+", " ", m.group(1)).strip(" .,:;-")
+    return normalize(display), display

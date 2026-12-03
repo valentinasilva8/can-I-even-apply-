@@ -46,6 +46,13 @@ def test_cells_and_wages():
     assert R.annual_wage(None, "Year") is None and R.annual_wage(10.0, "Fortnight") is None
 
 
+def test_naics2():
+    assert R.naics2("541512") == "54"
+    assert R.naics2("54-1512") == "54"
+    assert R.naics2("5") is None
+    assert R.naics2(None) is None and R.naics2("") is None
+
+
 def test_source_order_latest_file_is_larger():
     assert R.source_order("LCA_FY2023_Q2.xlsx") > R.source_order("LCA_FY2023_Q1.xlsx")
     assert R.source_order("LCA_FY2024_Q1.xlsx") > R.source_order("LCA_FY2023_Q4.xlsx")

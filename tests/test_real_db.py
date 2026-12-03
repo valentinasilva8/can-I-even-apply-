@@ -15,10 +15,12 @@ from tests.conftest import REAL_DB
 
 pytestmark = pytest.mark.skipif(not REAL_DB.exists(), reason="data/lca.db not built")
 
-# Certified LCAs after dedup with "latest status wins" (D-020). FY2026 also matches feasibility Test 1.
+# Certified LCAs, one row per case. v1 used latest status (D-020). v2 keeps a case that was ever
+# plain Certified (D-051). FY2026 matches feasibility Test 1 under both rules.
 EXPECTED_ROWS = {
     "fy2026-v1": {2026: 505_314},
     "fy2023-2026-v1": {2023: 478_418, 2024: 498_272, 2025: 538_803, 2026: 505_314},
+    "fy2023-2026-v2": {2023: 500_972, 2024: 514_896, 2025: 552_026, 2026: 505_314},
 }
 # Feasibility Test 2 names (typed name, regex one of the family's entities must match).
 CASES = [
@@ -34,7 +36,9 @@ CASES = [
 ]
 ALIASES = [("BofA", r"^bank of america"), ("JPM", r"^jpmorgan"), ("NYT", r"new york times"), ("EY", r"^ernst"),
            ("Facebook", r"^meta platforms"), ("AWS", r"^amazon"), ("TCS", r"^tata consultancy"),
-           ("Grainger", r"grainger"), ("PwC", r"^(pwc|pricewaterhouse)")]
+           ("Grainger", r"grainger"), ("PwC", r"^(pwc|pricewaterhouse)"),
+           ("Peloton", r"peloton interactive"), ("Rippling", r"people center|rippling"),
+           ("Washington Post", r"wp company|washington post"), ("Conde Nast", r"advance magazine")]
 
 
 @pytest.fixture(scope="module")
@@ -122,10 +126,42 @@ def test_history_matches_independent_count(db, matcher, raw, typed, soc, state):
         assert pick(h["same_role_same_state"]["totals"]) == count(lambda r: r[0] in soc and r[1] == state)
 
 
+def test_new_aliases_land_on_the_named_employer(matcher, raw):
+    """D-060 aliases must hit the brand, not a look-alike whose name normalizes to the alias."""
+    if raw.execute("SELECT value FROM meta WHERE key='tag'").fetchone()[0] != "fy2023-2026-v2":
+        pytest.skip("these aliases are in the v2 build")
+    expect = {"Peloton": "peloton interactive", "Rippling": "people center",
+              "Washington Post": "wp company", "Conde Nast": "advance magazine"}
+    for typed, needle in expect.items():
+        r = matcher.match(typed)
+        assert r["status"] == "found" and r["method"] == "alias", r
+        assert needle in r["family_name"].lower(), (typed, r["family_name"])
+
+
+def test_review_splits_stay_apart(raw):
+    """Kingston, Vanderbilt University Medical Center, and Moelis Asset Management stay separate."""
+    if raw.execute("SELECT value FROM meta WHERE key='tag'").fetchone()[0] != "fy2023-2026-v2":
+        pytest.skip("splits are part of the v2 build")
+
+    def fid(norm):
+        row = raw.execute("SELECT family_id FROM employers WHERE employer_name_norm = ?", (norm,)).fetchone()
+        assert row is not None and row[0] is not None, norm
+        return row[0]
+
+    # "KINGSTON TECHNOLOGIES INC" normalizes to "kingston" (technologies is stripped).
+    kingston = fid("kingston")
+    for other in ("kingston infrastructure partners", "kingston alliance", "kingston petroleum", "kingston brass"):
+        assert fid(other) != kingston, other
+    assert fid("vanderbilt university") != fid("vanderbilt university medical center")
+    assert fid("vanderbilt university of medical center") == fid("vanderbilt university medical center")
+    assert fid("moelis") != fid("moelis asset management")
+
+
 def test_grainger_golden_numbers(db, matcher):
     """Grainger is a sample button (authorized_to_work_only). Pinned numbers per build tag."""
     golden = {"fy2023-2026-v1": {"filings": 343, "level_i": 9, "new_employment": 62},
-              "fy2026-v1": {"filings": 86, "level_i": 0, "new_employment": 19}}
+              "fy2026-v1": {"filings": 86, "level_i": 0, "new_employment": 19},
+              "fy2023-2026-v2": {"filings": 368, "level_i": 10, "new_employment": 67}}
     r = matcher.match("Grainger")
     assert r["family_name"] == "Grainger"
     t = company_history(db, r["family_id"])["all_roles"]["totals"]

@@ -43,3 +43,8 @@ aliases:
   ibm: IBM Corporation
   msft: Microsoft Corporation
   mckinsey: McKinsey & Company, Inc. United States
+  # Brand names whose legal filing name does not contain the brand (D-060).
+  peloton: Peloton Interactive, Inc.
+  rippling: People Center, Inc.
+  washington post: WP Company LLC
+  conde nast: Advance Magazine Publishers Inc.

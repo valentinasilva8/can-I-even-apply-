@@ -24,6 +24,7 @@ ALLOWED = {
     "employers": {"employer_name_norm", "employer_name", "family_id", "n_filings", "n_h1b"},
     "families": {"family_id", "family_name", "n_entities", "n_filings", "n_h1b", "how"},
     "aliases": {"alias_norm", "alias_text", "family_id"},
+    "dba_keys": {"dba_norm", "dba_text", "family_id", "n_h1b"},
     "meta": {"key", "value"},
 }
 DENIED_FUNCTIONS = {"load_extension", "readfile", "writefile", "edit", "fts3_tokenizer", "sqlite_offset"}

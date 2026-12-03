@@ -30,7 +30,8 @@ def main():
            f"DB `{tag}`. {args.n} families drawn at random from the {len(fams):,} families with more than "
            f"one legal-entity name, using Python `random.Random({args.seed}).sample` over families ordered by "
            f"`family_id`. Re-run: `python scripts/family_sample.py --seed {args.seed}`.", "",
-           "Filings are certified LCAs after dedup (D-020); H-1B is the H-1B subset. "
+           "Filings are certified LCAs counted once per case, from the latest file in which the case was "
+           "plain Certified (D-051). H-1B is the H-1B subset. "
            "`how` says why the names were joined: `fein` (same modal employer ID), `prefix` "
            "(big-filer brand prefix), `fein+prefix` (both), or `override` (data/family_overrides.yaml).", "",
            "To flag a bad merge, note the family number and the names that do not belong.", ""]

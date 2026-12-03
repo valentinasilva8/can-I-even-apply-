@@ -2,6 +2,8 @@
 
 Upgraded from feasibility/matcher.py:
   - aliases first (Citi, BofA, JPM, ...), from the aliases table built from data/aliases.yaml
+  - a d/b/a or dba brand is an extra key for the same family (D-060), used only when that key is
+    not already an employer name or an alias
   - candidates are scored per legal entity, then reported as the entity's company family, with the
     family's H-1B filings as the popularity prior
   - the runner-up is the best candidate from a different family
@@ -25,12 +27,16 @@ class Matcher:
         self.families = {fid: {"family_name": name, "n_h1b": h1b, "n_entities": n_ent}
                          for fid, name, h1b, n_ent in con.execute(
                              "SELECT family_id, family_name, n_h1b, n_entities FROM families")}
+        self.aliases = dict(con.execute("SELECT alias_norm, family_id FROM aliases").fetchall())
         self.entities = {}
         for norm, raw, fid, h1b in con.execute(
                 "SELECT employer_name_norm, employer_name, family_id, n_h1b FROM employers"):
             if norm:
                 self.entities[norm] = (fid, raw, h1b or 0)
-        self.aliases = dict(con.execute("SELECT alias_norm, family_id FROM aliases").fetchall())
+        for norm, text, fid, h1b in con.execute(
+                "SELECT dba_norm, dba_text, family_id, n_h1b FROM dba_keys"):
+            if norm and norm not in self.entities and norm not in self.aliases:
+                self.entities[norm] = (fid, text, h1b or 0)
         self.key_list = list(self.entities)
         self.nospace = [k.replace(" ", "") for k in self.key_list]
 

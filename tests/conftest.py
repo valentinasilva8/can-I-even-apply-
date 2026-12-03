@@ -20,7 +20,7 @@ def lca_row(**kw):
     return base
 
 
-def make_db(path, rows, families, employers, aliases=(), meta=None, with_fein=False):
+def make_db(path, rows, families, employers, aliases=(), meta=None, with_fein=False, dba_keys=()):
     """families: [(id, name, n_entities, n_filings, n_h1b, how)]; employers: [(norm, name, fid, n, h1b)]."""
     con = sqlite3.connect(path)
     extra = ", employer_fein TEXT" if with_fein else ""
@@ -37,6 +37,8 @@ def make_db(path, rows, families, employers, aliases=(), meta=None, with_fein=Fa
     con.executemany("INSERT INTO employers VALUES (?,?,?,?,?)", employers)
     con.execute("CREATE TABLE aliases (alias_norm TEXT PRIMARY KEY, alias_text TEXT, family_id INTEGER)")
     con.executemany("INSERT INTO aliases VALUES (?,?,?)", aliases)
+    con.execute("CREATE TABLE dba_keys (dba_norm TEXT PRIMARY KEY, dba_text TEXT, family_id INTEGER, n_h1b INTEGER)")
+    con.executemany("INSERT INTO dba_keys VALUES (?,?,?,?)", dba_keys)
     con.execute("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)")
     con.executemany("INSERT INTO meta VALUES (?,?)", (meta or {"tag": "test", "years": "[2025, 2026]"}).items())
     con.execute("CREATE TABLE secret_stuff (x TEXT)")

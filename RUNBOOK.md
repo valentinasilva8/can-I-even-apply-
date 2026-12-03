@@ -9,15 +9,16 @@ Two commits matter on branch `cursor/phase1-data-layer-342e`:
 | Step | Commit | `data/DB_VERSION` points to |
 |---|---|---|
 | Smoke deploy | `08a251036cc6037a428b70ebb49fb62945d49c29` (branch `cursor/smoke-fy2026-342e`) | `lca-fy2026-v1.db.gz` (FY2026 only) |
-| Full DB | branch head, after the D-051 decision | the 4-year DB built under the rule you pick |
+| Full DB | branch head | `lca-fy2023-2026-v2.db.gz` (FY2023 to FY2026) |
 
 The smoke commit is `69b2e03` plus the rename of `/healthz` to `/health` (D-064): Cloud Run's front end
 answers any path ending in "z" itself with a Google 404, so the app never sees `/healthz`. Do not use
 `69b2e03` any more.
 
-The 4-year DB waits for your D-051 decision so you upload it once. Today's 4-year file
-(`lca-fy2023-2026-v1.db.gz`, D-020 rule) is in the store; if you pick D-051 I rebuild it under a new name
-(`lca-fy2023-2026-v2.db.gz`, also with the D-060 aliases), put that in the store, and commit its `DB_VERSION`.
+Upload `lca-fy2023-2026-v2.db.gz` for the full deploy. A case is counted once if it was ever plain
+Certified (D-051). The same build adds the D-060 aliases and d/b/a keys, keeps automatic prefix merges
+inside one 2-digit NAICS code, and uses the other family rules in D-065. The v1 4-year parts are no
+longer in the store. Do not upload `lca-fy2023-2026-v1.db.gz`.
 
 ## Hashes
 
@@ -29,8 +30,8 @@ and the one the build checks after `gunzip`.
 |---|---:|---|
 | `lca-fy2026-v1.db.gz` (zipped) | 40,546,729 | `d7bc10d359eb0339d88fec3b3918e3d48028f614a9548cb41141f361e2607dcb` |
 | `lca-fy2026-v1.db` (unzipped, in `DB_VERSION` at the smoke commit) | 154,189,824 | `ba4e24907a80f0a77226f6c9b77636098c14a8ec54918c9e19fe361f8b36cfa9` |
-| `lca-fy2023-2026-v1.db.gz` (zipped) | 151,108,453 | `4d15721bc9f2635bb0fa92d7c8ee93946e21d6601090e5316a4bf02ff49c6a01` |
-| `lca-fy2023-2026-v1.db` (unzipped, in `DB_VERSION` at the branch head today) | 600,629,248 | `f2b592cb79ec4b09e2bb30c166cca4cfa1368c2dfd334d0b89ce6361b6ca0819` |
+| `lca-fy2023-2026-v2.db.gz` (zipped) | 155,283,788 | `0a83dd21237028ed254d3f1e27720583f56ad7c275bae81fcb152605f4e00ab2` |
+| `lca-fy2023-2026-v2.db` (unzipped, in `DB_VERSION` at the branch head) | 616,472,576 | `7dbdab73db74648734963ff4d91817486108844f73148871ec50a54edccd96f0` |
 
 ## 0. Set the project (every new Cloud Shell session)
 
@@ -77,8 +78,6 @@ Success: the local `sha256sum` and the first `gcloud storage cat` line both prin
 
 (If downloading from the store does not work, rebuild instead, see section 8.)
 
-(If downloading from the store does not work, rebuild instead, see section 6.)
-
 ## 3. Smoke deploy with the FY2026-only DB
 
 ```bash
@@ -123,18 +122,21 @@ Success looks like this (wait about 30 seconds and repeat if `llm_check.status` 
 model returns by default; any number means the call worked. `config_source: in-image` proves no Secret
 Manager mount is used (D-045).
 
-## 5. Re-run with the full 4-year DB (after the D-051 decision)
+## 5. Re-run with the full 4-year DB
 
-Download the 4-year file from `docs/capstone/db/`. It is split into 5 parts because the store limits file
-size; join them, check, and upload (shown for today's v1 file; for v2 the names change the same way):
+Download the v2 parts from `docs/capstone/db/`. The file is split into 5 parts because the store limits
+file size. Join them, check, and upload:
 
 ```bash
-cat lca-fy2023-2026-v1.db.gz.part0 lca-fy2023-2026-v1.db.gz.part1 lca-fy2023-2026-v1.db.gz.part2 \
-    lca-fy2023-2026-v1.db.gz.part3 lca-fy2023-2026-v1.db.gz.part4 > lca-fy2023-2026-v1.db.gz
-sha256sum lca-fy2023-2026-v1.db.gz          # zipped hash, see Hashes
-gcloud storage cp lca-fy2023-2026-v1.db.gz $BUCKET/
-gcloud storage cat $BUCKET/lca-fy2023-2026-v1.db.gz | gunzip | sha256sum   # unzipped hash, see Hashes
+cat lca-fy2023-2026-v2.db.gz.part0 lca-fy2023-2026-v2.db.gz.part1 lca-fy2023-2026-v2.db.gz.part2 \
+    lca-fy2023-2026-v2.db.gz.part3 lca-fy2023-2026-v2.db.gz.part4 > lca-fy2023-2026-v2.db.gz
+sha256sum lca-fy2023-2026-v2.db.gz          # zipped hash, see Hashes
+gcloud storage cp lca-fy2023-2026-v2.db.gz $BUCKET/
+gcloud storage cat $BUCKET/lca-fy2023-2026-v2.db.gz | gunzip | sha256sum   # unzipped hash, see Hashes
 ```
+
+Success: the local `sha256sum` and the bytes you uploaded match the zipped hash `0a83dd21...0ab2`
+(155,283,788 bytes), and the last line prints the unzipped hash `7dbdab73...96f0`.
 
 Then build the branch head (its `DB_VERSION` names this file):
 
@@ -145,9 +147,9 @@ gcloud builds log --stream $BUILD_ID --region=$TRIGGER_REGION
 curl -s $URL/health | python3 -m json.tool
 ```
 
-Success for the v1 (D-020) file: `"lca_rows": 2020807`, `"db_version": "lca-fy2023-2026-v1.db.gz"`,
-`"db_years": "[2023, 2024, 2025, 2026]"`, and `chat_ok` and `embedding_ok` true. Under D-051 the row count
-would be 2,073,208 (500,972 + 514,896 + 552,026 + 505,314).
+Success: `"lca_rows": 2073208`, `"db_version": "lca-fy2023-2026-v2.db.gz"`,
+`"db_years": "[2023, 2024, 2025, 2026]"`, and `chat_ok` and `embedding_ok` true. The 2,073,208 rows are
+FY2023 500,972, FY2024 514,896, FY2025 552,026, and FY2026 505,314.
 
 ## 6. Embedding route check (D-043 item 3)
 
@@ -202,15 +204,16 @@ cd ~/can-I-even-apply- && git checkout cursor/phase1-data-layer-342e
 python3 -m venv .venv && .venv/bin/pip install -q -r requirements-dev.txt
 bash offline/download_lca.sh 2023 2024 2025 2026
 .venv/bin/python offline/build_db.py --years 2026 --tag fy2026-v1
-.venv/bin/python offline/build_db.py --years 2023 2024 2025 2026 --tag fy2023-2026-v1 --skip-stage
+.venv/bin/python offline/build_db.py --years 2023 2024 2025 2026 --tag fy2023-2026-v2 --skip-stage
 .venv/bin/python offline/package_db.py data/build/lca-fy2026-v1.db
-.venv/bin/python offline/package_db.py data/build/lca-fy2023-2026-v1.db
-gcloud storage cp data/build/*.db.gz $BUCKET/
+.venv/bin/python offline/package_db.py data/build/lca-fy2023-2026-v2.db
+gcloud storage cp data/build/lca-fy2026-v1.db.gz data/build/lca-fy2023-2026-v2.db.gz $BUCKET/
 ```
 
-A rebuild records its build time inside the DB, so its SHA-256 differs from mine. `package_db.py` rewrote
-`data/DB_VERSION` for the last file packaged; commit and push it, then run section 5 with that commit.
-Row counts must still be 505,314 and 2,020,807.
+Package the 4-year file last. `package_db.py` rewrites `data/DB_VERSION` for whichever file it packaged
+last, and the branch head must name `lca-fy2023-2026-v2.db.gz`. A rebuild records its build time inside
+the DB, so its SHA-256 differs from mine. Commit and push the new `DB_VERSION`, then run section 5 with
+that commit. Row counts must still be 505,314 (FY2026 file) and 2,073,208 (4-year file).
 
 ## If something fails
 

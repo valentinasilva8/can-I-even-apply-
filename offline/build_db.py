@@ -3,16 +3,17 @@
 Usage:
   bash offline/download_lca.sh 2023 2024 2025 2026        # once, into raw/
   python3 offline/build_db.py --years 2026 --tag fy2026-v1
-  python3 offline/build_db.py --years 2023 2024 2025 2026 --tag fy2023-2026-v1
-  python3 offline/package_db.py data/build/lca-fy2023-2026-v1.db
+  python3 offline/build_db.py --years 2023 2024 2025 2026 --tag fy2023-2026-v2
+  python3 offline/package_db.py data/build/lca-fy2023-2026-v2.db
 
 Two stages:
   1. stage: every row of every file (all statuses) goes into data/build/staging.db with derived columns.
      A file already staged is skipped, so later builds for other year sets are fast.
-  2. build: dedup by case number keeping the row from the latest file (latest status wins), keep
-     Certified only, form company families (FEIN is used here and then dropped), resolve aliases,
+  2. build: one row per case number, from the latest file in which the case was plain Certified (D-051),
+     form company families (FEIN is used here and then dropped), resolve aliases and d/b/a keys,
      write data/build/lca-<tag>.db and results/build_<tag>.json.
-Rules: D-020 (harmonization), D-018 (all visa classes stored), D-019 (no FEIN shipped), D-029 (slim columns).
+Rules: D-020 (harmonization, except the latest-status part, which D-051 replaces), D-018 (all visa
+classes stored), D-019 (no FEIN shipped), D-029 (slim columns), D-060 (aliases and d/b/a keys).
 """
 import argparse
 import datetime as dt
@@ -21,12 +22,13 @@ import os
 import sqlite3
 import sys
 import time
+from collections import defaultdict
 
 from python_calamine import CalamineWorkbook
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
-from app.data.namenorm import normalize  # noqa: E402
+from app.data.namenorm import dba_parts, normalize  # noqa: E402
 from offline import families as fam  # noqa: E402
 from offline import lca_rules as R  # noqa: E402
 
@@ -124,26 +126,42 @@ def build(years, tag):
     inlist = ",".join(map(str, orders))
     report["rows_all_statuses"] = con.execute(f"SELECT COUNT(*) FROM s.raw WHERE source_order IN ({inlist})").fetchone()[0]
 
-    # Latest file wins; ties inside one file (should not happen) are broken by the later row.
+    # Diagnostic only: what "latest status wins" (D-020) would have kept. The shipped rows use D-051.
     con.execute(f"""CREATE TEMP TABLE latest AS
-        SELECT * FROM (
-          SELECT r.*, ROW_NUMBER() OVER (PARTITION BY case_number ORDER BY source_order DESC, rowid DESC) AS rn
+        SELECT case_number, case_status FROM (
+          SELECT r.case_number, r.case_status,
+                 ROW_NUMBER() OVER (PARTITION BY case_number ORDER BY source_order DESC, rowid DESC) AS rn
           FROM s.raw r WHERE source_order IN ({inlist}))
         WHERE rn = 1""")
     report["distinct_cases_all_statuses"] = con.execute("SELECT COUNT(*) FROM temp.latest").fetchone()[0]
     report["latest_status_counts"] = dict(con.execute(
         "SELECT case_status, COUNT(*) FROM temp.latest GROUP BY case_status").fetchall())
+
+    # D-051: one row per case, from the latest file in which it was plain Certified. A later
+    # "Certified - Withdrawn" does not drop it. Ties inside one file keep the later row.
+    con.execute(f"""CREATE TEMP TABLE cert AS
+        SELECT * FROM (
+          SELECT r.*, ROW_NUMBER() OVER (
+                   PARTITION BY case_number ORDER BY source_order DESC, rowid DESC) AS rn
+          FROM s.raw r
+          WHERE source_order IN ({inlist}) AND case_status = 'Certified')
+        WHERE rn = 1""")
+    # Count against the indexed staging table. Scanning temp.cert once per case is far too slow.
     report["certified_somewhere_but_latest_not_certified"] = con.execute(f"""
         SELECT COUNT(*) FROM temp.latest l WHERE l.case_status != 'Certified' AND EXISTS (
           SELECT 1 FROM s.raw r WHERE r.case_number = l.case_number AND r.case_status = 'Certified'
           AND r.source_order IN ({inlist}))""").fetchone()[0]
-    con.execute("CREATE TEMP TABLE cert AS SELECT * FROM temp.latest WHERE case_status = 'Certified'")
     con.execute("DROP TABLE temp.latest")
+    con.execute("CREATE INDEX idx_cert_norm ON cert(employer_name_norm)")
+    # A name that is only a d/b/a phrase normalizes to empty and would ship with no family (D-060).
+    report["dba_only_names_assigned"] = _assign_dba_only_norms(con)
 
     # Company families. FEIN is read here only.
+    latest_year = con.execute("SELECT MAX(fiscal_year) FROM temp.cert").fetchone()[0]
+    report["name_latest_fiscal_year"] = latest_year
     ents = con.execute("""
-        SELECT employer_name_norm, COUNT(*), SUM(visa_class = 'H-1B') FROM temp.cert
-        WHERE employer_name_norm != '' GROUP BY employer_name_norm""").fetchall()
+        SELECT employer_name_norm, COUNT(*), SUM(visa_class = 'H-1B'), SUM(fiscal_year = ?)
+        FROM temp.cert WHERE employer_name_norm != '' GROUP BY employer_name_norm""", (latest_year,)).fetchall()
     display = {}
     for norm, raw_name, n in con.execute("""
             SELECT employer_name_norm, employer_name, COUNT(*) AS n FROM temp.cert
@@ -155,14 +173,36 @@ def build(years, tag):
                                         WHERE employer_fein IS NOT NULL AND employer_name_norm != ''
                                         GROUP BY employer_name_norm, employer_fein"""):
         feins.setdefault(norm, {})[fein] = n
-    entities = [fam.Entity(norm, display[norm], n, h1b or 0, feins.get(norm, {})) for norm, n, h1b in ents]
+    naics_counts = defaultdict(lambda: defaultdict(int))
+    for norm, code, n in con.execute("""
+            SELECT employer_name_norm, naics_code, COUNT(*) FROM temp.cert
+            WHERE employer_name_norm != '' AND naics_code IS NOT NULL AND naics_code != ''
+            GROUP BY 1, 2"""):
+        n2 = R.naics2(code)
+        if n2:
+            naics_counts[norm][n2] += n
+    dba_by_brand = {}
+    for raw_name, norm, h1b in con.execute("""
+            SELECT employer_name, employer_name_norm, SUM(visa_class = 'H-1B') FROM temp.cert
+            WHERE employer_name_norm != '' GROUP BY employer_name, employer_name_norm"""):
+        brand, brand_text = dba_parts(raw_name)
+        if not brand or brand == norm:
+            continue
+        slot = dba_by_brand.setdefault(brand, {"display": brand_text, "sources": defaultdict(int)})
+        slot["sources"][norm] += h1b or 0
+    entities = [fam.Entity(norm, display[norm], n, h1b or 0, feins.get(norm, {}),
+                           _modal_naics(naics_counts.get(norm)), latest or 0)
+                for norm, n, h1b, latest in ents]
     del feins
     overrides = fam.load_yaml(os.path.join(ROOT, "data", "family_overrides.yaml"))
     aliases_cfg = fam.load_yaml(os.path.join(ROOT, "data", "aliases.yaml"))
     result = fam.build_families(entities, overrides)
     alias_rows = fam.resolve_aliases(aliases_cfg, result)
+    dba_rows, dba_collisions = _dba_key_rows(dba_by_brand, result, alias_rows)
     report["families"] = result.stats
     report["aliases"] = len(alias_rows)
+    report["dba_keys"] = len(dba_rows)
+    report["dba_key_family_collisions"] = dba_collisions
 
     con.execute(f"CREATE TABLE lca ({', '.join(f'{c} {t}' for c, t in SHIP_COLS)})")
     con.execute("CREATE TEMP TABLE fam_map (employer_name_norm TEXT PRIMARY KEY, family_id INTEGER)")
@@ -184,6 +224,11 @@ def build(years, tag):
                      for e in sorted(entities, key=lambda e: e.norm)])
     con.execute("CREATE TABLE aliases (alias_norm TEXT PRIMARY KEY, alias_text TEXT, family_id INTEGER)")
     con.executemany("INSERT INTO aliases VALUES (?,?,?)", alias_rows)
+    # Second matcher key for the brand after d/b/a or dba (D-060). Not an employer row, so family
+    # member lists stay the legal names. A real employer norm or an explicit alias wins instead.
+    con.execute("""CREATE TABLE dba_keys (dba_norm TEXT PRIMARY KEY, dba_text TEXT,
+                   family_id INTEGER, n_h1b INTEGER)""")
+    con.executemany("INSERT INTO dba_keys VALUES (?,?,?,?)", dba_rows)
 
     by_year = con.execute("""SELECT fiscal_year, COUNT(*), SUM(pw_wage_level = 'I'), SUM(new_employment > 0),
                              SUM(visa_class = 'H-1B') FROM lca GROUP BY fiscal_year ORDER BY fiscal_year""").fetchall()
@@ -223,6 +268,48 @@ def build(years, tag):
         json.dump(report, f, indent=2)
     print(json.dumps({k: v for k, v in report.items() if k not in ("top_families", "staged_files")}, indent=2))
     return out_path
+
+
+def _modal_naics(counts):
+    if not counts:
+        return None
+    return max(counts, key=lambda k: (counts[k], k))
+
+
+def _assign_dba_only_norms(con):
+    """Give a family key to names whose whole text is a d/b/a phrase (normalize() is empty)."""
+    rows = con.execute("""SELECT DISTINCT employer_name FROM temp.cert
+                          WHERE employer_name_norm IS NULL OR employer_name_norm = ''""").fetchall()
+    updates = []
+    for (name,) in rows:
+        brand, _text = dba_parts(name)
+        if brand:
+            updates.append((brand, name))
+    con.executemany("""UPDATE temp.cert SET employer_name_norm = ?
+                       WHERE employer_name = ? AND (employer_name_norm IS NULL OR employer_name_norm = '')""",
+                    updates)
+    return len(updates)
+
+
+def _dba_key_rows(dba_by_brand, result, alias_rows):
+    """One matcher key per d/b/a brand. Shared by several families: the family with more H-1B filings."""
+    taken = set(result.family_of) | {a for a, _, _ in alias_rows}
+    rows, collisions = [], 0
+    for brand, info in sorted(dba_by_brand.items()):
+        if brand in taken:
+            continue
+        by_fid = defaultdict(int)
+        for source, h1b in info["sources"].items():
+            fid = result.family_of.get(source)
+            if fid is not None:
+                by_fid[fid] += h1b
+        if not by_fid:
+            continue
+        if len(by_fid) > 1:
+            collisions += 1
+        fid = max(by_fid, key=lambda f: (by_fid[f], -f))
+        rows.append((brand, info["display"], fid, by_fid[fid]))
+    return rows, collisions
 
 
 def main():
