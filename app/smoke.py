@@ -1,6 +1,6 @@
 """Smoke checks for the deploy path (D-038, D-043): one tiny chat call and one embedding call.
 
-Run once in a background thread at startup and cached, so /healthz never triggers paid calls (D-046).
+Run once in a background thread at startup and cached, so /health never triggers paid calls (D-046).
 Only booleans, latency, and an error class name are exposed; never a config value or a key.
 """
 import threading

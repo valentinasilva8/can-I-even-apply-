@@ -1,6 +1,6 @@
 """Phase 1 smoke app (D-038). Grows into the real app in later phases.
 
-GET /healthz proves the deploy path: the baked-in DB opens read-only, the config file loads, and
+GET /health proves the deploy path: the baked-in DB opens read-only, the config file loads, and
 (on Cloud Run) one Vertex chat call and one embedding call succeeded. No config value is returned.
 """
 from contextlib import asynccontextmanager
@@ -46,11 +46,11 @@ app = FastAPI(title="Can I Even Apply?", lifespan=lifespan)
 
 @app.get("/")
 def index():
-    return {"app": "Can I Even Apply?", "status": "smoke test build", "health": "/healthz"}
+    return {"app": "Can I Even Apply?", "status": "smoke test build", "health": "/health"}
 
 
-@app.get("/healthz")
-def healthz():
+@app.get("/health")
+def health():
     meta = STATE["db"].meta()
     llm = smoke.state()
     return {

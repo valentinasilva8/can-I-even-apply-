@@ -1,11 +1,11 @@
-"""Smoke app /healthz (D-038, D-043, D-046)."""
+"""Smoke app /health (D-038, D-043, D-046, D-064)."""
 from fastapi.testclient import TestClient
 
 import app.main as M
 from app import smoke
 
 
-def test_healthz_reports_db_and_no_config_values(tiny_db, tmp_path, monkeypatch):
+def test_health_reports_db_and_no_config_values(tiny_db, tmp_path, monkeypatch):
     version = tmp_path / "DB_VERSION"
     version.write_text("# c\nobject: lca-test.db.gz\nsha256: abc\n")
     cfg = {"llm": {"route": "vertex_ai", "vertex_project": "p-secret-looking", "models": {}},
@@ -13,10 +13,17 @@ def test_healthz_reports_db_and_no_config_values(tiny_db, tmp_path, monkeypatch)
            "smoke": {"llm_check_on_startup": False}}
     monkeypatch.setattr(M, "load_config", lambda: (cfg, M.ROOT / "config.prod.yaml"))
     with TestClient(M.app) as c:
-        body = c.get("/healthz").json()
+        body = c.get("/health").json()
     assert body["ok"] is True and body["lca_rows"] == 18 and body["db_version"] == "lca-test.db.gz"
     assert body["config_source"] == "in-image" and body["config_loaded"] is True
     assert "p-secret-looking" not in str(body)
+
+
+def test_no_route_ends_in_z():
+    """Cloud Run's front end answers paths ending in "z" (/healthz, /readyz) itself with a 404 (D-064)."""
+    paths = [r.path for r in M.app.routes]
+    assert "/health" in paths
+    assert [p for p in paths if p.rstrip("/").endswith("z")] == []
 
 
 def test_llm_checks_report_failure_without_crashing(monkeypatch):
