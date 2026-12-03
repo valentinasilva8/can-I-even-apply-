@@ -621,14 +621,33 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-065: v2 4-year database
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: The 4-year DB to upload is `lca-fy2023-2026-v2` (2,073,208 certified rows: FY2023 500,972, FY2024 514,896, FY2025 552,026, FY2026 505,314). A case is kept once, from the latest file in which it was plain Certified (D-051). Aliases `peloton`, `rippling`, `washington post`, and `conde nast` are added, and the brand after d/b/a or dba is a second matcher key (D-060). Automatic prefix merges require the same modal 2-digit NAICS code; a missing code does not merge. A family with no override name is shown as the member with the most certified filings in FY2026. Kingston Infrastructure Partners, Kingston Alliance, Kingston Petroleum, and Kingston Brass stay out of Kingston Technologies. Vanderbilt University Medical Center, including the "of Medical Center" spelling, stays out of Vanderbilt University. Moelis Asset Management stays out of Moelis. People Center stays out of the People Tech Group family so the rippling alias resolves to People Center, Inc. d/b/a Rippling. History strength buckets were regenerated with the D-061 method.
 - Options considered: ship the v1 file (latest status wins); rebuild once as v2 with these rules.
 - Why: The 4-year file is uploaded once. D-051 removes the withdrawal bias in older years (52,401 cases). The alias, NAICS, split, and display-name rules are the family fixes for that same rebuild.
 - Evidence: `results/build_fy2023-2026-v2.json` (52,401 cases whose latest status is not Certified; 610 prefix links; 490 prefix pairs skipped for NAICS; 45 aliases; 575 d/b/a keys; 9 brands shared by more than one family, given to the family with more H-1B filings; 2 d/b/a-only names covering the 4 rows D-060 named; `rows_without_family` 0). `results/history_buckets.md`. `results/family_sample_seed43.md` (seed 43; seed 42 kept). `data/DB_VERSION`. 130 pytest tests passed. Family 166 is named Indiana University Indianapolis because that member has 137 FY2026 filings, against 89 for Indiana University, which has more filings across all years.
 - Tradeoff or risk: D-060 estimated 342 d/b/a names on the v1 DB. v2 indexes every normalized brand after d/b/a or dba that is not already an employer name or an explicit alias, which is 575 keys. People Tech Group still absorbs other names that start with "people" inside NAICS 54, because its normalized name is the single word "people". Seed 43, not applied as overrides: family 166 also holds South Carolina Sea Grant Consortium (1 filing); family 34112 MAS HVAC also holds Gradian, LLC (1 filing); family 32577 Camp IHC also holds Penn Camps Inc. (2 filings). Daydream with Dahlia Labs (family 40805) is debatable.
 
-Entries D-066 and D-067 are in the project decision log and are not part of this branch. Phase 2 continues at D-068.
+
+### D-066: Smoke LLM checks run in the startup lifespan, before the app serves
+- Date: 2026-12-03
+- Status: PROPOSED
+- Supersedes: the background-thread part of D-046
+- Decision: The one chat call and the one embedding call run inline in the FastAPI lifespan, before the app accepts requests. Each call has a 15 second timeout. Any error is caught and stored; startup still finishes and `/health` stays ok. `/health` only reads that cached result and never calls a paid API. The rest of D-046 stands: one pair of calls per instance, turned on by `smoke.llm_check_on_startup`, and a failed check does not make `/health` fail.
+- Options considered: keep the background thread and turn on always-on CPU; run the calls during startup before serving; call them on the first `/health` request.
+- Why: Cloud Run throttles CPU outside a request, so the background thread froze after the first response and `/health` showed `llm_check.status` of `running` for hours. Startup still has CPU, and it ends before serving, so the calls finish or time out while the instance is coming up.
+- Evidence: `app/smoke.py`, `app/main.py`, `tests/test_app.py`.
+- Tradeoff or risk: A cold start waits for both calls, up to about 30 seconds. The cached result is still from the moment the instance started.
+
+### D-067: Seed 43 family review, applied on the next rebuild
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: South Carolina Sea Grant Consortium is on the `keep_separate` list so it leaves the Indiana University family (family 166 in the seed 43 sample). The shipped v2 DB is not rebuilt for this; the split is batched into the next rebuild. Families 34112 (MAS HVAC with Gradian), 32577 (Camp IHC with Penn Camps), and 40805 (Daydream with Dahlia Labs) stay as they are.
+- Options considered: rebuild v2 now; record the Sea Grant split for the next rebuild and leave the other three families unchanged.
+- Why: Valentina's review of the seed 43 sample on 2026-12-03. She asked for the Sea Grant split and to keep the other three.
+- Evidence: `results/family_sample_seed43.md`; `data/family_overrides.yaml`; `tests/test_families.py`.
+- Tradeoff or risk: Until the next rebuild, family 166 in the shipped DB still includes South Carolina Sea Grant Consortium (1 filing).
 
 ### D-068: When a rule and the LLM disagree
 - Date: 2026-12-03
@@ -710,3 +729,4 @@ Entries D-066 and D-067 are in the project decision log and are not part of this
 - Why: The feasibility scanner missed 10 of 42 planted rows, all of them two templates: "not eligible for visa sponsorship" and "cannot support visa sponsorship" (feasibility/results/test4_planted_summary.json). A bare export-control mention is common and should not close a posting.
 - Evidence: tests/test_prescan.py; feasibility/results/test4_planted_summary.json. The keyword dry run labeled all 9 held-out planted rows no_sponsorship_now_or_future and did not CLOSE the Grainger row.
 - Tradeoff or risk: "Must be able to obtain a clearance" will hard-block a posting that only wants the student to be eligible. A citizenship line in a sentence that also matches the EEO filter would be skipped.
+

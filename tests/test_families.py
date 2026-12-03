@@ -1,4 +1,6 @@
 """Company family rules (D-047) and alias resolution."""
+from pathlib import Path
+
 import pytest
 
 from app.data.namenorm import dba_parts, normalize
@@ -124,6 +126,13 @@ def test_dba_brand_does_not_change_the_legal_name_key():
     assert dba_parts("DBA Media LLC")[0] == "media"
     assert dba_parts("d/b/a Rinker Materials")[0] == "rinker materials"
     assert dba_parts("Acme Corp") == ("", "")
+
+
+def test_sea_grant_stays_out_of_indiana_university_on_the_next_rebuild():
+    """Family 166. The shipped DB is not rebuilt; the override is waiting for the next build (D-067)."""
+    cfg = F.load_yaml(Path(__file__).resolve().parent.parent / "data" / "family_overrides.yaml")
+    alone = {normalize(n) for n in cfg["keep_separate"]}
+    assert "south carolina sea grant consortium" in alone
 
 
 def test_explicit_members_group_names_that_stay_out_of_automatic_links():

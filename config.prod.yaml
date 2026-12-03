@@ -28,5 +28,6 @@ data:
   max_rows: 1000
 
 smoke:
-  # One tiny chat call and one embedding call, once at startup, results shown on /health (D-043, D-046).
+  # One tiny chat call and one embedding call during startup, before the app serves.
+  # Each call times out after 15 seconds. /health only shows the cached result (D-046, D-066).
   llm_check_on_startup: true

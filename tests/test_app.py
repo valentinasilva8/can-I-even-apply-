@@ -5,7 +5,12 @@ import app.main as M
 from app import smoke
 
 
+def _fresh_smoke():
+    smoke.reset_state()
+
+
 def test_health_reports_db_and_no_config_values(tiny_db, tmp_path, monkeypatch):
+    _fresh_smoke()
     version = tmp_path / "DB_VERSION"
     version.write_text("# c\nobject: lca-test.db.gz\nsha256: abc\n")
     cfg = {"llm": {"route": "vertex_ai", "vertex_project": "p-secret-looking", "models": {}},
@@ -55,4 +60,77 @@ def test_llm_checks_success_path(monkeypatch):
     out = smoke.run_llm_checks(cfg)
     assert out["chat"]["ok"] and out["chat"]["replied_ok"] and out["embedding"]["dimensions"] == 8
     assert calls[0]["model"] == "vertex_ai/gemini-3.8-flash" and calls[0]["vertex_location"] == "global"
+    assert calls[0]["timeout"] == smoke.SMOKE_TIMEOUT_SECONDS
+    assert calls[1]["timeout"] == smoke.SMOKE_TIMEOUT_SECONDS
     assert "api_key" not in calls[0]
+
+
+def _startup_cfg(tiny_db, tmp_path):
+    version = tmp_path / "DB_VERSION"
+    version.write_text("# c\nobject: lca-test.db.gz\nsha256: abc\n")
+    return {"llm": {"route": "vertex_ai", "vertex_project": "p", "vertex_location": "global",
+                    "models": {"chat": "gemini-3.8-flash", "embedding": "gemini-embedding-2"}},
+            "data": {"db_path": str(tiny_db), "db_version_path": str(version)},
+            "smoke": {"llm_check_on_startup": True}}
+
+
+class _Ok:
+    def __init__(self):
+        self.choices = [type("C", (), {"message": type("M", (), {"content": "OK"})()})()]
+        self.data = [{"embedding": [0.1] * 8}]
+
+
+def test_startup_checks_finish_before_health_and_health_does_not_call_again(tiny_db, tmp_path, monkeypatch):
+    """The two calls run in the lifespan, before /health, and /health only reads the cache."""
+    import litellm
+
+    _fresh_smoke()
+    calls = []
+    monkeypatch.setattr(litellm, "completion", lambda **kw: calls.append(kw) or _Ok())
+    monkeypatch.setattr(litellm, "embedding", lambda **kw: calls.append(kw) or _Ok())
+    monkeypatch.setattr(M, "load_config", lambda: (_startup_cfg(tiny_db, tmp_path), M.ROOT / "config.prod.yaml"))
+    with TestClient(M.app) as c:
+        after_startup = len(calls)
+        body = c.get("/health").json()
+        again = c.get("/health").json()
+        after_health = len(calls)
+    assert after_startup == 2 and after_health == 2
+    assert {kw["timeout"] for kw in calls} == {15}
+    assert body["ok"] is True and body["llm_check"]["status"] == "done"
+    assert body["llm_check"]["chat_ok"] is True and body["llm_check"]["embedding_ok"] is True
+    assert again["llm_check"]["status"] == "done"
+
+
+def test_startup_survives_llm_errors(tiny_db, tmp_path, monkeypatch):
+    """A failed or broken smoke check must not stop the app, and /health still skips the API."""
+    import litellm
+
+    _fresh_smoke()
+    calls = []
+
+    def boom(**kw):
+        calls.append(kw)
+        raise TimeoutError("slow")
+
+    monkeypatch.setattr(litellm, "completion", boom)
+    monkeypatch.setattr(litellm, "embedding", boom)
+    monkeypatch.setattr(M, "load_config", lambda: (_startup_cfg(tiny_db, tmp_path), M.ROOT / "config.prod.yaml"))
+    with TestClient(M.app) as c:
+        body = c.get("/health").json()
+        c.get("/health")
+    assert body["ok"] is True and body["lca_rows"] == 18
+    assert body["llm_check"]["status"] == "done"
+    assert body["llm_check"]["chat_ok"] is False and body["llm_check"]["chat_error"] == "TimeoutError"
+    assert body["llm_check"]["embedding_ok"] is False and body["llm_check"]["embedding_error"] == "TimeoutError"
+    assert len(calls) == 2
+
+    _fresh_smoke()
+
+    def broken(cfg, timeout=15):
+        raise RuntimeError("setup")
+
+    monkeypatch.setattr(smoke, "run_llm_checks", broken)
+    with TestClient(M.app) as c:
+        body = c.get("/health").json()
+    assert body["ok"] is True and body["llm_check"]["status"] == "failed"
+    assert len(calls) == 2

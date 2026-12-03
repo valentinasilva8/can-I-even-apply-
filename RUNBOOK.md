@@ -98,7 +98,9 @@ URL=$(gcloud run services describe can-i-apply --region=us-east1 --format='value
 curl -s $URL/health | python3 -m json.tool
 ```
 
-Success looks like this (wait about 30 seconds and repeat if `llm_check.status` is `running`):
+Success looks like this. Startup runs the two smoke calls before it serves, 15 seconds each, so the
+first response already has `llm_check.status` of `done` or `failed`. A cold start can take about 30
+seconds. `ok` stays true when a check fails:
 
 ```json
 {

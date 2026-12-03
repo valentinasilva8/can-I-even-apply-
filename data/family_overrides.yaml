@@ -100,3 +100,6 @@ keep_separate:
   # every People* name in the same NAICS sector, including Rippling. The rippling alias must
   # land on People Center, not on People Tech Group (D-060).
   - people center
+  # Family 166 in the seed 43 sample: South Carolina Sea Grant Consortium joined Indiana University
+  # through one stray FEIN row. The shipped v2 DB still has that link; this applies on the next rebuild (D-067).
+  - south carolina sea grant consortium
