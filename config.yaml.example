@@ -32,3 +32,9 @@ data:
 
 smoke:
   llm_check_on_startup: false
+
+# Eval runner only (evals/run_evals.py). The web app does not read this block.
+# Defaults live in the runner, so an older config.yaml still works.
+eval:
+  min_seconds_between_calls: 2
+  per_run_budget_usd: 8

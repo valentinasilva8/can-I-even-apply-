@@ -1,0 +1,49 @@
+{
+  "status": "PROPOSED",
+  "note": "PROPOSED. Not the final split. Each example is one inserted sentence from feasibility/planted.csv (planted=yes), one row per sentence template. The label is the sentence we inserted, not a label from Valentina. Other planted rows repeat these sentences, so a dry run on planted.csv overlaps in wording. The final non-overlapping split waits for Valentina's labels. Nothing here is drawn from data/examples/real_sentences.csv or data/examples/postings/.",
+  "pool_file": "evals/datasets/fewshot_pool.proposed.json",
+  "runs": [
+    {
+      "run_index": 0,
+      "order": "file order",
+      "pool_ids": [
+        "planted-000",
+        "planted-002",
+        "planted-004",
+        "planted-006",
+        "planted-008",
+        "planted-010",
+        "planted-012",
+        "planted-014"
+      ]
+    },
+    {
+      "run_index": 1,
+      "order": "reversed",
+      "pool_ids": [
+        "planted-014",
+        "planted-012",
+        "planted-010",
+        "planted-008",
+        "planted-006",
+        "planted-004",
+        "planted-002",
+        "planted-000"
+      ]
+    },
+    {
+      "run_index": 2,
+      "order": "rotated by 3",
+      "pool_ids": [
+        "planted-006",
+        "planted-008",
+        "planted-010",
+        "planted-012",
+        "planted-014",
+        "planted-000",
+        "planted-002",
+        "planted-004"
+      ]
+    }
+  ]
+}

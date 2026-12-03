@@ -1,0 +1,276 @@
+{
+  "run_id": "20261203T062821Z-dry-run",
+  "kind": "dry-run",
+  "when_et": "2026-12-03 01:28 AM ET",
+  "n_rows": 10,
+  "n_planted": 9,
+  "n_real": 1,
+  "run_index": 0,
+  "llm_status": "not called. Vertex credentials are not available (DefaultCredentialsError). Add a Gemini API key in config.yaml (gitignored) to call the classifier.",
+  "cost_usd": 0.0,
+  "config_path": "/agent/repos/can-I-even-apply-/config.prod.yaml",
+  "methods": {
+    "keywords": {
+      "rows": 10,
+      "per_label": {
+        "citizenship_or_clearance_required": {
+          "precision": null,
+          "recall": null,
+          "support": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "no_sponsorship_now_or_future": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 9,
+          "tp": 9,
+          "fp": 0,
+          "fn": 0
+        },
+        "authorized_to_work_only": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 1,
+          "tp": 1,
+          "fp": 0,
+          "fn": 0
+        },
+        "explicitly_welcomes": {
+          "precision": null,
+          "recall": null,
+          "support": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        },
+        "silent": {
+          "precision": null,
+          "recall": null,
+          "support": 0,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0
+        }
+      },
+      "false_open": {
+        "count": 0,
+        "denominator": 10,
+        "rate": 0.0
+      },
+      "false_closed": {
+        "count": 0,
+        "denominator": 10,
+        "rate": 0.0
+      },
+      "unclear": {
+        "count": 0,
+        "denominator": 10,
+        "rate": 0.0
+      },
+      "missed_hard_blocks": {
+        "count": 0,
+        "denominator": 0,
+        "rate": null,
+        "ids": []
+      },
+      "by_evidence_source": {
+        "employer_text": {
+          "rows": 9,
+          "label_correct": 9,
+          "label_accuracy": 1.0,
+          "source_correct": 9,
+          "source_accuracy": 1.0
+        },
+        "platform_field": {
+          "rows": 1,
+          "label_correct": 1,
+          "label_accuracy": 1.0,
+          "source_correct": 1,
+          "source_accuracy": 1.0
+        }
+      },
+      "by_origin": {
+        "planted": {
+          "rows": 9,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_now_or_future": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 9,
+              "tp": 9,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 9,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 9,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 9,
+            "rate": 0.0
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 9,
+              "label_correct": 9,
+              "label_accuracy": 1.0,
+              "source_correct": 9,
+              "source_accuracy": 1.0
+            },
+            "platform_field": {
+              "rows": 0,
+              "label_correct": 0,
+              "label_accuracy": null,
+              "source_correct": 0,
+              "source_accuracy": null
+            }
+          }
+        },
+        "real": {
+          "rows": 1,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_now_or_future": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 1,
+              "tp": 1,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 1,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 1,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 1,
+            "rate": 0.0
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 0,
+              "label_correct": 0,
+              "label_accuracy": null,
+              "source_correct": 0,
+              "source_accuracy": null
+            },
+            "platform_field": {
+              "rows": 1,
+              "label_correct": 1,
+              "label_accuracy": 1.0,
+              "source_correct": 1,
+              "source_accuracy": 1.0
+            }
+          }
+        }
+      }
+    },
+    "llm_only": null,
+    "llm_plus_rules": null
+  },
+  "row_ids": [
+    "planted-016",
+    "planted-018",
+    "planted-020",
+    "planted-022",
+    "planted-024",
+    "planted-026",
+    "planted-028",
+    "planted-030",
+    "planted-032",
+    "grainger_ds_intern"
+  ]
+}

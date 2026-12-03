@@ -627,3 +627,86 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: The 4-year file is uploaded once. D-051 removes the withdrawal bias in older years (52,401 cases). The alias, NAICS, split, and display-name rules are the family fixes for that same rebuild.
 - Evidence: `results/build_fy2023-2026-v2.json` (52,401 cases whose latest status is not Certified; 610 prefix links; 490 prefix pairs skipped for NAICS; 45 aliases; 575 d/b/a keys; 9 brands shared by more than one family, given to the family with more H-1B filings; 2 d/b/a-only names covering the 4 rows D-060 named; `rows_without_family` 0). `results/history_buckets.md`. `results/family_sample_seed43.md` (seed 43; seed 42 kept). `data/DB_VERSION`. 130 pytest tests passed. Family 166 is named Indiana University Indianapolis because that member has 137 FY2026 filings, against 89 for Indiana University, which has more filings across all years.
 - Tradeoff or risk: D-060 estimated 342 d/b/a names on the v1 DB. v2 indexes every normalized brand after d/b/a or dba that is not already an employer name or an explicit alias, which is 575 keys. People Tech Group still absorbs other names that start with "people" inside NAICS 54, because its normalized name is the single word "people". Seed 43, not applied as overrides: family 166 also holds South Carolina Sea Grant Consortium (1 filing); family 34112 MAS HVAC also holds Gradian, LLC (1 filing); family 32577 Camp IHC also holds Penn Camps Inc. (2 filings). Daydream with Dahlia Labs (family 40805) is debatable.
+
+Entries D-066 and D-067 are in the project decision log and are not part of this branch. Phase 2 continues at D-068.
+
+### D-068: When a rule and the LLM disagree
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: The combiner returns UNCLEAR when the pre-scan category is not silent and differs from the LLM category, including when the LLM says silent. A hard-block rule disagrees with every LLM category except citizenship_or_clearance_required. A silent pre-scan plus an LLM category is not a disagreement. The rules are a safety net and are expected to miss wordings, so the LLM category is used. If a hard-block rule fired, the verdict is forced off OPEN even when the mapping would have been OPEN.
+- Options considered: treat every difference, including a silent rule against an LLM hit, as UNCLEAR; treat only hard-block conflicts as UNCLEAR; treat a silent rule plus an LLM hit as not a conflict.
+- Why: The spec says disagreement becomes UNCLEAR, and keywords missed wordings in feasibility, so a rule miss must not wipe out a real LLM finding.
+- Evidence: tests/test_verdict.py.
+- Tradeoff or risk: A wrong LLM category on a posting the rules missed can still become OPEN or OPEN WITH RISK. The false OPEN rate measures that.
+
+### D-069: Only employer text can close a posting
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: If the verdict would be CLOSED and the evidence source is not employer_text, the verdict becomes UNCLEAR. If either the pre-scan or the LLM found the restriction in employer text, the source is employer_text. A posting is split into a platform field only when it has an "At a glance" or "Job insights" heading and a later "Job description", "About the job", "About the role", "Responsibilities", or "What you will do" heading. Otherwise the whole posting is employer text.
+- Options considered: let a platform-only citizenship line stay CLOSED; let an unknown source stay CLOSED; treat every short line as a platform field.
+- Why: The spec says a restriction that comes only from a platform field is not CLOSED. An unknown source is treated the same way, so a missing source cannot close the posting.
+- Evidence: tests/test_verdict.py; tests/test_prescan.py (the Grainger posting).
+- Tradeoff or risk: A real citizenship line under an unrecognized heading is treated as employer text and can CLOSE. A platform badge with no heading is also treated as employer text.
+
+### D-070: Silent posting with some history
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: For a silent posting, strong entry-level history and some history both map to OPEN WITH RISK. Weak or no history, a missing history label, and "not found" map to UNCLEAR. The verdict is never OPEN. This covers the middle bucket from D-032, which D-027 did not name.
+- Options considered: some history is UNCLEAR; some history is OPEN WITH RISK.
+- Why: D-027 forbids OPEN and reserves UNCLEAR for weak or no history. Some history is evidence, just not strong evidence, so OPEN WITH RISK matches the cap D-027 already sets for strong history.
+- Evidence: tests/test_verdict.py. The dry run passes "some history" for every row and does not query the LCA database.
+- Tradeoff or risk: A silent posting at an employer with only a few filings shows OPEN WITH RISK instead of UNCLEAR.
+
+### D-071: No-sponsorship tag follows the student's situation
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: no_sponsorship_now_or_future is OPEN WITH RISK, never CLOSED (D-031). CPT uses the tag "return-offer warning" and this note: "You could do this internship on CPT, but they say they will not sponsor, so a return offer would be at risk." OPT and STEM OPT use the tag "short-term only" and the sentence in D-031. Role type does not change the verdict. CPT full-time still gets the return-offer warning, and an OPT or STEM OPT internship still gets the short-term note. A missing situation is UNCLEAR.
+- Options considered: follow only the two cases named in D-031 and return UNCLEAR for the others; use one note for every situation.
+- Why: D-031 says the student can legally start on CPT or OPT, so CLOSED is wrong. The two named cases keep their tags. The other combinations are the same situation with a different role type.
+- Evidence: tests/test_verdict.py. D-031.
+- Tradeoff or risk: The CPT sentence is proposed wording. An OPT internship gets the OPT sentence, which says the job would likely end when OPT ends.
+
+### D-072: Preferred clearance is not a restriction
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: If the model says citizenship_or_clearance_required and mandatory is false, the combiner treats that output as silent. If a hard-block rule also fired, the two disagree and the verdict is UNCLEAR, which is not OPEN. The pre-scan does not emit a hard block for "preferred", "beneficial", "a plus", "desired", or "nice to have".
+- Options considered: give preferred clearance its own category; always return UNCLEAR for preferred clearance.
+- Why: The spec says clearance preferred or beneficial is not mandatory.
+- Evidence: tests/test_prescan.py; tests/test_verdict.py.
+- Tradeoff or risk: A posting that only prefers clearance, and is otherwise silent, follows the silent history rules, so strong history becomes OPEN WITH RISK.
+
+### D-073: Proposed few-shot pool, not the final split
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: evals/datasets/fewshot_pool.proposed.json holds 8 examples, the first planted=yes row of each inserted sentence in feasibility/planted.csv. Each label is no_sponsorship_now_or_future by construction, marked PROPOSED, and is not a label from Valentina. evals/datasets/fewshot_sets.json fixes three orders of those same ids: file order for run 0, reversed for run 1, rotated by 3 for run 2 (D-033). Eval rows never use those ids. The final split waits for Valentina's labels. Examples are not drawn from data/examples/real_sentences.csv or data/examples/postings/.
+- Options considered: freeze a split of all 84 planted rows now; ship no pool file until labels exist; use the full posting text as the example.
+- Why: D-033 needs a fixed order per run index, and the only text this phase is allowed to label by construction is planted.csv. The 8 sentences also appear in other planted rows, so a planted dry run overlaps in wording. The pool file says so.
+- Evidence: evals/datasets/fewshot_pool.proposed.json; evals/datasets/fewshot_sets.json; tests/test_classifier.py.
+- Tradeoff or risk: The pool has only one category until real labels arrive, so the three runs differ in order, not in category coverage. Wording overlap would overstate a planted-only score.
+
+### D-074: How Phase 2 scores a posting
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: The harness reads feasibility/planted.csv in place. Planted=yes gold is the inserted sentence (no_sponsorship_now_or_future, employer_text), with status proposed_by_construction. Planted=no controls are not scored. The Grainger posting is the spec row (authorized_to_work_only, platform_field). Situation is CPT when the title says intern, otherwise OPT. History strength for this posting-only eval is "some history". The LCA database is not queried. Methods are keywords only (combiner with no LLM), LLM only (combiner with an empty pre-scan), and LLM plus rules. Per-label precision and recall use the predicted category. False OPEN and false CLOSED use the combiner verdict. False CLOSED is an extra metric so a platform-field CLOSED shows up. Real and planted are scored separately, and so is evidence_source. The runner does nothing unless --dry-run or --full is passed. --full is implemented and was not run. A dry run is at most 10 rows.
+- Options considered: score the old CONTRADICTION and OPEN_LIKELY labels; score controls as silent; query history for each employer during the posting eval.
+- Why: The old labels are not the five categories. Controls were picked because a keyword scan missed them, and many still contain words such as citizenship inside EEO lines, so calling them silent would be a guess.
+- Evidence: evals/results.md; evals/runs/20261203T062821Z-dry-run/; tests/test_eval_harness.py; tests/test_metrics.py.
+- Tradeoff or risk: Gold verdicts depend on the proposed situation and history defaults. The keyword dry run uses categories the rules were written to catch. It is not a measure of the LLM.
+
+### D-075: Bad model output and one run in this phase
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: If the classifier JSON does not match the schema, it is retried once. If it still fails, parse_error is set and the combiner returns UNCLEAR, including when a hard-block rule fired. That result is never OPEN. A quote that is not in the posting is flagged and does not by itself change the verdict. Confidence is stored and is not a threshold. Effort follows D-024: low when the pre-scan found a hard block, a rejection, or a welcome, otherwise high. Phase 2 calls one run index (default 0). The 3-run check and the critic are Phase 3 and were not run.
+- Options considered: a bad quote becomes UNCLEAR; a parse failure still CLOSES when the rule found a hard block; confidence below medium becomes UNCLEAR.
+- Why: The plan says invalid JSON is retried once, then the verdict is UNCLEAR. Closing on a parse failure would hide the failure. A quote check that flips the verdict needs eval evidence first.
+- Evidence: tests/test_classifier.py; tests/test_verdict.py.
+- Tradeoff or risk: A real hard block can show as UNCLEAR when the model returns junk. The keyword method still reports the rule verdict separately in the eval output.
+
+### D-076: Pre-scan phrase list
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: The pre-scan flags, in order, mandatory citizenship or US person status, mandatory clearance (including "must be able to obtain a clearance"), and ITAR or export control only when the same sentence also says required, must, citizen, restricted, only, or "subject to". Then no-sponsorship, including the planted sentence shapes, then an explicit welcome that is not negated, then work-authorization language. EEO sentences are skipped before matching. A single letter before a period, as in U.S., is not treated as the end of a sentence.
+- Options considered: reuse the feasibility phrase list unchanged; treat every ITAR or export-control mention as a hard block; treat "must be able to obtain a clearance" as preferred.
+- Why: The feasibility scanner missed 10 of 42 planted rows, all of them two templates: "not eligible for visa sponsorship" and "cannot support visa sponsorship" (feasibility/results/test4_planted_summary.json). A bare export-control mention is common and should not close a posting.
+- Evidence: tests/test_prescan.py; feasibility/results/test4_planted_summary.json. The keyword dry run labeled all 9 held-out planted rows no_sponsorship_now_or_future and did not CLOSE the Grainger row.
+- Tradeoff or risk: "Must be able to obtain a clearance" will hard-block a posting that only wants the student to be eligible. A citizenship line in a sentence that also matches the EEO filter would be skipped.
