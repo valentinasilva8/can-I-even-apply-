@@ -46,6 +46,16 @@ def test_bad_values_and_duplicate_ids_are_reported(tmp_path):
     assert "mandatory='maybe'" in joined
 
 
+def test_mixed_note_is_allowed(tmp_path):
+    """notes is free text. The mixed-sentence convention must not fail the checker."""
+    p = write(tmp_path,
+              'r1,Northwind,Analyst,full_time,"US citizenship is required, and CPT students are also welcome.",'
+              'employer_text,citizenship_or_clearance_required,yes,https://example.com/1,mixed: also welcomes CPT\n')
+    errors, counts = V.validate(p)
+    assert errors == []
+    assert counts["citizenship_or_clearance_required"] == 1
+
+
 def test_wrong_header_is_rejected(tmp_path):
     p = tmp_path / "rows.csv"
     p.write_text("id,text,label\nr1,hello,silent\n")
