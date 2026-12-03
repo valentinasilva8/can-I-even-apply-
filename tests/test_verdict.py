@@ -3,7 +3,7 @@ from app.data.history import SOME, STRONG, WEAK
 from app.pipeline.classifier import Classification
 from app.pipeline.prescan import Prescan, silent_prescan
 from app.pipeline.verdict import (
-    CLOSED, NOT_MENTIONED, NOT_MENTIONED_LEAD, OPEN, OPEN_RISK, RETURN_OFFER_NOTE,
+    CLOSED, NO_SPONSOR_CARD, NOT_MENTIONED, NOT_MENTIONED_LEAD, OPEN, OPEN_RISK, RETURN_OFFER_NOTE,
     SHORT_TERM_NOTE, UNCLEAR, combine, not_mentioned_context,
 )
 
@@ -58,7 +58,7 @@ def test_hard_block_clamp_catches_an_open_mapping():
 
 def test_rule_and_llm_disagreement_is_unclear():
     verdict = combine(
-        rule("no_sponsorship_now_or_future"),
+        rule("no_sponsorship_offered"),
         llm("explicitly_welcomes"),
         "OPT", SOME, "full_time",
     )
@@ -71,7 +71,7 @@ def test_rule_and_llm_disagreement_is_unclear():
 
 def test_silent_rule_plus_an_llm_category_is_not_a_disagreement():
     """The rules miss wordings. That is not a disagreement; the model's category is used."""
-    verdict = combine(silent_prescan(), llm("no_sponsorship_now_or_future"), "OPT", SOME, "full_time")
+    verdict = combine(silent_prescan(), llm("no_sponsorship_offered"), "OPT", SOME, "full_time")
     assert verdict.verdict == OPEN_RISK
     assert verdict.reason == "d031_short_term"
     assert verdict.verdict != UNCLEAR
@@ -131,29 +131,29 @@ def test_silent_is_not_mentioned_whatever_the_history():
 
 
 def test_d031_cpt_internship_is_open_with_risk_and_a_return_offer_warning():
-    verdict = combine(rule("no_sponsorship_now_or_future"), llm("no_sponsorship_now_or_future"),
+    verdict = combine(rule("no_sponsorship_offered"), llm("no_sponsorship_offered"),
                       "CPT", SOME, "internship")
     assert verdict.verdict == OPEN_RISK
     assert verdict.verdict != CLOSED
     assert verdict.tag == "return-offer warning"
-    assert verdict.note == RETURN_OFFER_NOTE
+    assert verdict.note == f"{NO_SPONSOR_CARD} {RETURN_OFFER_NOTE}"
 
 
 def test_d031_opt_and_stem_opt_full_time_are_short_term_only():
     for situation in ("OPT", "STEM OPT"):
-        verdict = combine(rule("no_sponsorship_now_or_future"), llm("no_sponsorship_now_or_future"),
+        verdict = combine(rule("no_sponsorship_offered"), llm("no_sponsorship_offered"),
                           situation, STRONG, "full_time")
         assert verdict.verdict == OPEN_RISK
         assert verdict.verdict != CLOSED
         assert verdict.tag == "short-term only"
-        assert verdict.note == SHORT_TERM_NOTE
+        assert verdict.note == f"{NO_SPONSOR_CARD} {SHORT_TERM_NOTE}"
 
 
 def test_d031_other_role_combinations_stay_open_with_risk():
     """Proposed: the situation picks the tag. Role type does not flip the verdict to CLOSED or OPEN."""
-    cpt_full_time = combine(rule("no_sponsorship_now_or_future"), None, "CPT", WEAK, "full_time")
+    cpt_full_time = combine(rule("no_sponsorship_offered"), None, "CPT", WEAK, "full_time")
     assert cpt_full_time.verdict == OPEN_RISK and cpt_full_time.tag == "return-offer warning"
-    opt_intern = combine(rule("no_sponsorship_now_or_future"), None, "OPT", WEAK, "internship")
+    opt_intern = combine(rule("no_sponsorship_offered"), None, "OPT", WEAK, "internship")
     assert opt_intern.verdict == OPEN_RISK and opt_intern.tag == "short-term only"
 
 
@@ -184,10 +184,10 @@ def test_not_mentioned_card_keeps_history_as_context():
 
 
 def test_unclear_only_for_real_uncertainty():
-    disagree = combine(rule("no_sponsorship_now_or_future"), llm("explicitly_welcomes"),
+    disagree = combine(rule("no_sponsorship_offered"), llm("explicitly_welcomes"),
                        "OPT", SOME, "full_time")
     assert disagree.reason == "rule_llm_disagree"
-    missing = combine(rule("no_sponsorship_now_or_future"), None, "", SOME, "full_time")
+    missing = combine(rule("no_sponsorship_offered"), None, "", SOME, "full_time")
     assert missing.verdict == UNCLEAR and missing.reason == "situation_missing"
     platform = combine(rule("citizenship_or_clearance_required", hard=True, source="platform_field"),
                        None, "OPT", SOME, "full_time")

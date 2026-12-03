@@ -56,6 +56,21 @@ def test_mixed_note_is_allowed(tmp_path):
     assert counts["citizenship_or_clearance_required"] == 1
 
 
+def test_mandatory_is_only_for_citizenship(tmp_path):
+    bad = write(tmp_path,
+                'r1,Acme,Analyst,full_time,Visa sponsorship is not available.,employer_text,'
+                'no_sponsorship_offered,yes,,\n')
+    errors, _ = V.validate(bad)
+    assert any("requires mandatory na" in e for e in errors)
+    good = write(tmp_path,
+                 'r1,Acme,Analyst,full_time,Must be a U.S. citizen.,employer_text,'
+                 'citizenship_or_clearance_required,no,,\n')
+    errors, counts = V.validate(good)
+    assert errors == []
+    assert counts["citizenship_or_clearance_required"] == 1
+    assert "excludes_f1_students" in counts
+
+
 def test_wrong_header_is_rejected(tmp_path):
     p = tmp_path / "rows.csv"
     p.write_text("id,text,label\nr1,hello,silent\n")

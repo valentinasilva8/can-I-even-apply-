@@ -6,7 +6,8 @@ Rules covered here, and in tests:
 - a restriction that comes only from a platform field is never CLOSED (D-069)
 - a silent posting, including preferred clearance (D-072), is NOT MENTIONED (D-077)
 - history never changes that verdict
-- "no sponsorship now or in the future" depends on the student's status (D-031)
+- excludes_f1_students is CLOSED (employer text only; a platform field cannot close)
+- no_sponsorship_offered is OPEN WITH RISK, with the D-031 situation notes
 """
 from dataclasses import dataclass
 
@@ -32,6 +33,10 @@ SHORT_TERM_NOTE = (
 RETURN_OFFER_NOTE = (
     "You could do this internship on CPT, but they say they will not sponsor, "
     "so a return offer would be at risk."
+)
+EXCLUDES_NOTE = "This posting excludes students on F-1 visas (including OPT and CPT)"
+NO_SPONSOR_CARD = (
+    "You can likely work here on OPT or CPT, but they will not sponsor an H-1B later."
 )
 
 
@@ -115,11 +120,15 @@ def _from_category(category: str, situation: str, history_strength: str, source:
     strength = history_strength or ""
     if category == "citizenship_or_clearance_required":
         return Verdict(CLOSED, "", "", "hard_block_closed", source)
-    if category == "no_sponsorship_now_or_future":
+    if category == "excludes_f1_students":
+        return Verdict(CLOSED, "", EXCLUDES_NOTE, "excludes_f1", source)
+    if category == "no_sponsorship_offered":
         if situation == "CPT":
-            return Verdict(OPEN_RISK, "return-offer warning", RETURN_OFFER_NOTE, "d031_return_offer", source, strength)
+            return Verdict(OPEN_RISK, "return-offer warning", f"{NO_SPONSOR_CARD} {RETURN_OFFER_NOTE}",
+                           "d031_return_offer", source, strength)
         if situation in ("OPT", "STEM OPT"):
-            return Verdict(OPEN_RISK, "short-term only", SHORT_TERM_NOTE, "d031_short_term", source, strength)
+            return Verdict(OPEN_RISK, "short-term only", f"{NO_SPONSOR_CARD} {SHORT_TERM_NOTE}",
+                           "d031_short_term", source, strength)
         return Verdict(UNCLEAR, "", "", "situation_missing", source)
     if category == "authorized_to_work_only":
         return Verdict(OPEN_RISK, "", "", "authorized_to_work_only", source, strength)

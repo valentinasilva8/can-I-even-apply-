@@ -1,0 +1,28 @@
+Space Dynamics Laboratory
+Aerospace
+Summer Intern - Machine Learning and Large Language Models
+Posted 38 minutes ago∙Apply by December 10, 2026 at 1:59 AM
+Save
+Share
+Apply externally
+Summary
+Beta
+Is this summary useful?
+This summer 2027 internship at Space Dynamics Laboratory offers a full-time, on-site role focused on machine learning and large language models, with hands-on experience in data science and AI applications for defense-related research. The position requires U.S. citizenship and is ideal for students in data science, computer science, or related fields seeking a research and development internship in a national security context.
+At a glance
+Paid
+Onsite∙Albuquerque, NM
+Internship
+Full-time∙June 1, 2027 – August 20, 2027
+US work authorization required
+Job description
+Job ID: 10282Date Posted: December 3, 2026
+Space Dynamics Laboratory (SDL) is seeking a summer Intern to help develop applied uses of Machine Learning (ML) and Large Language Models (LLMs) that will complement the scientific research being done on the Geospace team in our Strategic & Military Space Division. The Geospace team investigates the Earth’s ionosphere and its impact on defense-related systems through applied science and basic research. Our group is developing sensors and analysis tools to monitor and study the ionosphere. The ideal candidate should possess familiarity in one or more of the following areas: scientific research, software development, Python programming, Machine Learning methods, Agentic AI workflows. This position is located on Kirtland Air Force Base in Albuquerque, New Mexico and is for 12 weeks during the summer of 2027.
+Space Dynamics Laboratory’s (SDL’s) internship program provides an exciting opportunity for undergraduate and graduate students to get involved with state-of-the art technologies in space-, airborne- and ground-based systems. With the support of engineers and mentors, interns are able to work on professional-level assignments that complement their academic studies. The program also includes training workshops, networking opportunities, and a variety of summer events and activities. Interns will be paid a competitive hourly wage and assigned work appropriate to their experience and project needs.
+This position has the potential of continued employment or transition to student/full-time employment requiring security clearance eligibility.
+Utah State University (USU) students are not eligible for SDL internship positions and are encouraged to explore SDL's Student Employment opportunities.
+The Strategic & Military Space Division delivers advanced satellite and sensor systems that support the Department of Defense and the Intelligence Community. Our division is a key component of national security, providing technological solutions and expert mission support. Become part of a team dedicated to making a tangible contribution to our nation’s defense capabilities.
+Required Qualifications:• Must be pursuing an undergraduate degree in data science, computer science, electrical engineering, software development, physics, mathematics, or a related field• Must be a U.S. citizen with the ability to obtain and maintain a U.S. Government security clearance• Experience with computer programming• Ability to work effectively both independently and as a team member and the ability to be productive in a dynamic and collaborative environment• Good communication skills, both written and verbalDesired Qualifications:• Familiarity with Python programming• Experience with Linux/Unix based operating systems, command line interface, and remote SSH• Knowledge of Machine Learning methods• Experience with Agentic AI workflows and training for Large Language ModelsPosition Timeline:• Start date: May to June 2027 dependent on candidate availability• End date: August to September 2027 dependent on candidate availability• Position is full-timeIn your cover letter please describe a project where you used an AI tool to improve your productivity or build something new, additionally let us know if you possess experience in any of the following categories:• Software development• Scientific research• Building computers• Anything else relevant to the position
+SDL delivers advanced multi-domain solutions to protect national security and enable scientific discovery. Our expertise in satellites, sensors and instruments, ground systems and data processing, and autonomous systems plays a critical role in missions supporting NASA and the Department of Defense. Join our team of engineers, scientists, technicians, and business professionals in our seventh decade of delivering mission success.
+At SDL, we strive to uphold a culture of respect, collaboration, empowerment, and accountability. We listen with open minds, seek to understand diverse perspectives, and engage in thoughtful dialogue. We work together by sharing knowledge, involving others, and offering support. We trust and empower our team members to take ownership, act with integrity, and be accountable. Above all, we deliver on our commitments to each other and to our mission partners.
+The application window for this position is expected to remain open for approximately 7 days; however, it may be shortened or extended depending on business needs and the availability of qualified candidates. We encourage interested candidates to submit their applications promptly.

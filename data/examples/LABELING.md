@@ -1,6 +1,6 @@
 # Labeling real_sentences.csv
 
-One row is one sentence from a real posting. You choose the label. The checker is `python scripts/validate_examples.py`. It accepts only the five label names below, and it rejects a duplicate id or an empty sentence.
+One row is one sentence from a real posting. You choose the label. The checker is `python scripts/validate_examples.py`. It accepts only the six label names below, and it rejects a duplicate id or an empty sentence. `mandatory` must be `yes` or `no` on `citizenship_or_clearance_required`, and `na` on every other label.
 
 The examples in this guide are made up. Copy the real sentence into `text`. Leave the wording as it is, on one line. Where the original has a long dash, write ` - `.
 
@@ -9,18 +9,21 @@ The examples in this guide are made up. Copy the real sentence into `text`. Leav
 | label | Use it when the sentence | mandatory |
 |---|---|---|
 | `citizenship_or_clearance_required` | requires US citizenship, US person status, or a security clearance, or prefers that | `yes` if required, `no` if preferred or beneficial |
-| `no_sponsorship_now_or_future` | says the employer will not sponsor | `na` |
+| `excludes_f1_students` | names F-1, OPT, or CPT as excluded, rules out future sponsorship, or screens out people who need sponsorship | `na` |
+| `no_sponsorship_offered` | says sponsorship is not offered, with no future wording and no F-1, OPT, or CPT | `na` |
 | `authorized_to_work_only` | asks for US work authorization and does not mention sponsorship, OPT, or CPT | `na` |
 | `explicitly_welcomes` | offers sponsorship, or welcomes OPT or CPT | `na` |
 | `silent` | says nothing about work authorization, including every case in the silent list | `na` |
 
-`mandatory`: `yes` means required, `no` means preferred or beneficial, `na` means any other label. The checker allows `yes`, `no`, and `na` on every label. Follow this column anyway.
+`mandatory` applies only to `citizenship_or_clearance_required`: `yes` means required, `no` means preferred or beneficial. Every other label is `na`. The checker rejects anything else.
+
+Boundary: if a refusal mentions the future or names F-1, OPT, or CPT, it is `excludes_f1_students`. If it does not, it is `no_sponsorship_offered`.
 
 Label the sentence on its own. Another sentence in the same posting does not change this row.
 
 Mixed sentence: keep the more restrictive part. In `notes`, write `mixed:` and the other part, for example `mixed: also welcomes CPT`.
 
-Most restrictive first: required citizenship or clearance, then no sponsorship, then work authorization only, then an explicit welcome, then preferred clearance, then silent. Preferred or beneficial clearance does not outrank another label in the same sentence. Note it as `mixed: clearance preferred`.
+Most restrictive first: required citizenship or clearance, then excludes F-1 students, then no sponsorship offered, then work authorization only, then an explicit welcome, then preferred clearance, then silent. Preferred or beneficial clearance does not outrank another label in the same sentence. Note it as `mixed: clearance preferred`.
 
 | column | what to write |
 |---|---|
@@ -37,7 +40,7 @@ Most restrictive first: required citizenship or clearance, then no sponsorship, 
 
 The label in this file is `silent`. `NOT MENTIONED` is a later verdict for a whole posting, not a value here.
 
-## The five labels
+## The six labels
 
 ### citizenship_or_clearance_required
 
@@ -49,13 +52,24 @@ The build spec calls this category mandatory only. This file still uses the same
 - "An active Top Secret clearance is required before the start date." `mandatory` `yes`
 - "A security clearance is beneficial for this team." `mandatory` `no`
 
-### no_sponsorship_now_or_future
+### excludes_f1_students
 
-The sentence says the employer will not sponsor, now or later. For OPT that is a risk. For a CPT internship the internship itself may still be possible, and a return offer is the risky part. `mandatory` is `na`.
+The sentence names F-1, OPT, or CPT as excluded or not supported, rules out sponsorship in the future however it is worded, or screens out candidates who need sponsorship. Future need is implied. Hedged wording still counts. The card says "This posting excludes students on F-1 visas (including OPT and CPT)" and quotes the sentence. `mandatory` is `na`.
 
+- "We are unfortunately unable to offer OPT/CPT sponsorship for this internship."
+- "This includes, but is not limited to, support of H-1B, TN, O-1, green card or F-1 e.g. EAD, OPT, CPT."
 - "Visa sponsorship is not available for this role, now or in the future."
-- "We are unable to sponsor employment visas."
-- "Please apply only if you will not need immigration sponsorship."
+- "The company may not be able to employ candidates for this role ... or support future H-1B sponsorship."
+- "Applicants must be legally authorized to work in the United States at the time of hire and must maintain such authorization for the duration of their employment without the need for employer sponsorship or a STEM extension."
+- "Candidates requiring sponsorship will not be considered."
+
+### no_sponsorship_offered
+
+The sentence says sponsorship is not offered, and it does not mention the future or name F-1, OPT, or CPT. The student can likely work here on OPT or CPT, but the employer will not sponsor an H-1B later. CPT keeps the return-offer warning. OPT and STEM OPT keep the short-term warning. `mandatory` is `na`.
+
+- "Visa sponsorship is not available for this role."
+- "CPG does not sponsor visas."
+- "No H-1B sponsorship."
 
 ### authorized_to_work_only
 
@@ -92,7 +106,7 @@ Some sentences do two things. Keep the more restrictive label from the order in 
 | Sentence | label | mandatory | notes |
 |---|---|---|---|
 | "US citizenship is required, and CPT students are also welcome." | `citizenship_or_clearance_required` | `yes` | `mixed: also welcomes CPT` |
-| "We cannot sponsor visas, though CPT is welcome for the internship." | `no_sponsorship_now_or_future` | `na` | `mixed: also welcomes CPT` |
+| "We cannot sponsor visas, though CPT is welcome for the internship." | `excludes_f1_students` | `na` | `mixed: also welcomes CPT` |
 | "Work authorization is required. OPT applicants are welcome." | `authorized_to_work_only` | `na` | `mixed: also welcomes OPT` |
 | "We sponsor H-1B visas. A clearance is preferred." | `explicitly_welcomes` | `na` | `mixed: clearance preferred` |
 
@@ -126,4 +140,4 @@ From the repo root:
 python scripts/validate_examples.py
 ```
 
-A clean file prints a count for each of the five labels, including zeroes, and exits 0.
+A clean file prints a count for each of the six labels, including zeroes, and exits 0.

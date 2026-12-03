@@ -1,16 +1,15 @@
 """Eval harness.
 
   python -m evals.run_evals --dry-run     at most 10 rows: planted.csv plus the Grainger posting
-  python -m evals.run_evals --full        held-out planted rows plus Grainger (not run in Phase 2)
+  python -m evals.run_evals --estimate    cost estimate for the full labeled run, no model calls
+  python -m evals.run_evals --full        sentence eval, full postings, and planted.csv
 
-Reads feasibility/planted.csv in place. Does not read data/examples/real_sentences.csv.
-Does not write under data/examples/postings/. The Grainger file is read only.
-
-Methods this phase: keywords only, LLM only, and LLM plus the rule combiner.
+Methods: keywords only, LLM only, and LLM plus the rule combiner.
 LLM + critic + 3-run consistency is Phase 3 and is reported as not run.
-Real and planted rows are scored separately.
+Real and planted rows are scored separately. Sentence rows and full postings are scored separately.
 """
 import argparse
+import csv
 import json
 import re
 import sys
@@ -24,18 +23,21 @@ from app.data.history import SOME
 from app.pipeline.classifier import classify
 from app.pipeline.prescan import Prescan, prescan, silent_prescan
 from app.pipeline.verdict import combine
-from evals.fewshot import PLANTED, build_pool, planted_rows
+from evals.fewshot import SPLIT_PATH, build_split, planted_rows, sentence_rows
 from evals.metrics import score
 
 ROOT = Path(__file__).resolve().parents[1]
-GRAINGER = ROOT / "data" / "examples" / "postings" / "grainger_ds_intern.txt"
+POSTINGS = ROOT / "data" / "examples" / "postings"
+GRAINGER = POSTINGS / "grainger_ds_intern.txt"
 RUNS = ROOT / "evals" / "runs"
 RESULTS = ROOT / "evals" / "results.md"
 DRY_RUN_LIMIT = 10
+FULL_BUDGET_USD = 15.0
 
 _EXPLICIT = {
     "citizenship_or_clearance_required",
-    "no_sponsorship_now_or_future",
+    "excludes_f1_students",
+    "no_sponsorship_offered",
     "explicitly_welcomes",
 }
 
@@ -52,6 +54,8 @@ def grainger_row() -> dict:
     return {
         "id": "grainger_ds_intern",
         "origin": "real",
+        "level": "posting",
+        "id_prefix": "posting",
         "company": "W.W. Grainger, Inc.",
         "title": title,
         "text": GRAINGER.read_text(encoding="utf-8"),
@@ -65,6 +69,14 @@ def grainger_row() -> dict:
     }
 
 
+def planted_gold_label(sentence: str) -> str:
+    """Future wording, or a sentence that names OPT, CPT, or F-1, is excludes_f1_students."""
+    text = sentence or ""
+    if re.search(r"\bin the future\b", text, re.I) or re.search(r"\b(opt|cpt|f-?1)\b", text, re.I):
+        return "excludes_f1_students"
+    return "no_sponsorship_offered"
+
+
 def planted_eval_row(row: dict):
     """Gold for a planted=yes row is the inserted sentence. Controls are not scored."""
     if row.get("planted") != "yes":
@@ -73,12 +85,14 @@ def planted_eval_row(row: dict):
     return {
         "id": row["id"],
         "origin": "planted",
+        "level": "posting",
+        "id_prefix": "planted",
         "company": row["company"],
         "title": row["title"],
         "text": row["description"],
-        "gold_label": "no_sponsorship_now_or_future",
+        "gold_label": planted_gold_label(row.get("planted_sentence") or ""),
         "gold_evidence_source": "employer_text",
-        "gold_mandatory": True,
+        "gold_mandatory": "na",
         "label_status": "proposed_by_construction",
         "situation": situation,
         "role_type": role,
@@ -86,32 +100,97 @@ def planted_eval_row(row: dict):
     }
 
 
-def pool_ids(pool: dict | None = None) -> set[str]:
-    pool = pool if pool is not None else build_pool()
-    return {ex["id"] for ex in pool["examples"]}
+def pool_ids(split: dict | None = None) -> set[str]:
+    split = split if split is not None else build_split()
+    return set(split["pool_ids"]) | set(split["held_out_sibling_ids"])
+
+
+def _sentence_text(row: dict) -> str:
+    """Place a platform sentence under At a glance so the pre-scan can see the source."""
+    if row.get("evidence_source") == "platform_field":
+        return f"At a glance\n{row['text']}\n\nJob description\n"
+    return row["text"]
+
+
+def sentence_eval_rows(split: dict) -> list[dict]:
+    by_id = {row["id"]: row for row in sentence_rows()}
+    chosen = []
+    for rid in split["sentence_eval_ids"]:
+        row = by_id[rid]
+        role = row["role_type"]
+        situation = "CPT" if role == "internship" else "OPT"
+        prefix = rid[0] if rid[:1] in ("r", "c", "w") else "other"
+        chosen.append({
+            "id": rid,
+            "origin": "real",
+            "level": "sentence",
+            "id_prefix": prefix,
+            "company": row["company"],
+            "title": row["role_title"],
+            "text": _sentence_text(row),
+            "gold_label": row["label"],
+            "gold_evidence_source": row["evidence_source"],
+            "gold_mandatory": row["mandatory"],
+            "label_status": "labeled",
+            "situation": situation,
+            "role_type": role,
+            "history_strength": SOME,
+        })
+    return chosen
+
+
+def posting_eval_rows() -> list[dict]:
+    chosen = []
+    seen = set()
+    with (POSTINGS / "MANIFEST.csv").open(newline="", encoding="utf-8") as f:
+        manifest = list(csv.DictReader(f))
+    for row in manifest:
+        source = row["deciding_evidence_source"]
+        gold_source = "employer_text" if "employer_text" in source else "platform_field"
+        role = row["role_type"] or _role_and_situation(row["role_title"])[0]
+        situation = "CPT" if role == "internship" else "OPT"
+        chosen.append({
+            "id": Path(row["file"]).stem,
+            "origin": "real",
+            "level": "posting",
+            "id_prefix": "posting",
+            "company": row["company"],
+            "title": row["role_title"],
+            "text": (POSTINGS / row["file"]).read_text(encoding="utf-8"),
+            "gold_label": row["posting_label"],
+            "gold_evidence_source": gold_source,
+            "gold_mandatory": row["mandatory"],
+            "label_status": "labeled",
+            "situation": situation,
+            "role_type": role,
+            "history_strength": SOME,
+        })
+        seen.add(row["file"])
+    if "grainger_ds_intern.txt" not in seen:
+        chosen.append(grainger_row())
+    return chosen
 
 
 def select_rows(mode: str, limit: int = DRY_RUN_LIMIT) -> list[dict]:
-    """mode 'dry' is at most `limit` rows. mode 'full' is every held-out planted=yes row plus Grainger.
+    """mode 'dry' is at most `limit` rows of planted.csv plus Grainger.
 
-    Rows in the proposed few-shot pool are never eval rows.
+    mode 'full' is the sentence eval set, every full posting, and every planted=yes row.
+    Few-shot pool sentences and their posting siblings are not eval rows.
     """
     if mode not in ("dry", "full"):
         raise ValueError(mode)
     held_out = pool_ids()
-    chosen = []
-    for row in planted_rows(PLANTED):
-        if row["id"] in held_out:
-            continue
+    planted = []
+    for row in planted_rows():
         ev = planted_eval_row(row)
         if ev is None:
             continue
-        chosen.append(ev)
-        if mode == "dry" and len(chosen) >= limit - 1:
-            break
-    chosen.append(grainger_row())
-    if mode == "dry" and len(chosen) > limit:
-        chosen = chosen[:limit]
+        planted.append(ev)
+    if mode == "dry":
+        chosen = planted[: limit - 1] + [grainger_row()]
+    else:
+        split = build_split()
+        chosen = sentence_eval_rows(split) + posting_eval_rows() + planted
     overlap = held_out & {r["id"] for r in chosen}
     if overlap:
         raise RuntimeError(f"eval rows overlap the few-shot pool: {sorted(overlap)}")
@@ -121,6 +200,9 @@ def select_rows(mode: str, limit: int = DRY_RUN_LIMIT) -> list[dict]:
 def gold_verdict_of(row: dict):
     """Verdict of the gold category under the same combiner the predictions use."""
     category = row["gold_label"]
+    # Preferred clearance is the citizenship label with mandatory no. The verdict is NOT MENTIONED (D-072, D-077).
+    if category == "citizenship_or_clearance_required" and row["gold_mandatory"] in ("no", False):
+        category = "silent"
     source = row["gold_evidence_source"] if category != "silent" else ""
     hard = category == "citizenship_or_clearance_required" and row["gold_mandatory"] in (True, "yes")
     rule = Prescan(category, hard and source == "employer_text", "", source,
@@ -157,6 +239,8 @@ def _view(result, pred_label, pred_verdict, pred_source):
     return {
         "id": result["id"],
         "origin": result["origin"],
+        "level": result.get("level", ""),
+        "id_prefix": result.get("id_prefix", ""),
         "gold_label": result["gold_label"],
         "gold_verdict": result["gold_verdict"],
         "gold_evidence_source": result["gold_evidence_source"],
@@ -205,6 +289,8 @@ def evaluate(rows, cfg, run_index=0, complete_fn=None, budget_usd=8.0):
         item = {
             "id": row["id"],
             "origin": row["origin"],
+            "level": row.get("level", ""),
+            "id_prefix": row.get("id_prefix", ""),
             "company": row["company"],
             "title": row["title"],
             "label_status": row["label_status"],
@@ -299,10 +385,12 @@ def render_markdown(summary: dict) -> str:
         f"- When: {when}",
         f"- Kind: {summary['kind']}. This is not a full eval." if summary["kind"] == "dry-run"
         else f"- Kind: {summary['kind']}.",
-        f"- Rows: {summary['n_rows']} (planted {summary['n_planted']}, real {summary['n_real']}). Limit for a dry run is {DRY_RUN_LIMIT}.",
+        f"- Rows: {summary['n_rows']} (planted {summary['n_planted']}, real {summary['n_real']}"
+        + (f", sentence {summary.get('n_sentence', 0)}, posting {summary.get('n_posting', 0)}").rstrip()
+        + ").",
         f"- Few-shot run index: {summary['run_index']} (one run; the 3-run consistency check is Phase 3).",
-        "- Few-shot pool: evals/datasets/fewshot_pool.proposed.json (PROPOSED, planted sentences only). Eval row ids do not overlap that pool. The inserted sentences do repeat, so wording overlaps until the final split.",
-        "- Gold labels on planted rows are proposed_by_construction (the sentence that was inserted). The Grainger row is the spec's real case: authorized_to_work_only, platform_field, and it must not be CLOSED.",
+        "- Few-shot pool: evals/datasets/split.json and fewshot_pool.proposed.json (PROPOSED, real sentences, two per label). Eval rows do not include the pool or a sibling from the same posting. Full postings are eval only. Planted rows are separate.",
+        "- Planted gold is the inserted sentence: future wording or OPT/CPT/F-1 is excludes_f1_students, otherwise no_sponsorship_offered. The Grainger row is the spec case: authorized_to_work_only, platform_field, and it must not be CLOSED.",
         "- History strength passed to the combiner is \"some history\" for every row. This run does not query the LCA database.",
         "- Methods: keywords only; LLM only; LLM plus the rule combiner. LLM + critic + 3-run consistency: not run (Phase 3).",
         f"- LLM: {summary['llm_status']}",
@@ -342,10 +430,19 @@ def render_markdown(summary: dict) -> str:
         lines.append(f"False CLOSED: {_fmt_rate(block['false_closed'])}")
         lines.append(f"UNCLEAR: {_fmt_rate(block['unclear'])}")
         mentioned = block["not_mentioned"]
+        pred_rate = mentioned.get("predicted_rate")
+        pred_txt = "n/a" if pred_rate is None else f"{pred_rate:.0%}"
         lines.append(
             "NOT MENTIONED (its own verdict; a match with gold is correct, and it is not counted as UNCLEAR): "
-            f"{mentioned['correct']}/{mentioned['gold']} gold rows"
+            f"{mentioned['correct']}/{mentioned['gold']} gold rows, predicted {mentioned['predicted']}/{block['rows']} ({pred_txt})"
         )
+        pair = block.get("sponsorship_confusion") or {}
+        if pair:
+            lines.append(
+                "excludes_f1_students vs no_sponsorship_offered: "
+                f"excludes predicted as no_sponsorship {pair['excludes_predicted_no_sponsorship']}/{pair['gold_excludes']}, "
+                f"no_sponsorship predicted as excludes {pair['no_sponsorship_predicted_excludes']}/{pair['gold_no_sponsorship']}"
+            )
         lines.append(f"Missed hard blocks (mandatory, employer text, verdict not CLOSED): {_fmt_rate(block['missed_hard_blocks'])}")
         lines.append("")
         lines.append("| label | precision / recall |")
@@ -372,9 +469,108 @@ def render_markdown(summary: dict) -> str:
                 if label_stats["support"] or label_stats["fp"]:
                     lines.append(f"  - {label}: {_fmt_prf(label_stats)}")
         lines.append("")
+        if block.get("by_level"):
+            lines.append("Sentence-level and full postings:")
+            lines.append("")
+            for level, stats in block["by_level"].items():
+                lines.append(
+                    f"- {level}: {stats['rows']} rows, false OPEN {_fmt_rate(stats['false_open'])}, "
+                    f"false CLOSED {_fmt_rate(stats['false_closed'])}, UNCLEAR {_fmt_rate(stats['unclear'])}"
+                )
+            lines.append("")
+        if block.get("by_id_prefix"):
+            lines.append("By sentence id prefix (r / c / w):")
+            lines.append("")
+            for prefix, stats in block["by_id_prefix"].items():
+                if not stats["rows"]:
+                    continue
+                lines.append(f"- {prefix}: {stats['rows']} rows, false OPEN {_fmt_rate(stats['false_open'])}, false CLOSED {_fmt_rate(stats['false_closed'])}")
+                for label, label_stats in stats["per_label"].items():
+                    if label_stats["support"] or label_stats["fp"]:
+                        lines.append(f"  - {label}: {_fmt_prf(label_stats)}")
+            lines.append("")
+    lines.append("### Full posting misses")
+    lines.append("")
+    misses = [
+        row for row in summary["results"]
+        if row.get("level") == "posting" and row["origin"] == "real"
+        and (row["keywords"]["pred_label"] != row["gold_label"] or row["keywords"]["pred_verdict"] != row["gold_verdict"])
+    ]
+    if not misses:
+        lines.append("Keywords matched the manifest label and the gold verdict on every real full posting.")
+    for row in misses:
+        kw = row["keywords"]
+        lines.append(
+            f"- {row['id']}: gold {row['gold_label']} / {row['gold_verdict']}; "
+            f"keywords {kw['pred_label']} / {kw['pred_verdict']} ({kw.get('reason')}). "
+            f"Quote: {kw.get('evidence_quote', '')[:240]}"
+        )
+    llm_misses = []
+    for row in summary["results"]:
+        llm = row.get("llm") or {}
+        if row.get("level") != "posting" or row["origin"] != "real" or not llm:
+            continue
+        if llm.get("pred_label") != row["gold_label"] or llm.get("llm_plus_rules_verdict") != row["gold_verdict"]:
+            llm_misses.append(row)
+    if summary.get("llm_called"):
+        lines.append("")
+        if not llm_misses:
+            lines.append("LLM plus rules matched the manifest label and the gold verdict on every real full posting.")
+        for row in llm_misses:
+            llm = row["llm"]
+            lines.append(
+                f"- {row['id']}: gold {row['gold_label']} / {row['gold_verdict']}; "
+                f"llm {llm.get('pred_label')} / {llm.get('llm_plus_rules_verdict')} ({llm.get('llm_plus_rules_reason')}). "
+                f"Quote: {(llm.get('evidence_quote') or '')[:240]}"
+            )
+    lines.append("")
+    costs = [((r.get("llm") or {}).get("cost_usd") or 0) for r in summary["results"] if r.get("llm")]
+    lats = [((r.get("llm") or {}).get("latency_s") or 0) for r in summary["results"] if r.get("llm")]
+    if costs:
+        lines.append(
+            f"Cost per item: mean ${sum(costs) / len(costs):.4f} "
+            f"(min ${min(costs):.4f}, max ${max(costs):.4f}). "
+            f"Latency per item: mean {sum(lats) / len(lats):.2f}s."
+        )
+        lines.append("")
     lines.append("pass^3 consistency: not run (Phase 3).")
     lines.append("")
     return "\n".join(lines)
+
+
+def estimate_cost(rows, cfg) -> dict:
+    """Conservative USD estimate from the config price table. Does not call the model.
+
+    Input tokens are characters / 4, including one built prompt so the few-shot overhead is real.
+    Output tokens assume 800 for a low-effort call and 8000 for a high-effort call, which leaves
+    room for reasoning tokens. The January 2027 rates in config.yaml are used on purpose.
+    """
+    from app.pipeline.classifier import build_messages, reasoning_effort as effort_for
+
+    prices = (cfg.get("prices") or {}).get("gemini-3.8-flash") or {"input": 1.50, "output": 7.50}
+    sample = build_messages(rows[0]["text"] if rows else "sample", 0)
+    overhead_chars = sum(len(m.get("content") or "") for m in sample) - len(rows[0]["text"] if rows else "sample")
+    in_tokens = 0
+    out_tokens = 0
+    high = 0
+    for row in rows:
+        rule = prescan(row["text"])
+        in_tokens += max(1, (overhead_chars + len(row["text"])) // 4)
+        if effort_for(rule) == "high":
+            out_tokens += 8000
+            high += 1
+        else:
+            out_tokens += 800
+    usd = in_tokens / 1_000_000 * float(prices["input"]) + out_tokens / 1_000_000 * float(prices["output"])
+    return {
+        "rows": len(rows),
+        "high_effort_rows": high,
+        "input_tokens": in_tokens,
+        "output_tokens": out_tokens,
+        "usd": round(usd, 2),
+        "input_price": float(prices["input"]),
+        "output_price": float(prices["output"]),
+    }
 
 
 def write_run(payload, out_dir: Path, results_path: Path):
@@ -403,6 +599,8 @@ def run(mode: str, cfg, config_path: str, out_root: Path, results_path: Path, co
         run_index: int = 0):
     rows = select_rows("dry" if mode == "dry-run" else "full")
     budget = float((cfg.get("eval") or {}).get("per_run_budget_usd", 8))
+    if mode == "full":
+        budget = max(budget, FULL_BUDGET_USD)
     raw = evaluate(rows, cfg, run_index=run_index, complete_fn=complete_fn, budget_usd=budget)
     now_et = datetime.now(ZoneInfo("America/New_York"))
     stamp = datetime.now(ZoneInfo("UTC")).strftime("%Y%m%dT%H%M%SZ")
@@ -420,6 +618,8 @@ def run(mode: str, cfg, config_path: str, out_root: Path, results_path: Path, co
         "n_rows": len(raw["results"]),
         "n_planted": sum(r["origin"] == "planted" for r in raw["results"]),
         "n_real": sum(r["origin"] == "real" for r in raw["results"]),
+        "n_sentence": sum(r.get("level") == "sentence" for r in raw["results"]),
+        "n_posting": sum(r.get("level") == "posting" for r in raw["results"]),
         "run_index": run_index,
         "llm_status": llm_status,
         "cost_usd": raw["cost_usd"],
@@ -441,18 +641,32 @@ def run(mode: str, cfg, config_path: str, out_root: Path, results_path: Path, co
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Run posting-classifier evals.")
     parser.add_argument("--dry-run", action="store_true", help="at most 10 rows, planted.csv and Grainger only")
-    parser.add_argument("--full", action="store_true", help="all held-out planted rows plus Grainger")
+    parser.add_argument("--full", action="store_true", help="sentence eval, full postings, and planted.csv")
+    parser.add_argument("--estimate", action="store_true", help="print a cost estimate and do not call the model")
     parser.add_argument("--run-index", type=int, default=0, help="few-shot set index, 0, 1, or 2")
     parser.add_argument("--out-root", type=Path, default=RUNS)
     parser.add_argument("--results", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
-    if args.dry_run == args.full:
-        parser.error("pass exactly one of --dry-run or --full")
+    if sum((args.dry_run, args.full, args.estimate)) != 1:
+        parser.error("pass exactly one of --dry-run, --estimate, or --full")
     try:
         cfg, path = load_config()
     except ConfigError as exc:
         print(str(exc), file=sys.stderr)
         return 1
+    if args.estimate or args.full:
+        est = estimate_cost(select_rows("full"), cfg)
+        print(
+            f"Cost estimate: ${est['usd']:.2f} for {est['rows']} rows "
+            f"({est['high_effort_rows']} high effort) at "
+            f"${est['input_price']}/1M input and ${est['output_price']}/1M output. "
+            f"Assumed output tokens {est['output_tokens']}."
+        )
+        if est["usd"] > FULL_BUDGET_USD:
+            print(f"Estimate exceeds ${FULL_BUDGET_USD:.0f}. Not running.")
+            return 2
+        if args.estimate:
+            return 0
     mode = "dry-run" if args.dry_run else "full"
     try:
         summary = run(mode, cfg, str(path), args.out_root, args.results, run_index=args.run_index)

@@ -21,7 +21,7 @@
           "fp": 0,
           "fn": 0
         },
-        "no_sponsorship_now_or_future": {
+        "no_sponsorship_offered": {
           "precision": 1.0,
           "recall": 1.0,
           "support": 9,
@@ -103,7 +103,7 @@
               "fp": 0,
               "fn": 0
             },
-            "no_sponsorship_now_or_future": {
+            "no_sponsorship_offered": {
               "precision": 1.0,
               "recall": 1.0,
               "support": 9,
@@ -185,7 +185,7 @@
               "fp": 0,
               "fn": 0
             },
-            "no_sponsorship_now_or_future": {
+            "no_sponsorship_offered": {
               "precision": null,
               "recall": null,
               "support": 0,

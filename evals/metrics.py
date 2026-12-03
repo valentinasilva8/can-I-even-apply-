@@ -5,7 +5,8 @@ There is no single overall accuracy number.
 """
 LABELS = (
     "citizenship_or_clearance_required",
-    "no_sponsorship_now_or_future",
+    "excludes_f1_students",
+    "no_sponsorship_offered",
     "authorized_to_work_only",
     "explicitly_welcomes",
     "silent",
@@ -66,7 +67,29 @@ def not_mentioned(rows):
                   for r in rows)
     gold = sum(r.get("gold_verdict") == "NOT MENTIONED" for r in rows)
     predicted = sum(r.get("pred_verdict") == "NOT MENTIONED" for r in rows)
-    return {"correct": correct, "gold": gold, "predicted": predicted, "rate": _rate(correct, gold)}
+    return {
+        "correct": correct,
+        "gold": gold,
+        "predicted": predicted,
+        "rate": _rate(correct, gold),
+        "predicted_rate": _rate(predicted, len(rows)),
+    }
+
+
+def sponsorship_confusion(rows):
+    """The excludes_f1_students vs no_sponsorship_offered pair, on its own."""
+    excludes = "excludes_f1_students"
+    offered = "no_sponsorship_offered"
+    return {
+        "gold_excludes": sum(r.get("gold_label") == excludes for r in rows),
+        "gold_no_sponsorship": sum(r.get("gold_label") == offered for r in rows),
+        "excludes_predicted_no_sponsorship": sum(
+            r.get("gold_label") == excludes and r.get("pred_label") == offered for r in rows
+        ),
+        "no_sponsorship_predicted_excludes": sum(
+            r.get("gold_label") == offered and r.get("pred_label") == excludes for r in rows
+        ),
+    }
 
 
 def missed_hard_blocks(rows):
@@ -109,9 +132,18 @@ def score(rows):
         "not_mentioned": not_mentioned(rows),
         "missed_hard_blocks": missed_hard_blocks(rows),
         "by_evidence_source": by_evidence_source(rows),
+        "sponsorship_confusion": sponsorship_confusion(rows),
         "by_origin": {
             origin: score_origin([r for r in rows if r.get("origin") == origin])
             for origin in ("planted", "real")
+        },
+        "by_level": {
+            level: score_origin([r for r in rows if r.get("level") == level])
+            for level in ("sentence", "posting")
+        },
+        "by_id_prefix": {
+            prefix: score_origin([r for r in rows if r.get("id_prefix") == prefix])
+            for prefix in ("r", "c", "w")
         },
     }
 

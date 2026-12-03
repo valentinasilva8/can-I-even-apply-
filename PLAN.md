@@ -190,9 +190,11 @@ Honest column: "Real" means the concept changes an output or a measured result. 
 
 | Classifier category (majority of 3) | Situation | Default verdict | Tag or note on the card | History used |
 |---|---|---|---|---|
-| citizenship_or_clearance_required (mandatory) | any | CLOSED | none | skipped, alternatives shown |
-| no_sponsorship_now_or_future | CPT internship | OPEN WITH RISK (D-031) | return-offer warning | light |
-| no_sponsorship_now_or_future | OPT or STEM OPT full-time | OPEN WITH RISK (D-031) | "short-term only": "You could start on OPT, but they say they will not sponsor, so the job would likely end when OPT ends." | light |
+| citizenship_or_clearance_required (mandatory yes) | any | CLOSED | none | skipped, alternatives shown |
+| citizenship_or_clearance_required (mandatory no, preferred) | any | NOT MENTIONED (D-072, D-077) | history as context | shown as context. It does not change the verdict |
+| excludes_f1_students | any | CLOSED, only from employer_text. A platform-only hit cannot close (D-069) | "This posting excludes students on F-1 visas (including OPT and CPT)", quoting the sentence | skipped |
+| no_sponsorship_offered (no future wording and no F-1, OPT, or CPT) | CPT | OPEN WITH RISK | "You can likely work here on OPT or CPT, but they will not sponsor an H-1B later." Plus the CPT return-offer warning (D-031) | light |
+| no_sponsorship_offered | OPT or STEM OPT | OPEN WITH RISK | the same card sentence, plus "short-term only": "You could start on OPT, but they say they will not sponsor, so the job would likely end when OPT ends." | light |
 | authorized_to_work_only | any | OPEN WITH RISK | none | full, decides the wording |
 | explicitly_welcomes | any | OPEN | none | light |
 | silent, including preferred clearance (D-072) | any history, including weak, missing, or not found | NOT MENTIONED (D-077). Never OPEN, and not UNCLEAR just because history is weak | "This posting doesn't mention sponsorship, OPT, or CPT." Then, as context: "For context, this company filed N entry-level (Level I) H-1Bs for [role family] in [state] in FY2025 to FY2026." Plus the history strength line. | shown as context. It does not change the verdict |
@@ -214,7 +216,7 @@ Then the overrides in step [7] of the pipeline apply.
 - Timing (D-036): every expensive comparison runs before Dec 31, 2026, while 3.8 Flash is $0.75 / $3.75 per 1M tokens. From Jan 1, 2027 it is $1.50 / $7.50.
 - Budget: about $8 to $15 per full eval run in December 2026 (double from 2027). The runner paces calls to stay under the Gemini API Tier 1 spend limit of $10 per 10 minutes and stops at a per-run budget set in `config.yaml`.
 - Embedding route check (D-043 item 3): `bash scripts/check_embedding_routes.sh` in Cloud Shell before Phase 5. If any of the 3 cosine values is below 0.999, the corpus is embedded through Vertex.
-- Smoke slice before submission (D-043 item 4, Phase 7): 20 eval rows with at least one row per label (citizenship_or_clearance_required, no_sponsorship_now_or_future, authorized_to_work_only, explicitly_welcomes, silent) plus the Grainger posting, run on the `gemini/` and `vertex_ai/` routes with the same prompts and models. Pass = at least 19 of 20 rows get the same label on both routes, and total Vertex cost is within 10% of the Gemini API run. Rows are drawn from the eval set (never the few-shot pool) with a fixed seed and saved in `evals/datasets/smoke_slice.json`.
+- Smoke slice before submission (D-043 item 4, Phase 7): 20 eval rows with at least one row per label (citizenship_or_clearance_required, no_sponsorship_offered, authorized_to_work_only, explicitly_welcomes, silent) plus the Grainger posting, run on the `gemini/` and `vertex_ai/` routes with the same prompts and models. Pass = at least 19 of 20 rows get the same label on both routes, and total Vertex cost is within 10% of the Gemini API run. Rows are drawn from the eval set (never the few-shot pool) with a fixed seed and saved in `evals/datasets/smoke_slice.json`.
 
 ## 8. Phases
 
@@ -259,7 +261,7 @@ What Valentina must set up in `valentinas-project-ieor4570` before the smoke dep
 Resolved in the review:
 1. Orchestrator: hybrid (D-030).
 2. Charts: LLM-chosen chart in Text2SQL answers (D-025 accepted).
-3. Verdict mapping: D-031 for no_sponsorship_now_or_future, D-077 for silent (NOT MENTIONED; supersedes D-027 and D-070), D-032 history note.
+3. Verdict mapping: D-079 for excludes_f1_students (CLOSED) and no_sponsorship_offered (OPEN WITH RISK; D-031 notes kept; future wording superseded), D-077 for silent (NOT MENTIONED; supersedes D-027 and D-070), D-032 history note.
 5. H-1B-only card numbers: yes (D-018).
 6. Columbia ISSO: public DHS, USCIS, and ICE pages if ISSO needs a login (D-042).
 

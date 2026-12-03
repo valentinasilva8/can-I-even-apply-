@@ -69,9 +69,16 @@ def test_eeo_citizenship_boilerplate_is_ignored():
 
 
 def test_planted_sponsorship_sentences_are_caught():
+    """Future wording or a named OPT/CPT refusal is excludes_f1_students. The rest stay no_sponsorship_offered."""
+    excludes = {
+        "Applicants must be authorized to work in the United States without sponsorship now or in the future.",
+        "Candidates must not require employer sponsorship, now or in the future, to work in the US.",
+        "Please note: we cannot support visa sponsorship or OPT/STEM OPT extensions for this role.",
+    }
     for sentence in PLANTED_SENTENCES:
         hit = prescan(sentence)
-        assert hit.category == "no_sponsorship_now_or_future", sentence
+        expected = "excludes_f1_students" if sentence in excludes else "no_sponsorship_offered"
+        assert hit.category == expected, sentence
         assert hit.hard_block is False
         assert hit.explicit is True
 
@@ -84,11 +91,11 @@ def test_authorization_without_sponsorship_is_not_a_hard_block():
     assert hit.category == "authorized_to_work_only"
 
 
-def test_authorization_plus_no_sponsorship_is_the_sponsorship_category():
+def test_authorization_plus_future_sponsorship_excludes_f1():
     hit = prescan(
         "Applicants must be authorized to work in the United States without sponsorship now or in the future."
     )
-    assert hit.category == "no_sponsorship_now_or_future"
+    assert hit.category == "excludes_f1_students"
 
 
 def test_explicit_welcome():
@@ -99,7 +106,7 @@ def test_explicit_welcome():
 
 def test_negated_welcome_is_not_a_welcome():
     hit = prescan("We will not sponsor visas for this role.")
-    assert hit.category == "no_sponsorship_now_or_future"
+    assert hit.category == "no_sponsorship_offered"
 
 
 def test_platform_field_is_weaker_and_separate_from_employer_text():

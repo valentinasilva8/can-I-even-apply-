@@ -19,8 +19,8 @@ def row(origin, gold, pred, gold_verdict, pred_verdict, source="employer_text", 
 
 def test_false_open_is_open_when_the_gold_verdict_is_not_open():
     rows = [
-        row("planted", "no_sponsorship_now_or_future", "explicitly_welcomes", "OPEN WITH RISK", "OPEN", rid="a"),
-        row("planted", "no_sponsorship_now_or_future", "no_sponsorship_now_or_future", "OPEN WITH RISK",
+        row("planted", "no_sponsorship_offered", "explicitly_welcomes", "OPEN WITH RISK", "OPEN", rid="a"),
+        row("planted", "no_sponsorship_offered", "no_sponsorship_offered", "OPEN WITH RISK",
             "OPEN WITH RISK", rid="b"),
         row("real", "explicitly_welcomes", "explicitly_welcomes", "OPEN", "OPEN", rid="c"),
     ]
@@ -29,7 +29,7 @@ def test_false_open_is_open_when_the_gold_verdict_is_not_open():
     # The gold OPEN row is not in the false-OPEN denominator.
     assert scored["by_origin"]["planted"]["false_open"]["count"] == 1
     assert scored["by_origin"]["real"]["false_open"]["denominator"] == 0
-    label = scored["per_label"]["no_sponsorship_now_or_future"]
+    label = scored["per_label"]["no_sponsorship_offered"]
     assert label["support"] == 2 and label["tp"] == 1 and label["recall"] == 0.5
     welcome = scored["per_label"]["explicitly_welcomes"]
     assert welcome["precision"] == 0.5  # one true welcome, one false welcome

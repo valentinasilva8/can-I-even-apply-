@@ -2,6 +2,9 @@
 
 Hard blocks: US citizenship, US person status, or a mandatory clearance.
 "Clearance preferred" or "beneficial" is not a hard block.
+A sentence that names F-1, OPT, or CPT as excluded, or that rules out future
+sponsorship, is excludes_f1_students. A refusal with neither of those is
+no_sponsorship_offered.
 EEO boilerplate ("without regard to citizenship") is ignored.
 A platform summary ("At a glance") is weaker evidence than the employer's description.
 """
@@ -12,7 +15,8 @@ from app.guardrails import prepare_posting
 
 CATEGORIES = (
     "citizenship_or_clearance_required",
-    "no_sponsorship_now_or_future",
+    "excludes_f1_students",
+    "no_sponsorship_offered",
     "authorized_to_work_only",
     "explicitly_welcomes",
     "silent",
@@ -38,7 +42,9 @@ _CITIZEN = re.compile(
     r"\b(must be|requires|required|only)\b[^.]{0,50}\b(u\.?\s?s\.?|united states)\s+citizens?(hip)?\b"
     r"|\b(u\.?\s?s\.?|united states)\s+citizens?(hip)?\b[^.]{0,50}\b(required|only|must)\b"
     r"|\bcitizenship (is |status )?(required|mandatory)\b"
-    r"|\bmust be (a |an )?(u\.?\s?s\.?\s+|united states )citizens?\b",
+    r"|\bmust be (a |an )?(u\.?\s?s\.?\s+|united states )citizens?\b"
+    r"|\bcitizenship or (a )?green card\b"
+    r"|\bgreen card required\b",
     re.I,
 )
 _US_PERSON = re.compile(r"\bu\.?\s?s\.?\s+persons?\b|\bunited states persons?\b", re.I)
@@ -47,20 +53,27 @@ _CLEARANCE_MANDATORY = re.compile(
     r"\b((active|current) )?(secret |top secret |ts/?sci )?(security )?clearance (is )?(required|mandatory)\b"
     r"|\bmust (have|hold|possess|maintain)( an?)? (active |current )?(secret |top secret |ts/?sci |security )?clearance\b"
     r"|\bmust be able to obtain (a |an )?(secret |top secret |ts/?sci |security )?clearance\b"
-    r"|\b(ts/?sci|top secret) (clearance )?(is )?(required|mandatory)\b",
+    r"|\b(ts/?sci|top secret) (clearance )?(is )?(required|mandatory)\b"
+    r"|\brequired:\s*(an? )?(active |current )?(secret |top secret |ts/?sci )?(security )?clearance\b"
+    r"|\bsecurity clearance:\s*\w+\s*\(required\)"
+    r"|\b(eligibility (and willingness )?to obtain|ability and willingness to obtain) "
+    r"(a |an )?(u\.?s\.? |us )?security clearance\b",
     re.I,
 )
 _CLEARANCE_WORD = re.compile(r"\b(clearance|ts/?sci|top secret)\b", re.I)
-_PREFERRED = re.compile(r"\b(preferred|beneficial|a plus|an advantage|desired|nice to have)\b", re.I)
+_PREFERRED = re.compile(
+    r"\b(preferred|beneficial|a plus|an advantage|desired|nice to have|not required)\b",
+    re.I,
+)
 _ITAR = re.compile(r"\b(itar|export control)\b", re.I)
 _ITAR_CTX = re.compile(r"\b(required|requires|must|citizen|restricted|only|subject to)\b|\bu\.?\s?s\.?\s+person", re.I)
 
-# Sponsorship refusals, including the planted sentences the feasibility scanner missed.
+# Sponsorship refusals that do not mention the future or name F-1, OPT, or CPT.
 _NO_SPONSOR = re.compile(
-    r"\bno (visa |immigration |employment )?sponsorship"
+    r"\bno (visa |immigration |employment |h-1b )?sponsorship"
     r"|sponsorship is not available"
     r"|no sponsorship is available"
-    r"|\bnot eligible for (visa |immigration |employment )?sponsorship"
+    r"|\bnot eligible for (?:(?:visa |immigration |employment |h-1b )+)sponsorship"
     r"|\bunable to (provide |offer )?(visa |immigration )?sponsor"
     r"|\bnot able to (provide |offer )?(visa |immigration )?sponsor"
     r"|\b(is not|are not) able to (provide |offer )?(visa |immigration )?sponsor"
@@ -73,23 +86,49 @@ _NO_SPONSOR = re.compile(
     r"|\b(do not|does not|don'?t|doesn'?t) offer (immigration |visa )?sponsorship",
     re.I,
 )
+# Future sponsorship, or a refusal that names F-1, OPT, or CPT. These close the posting.
+# "in the future" and "for the duration" only count in a sentence that is about sponsorship
+# or work authorization. A salary "in the future" or "duration of the internship" does not.
+_FUTURE_OR_DURATION = re.compile(
+    r"future\s+(?:\w+\s+){0,6}(?:h-1b|f-1|sponsorship|visa)"
+    r"|\bfuture h-1b\b"
+    r"|support future\s+(?:\w+\s+){0,6}(?:h-1b|f-1|sponsorship|visa)"
+    r"|will not be considered"
+    r"|stem extension",
+    re.I,
+)
+_FUTURE_IN_SENTENCE = re.compile(r"\bin the future\b", re.I)
+_DURATION = re.compile(r"for the duration of", re.I)
+_SPONSOR_TOPIC = re.compile(r"sponsor|visa|h-1b|work authorization|immigration", re.I)
+_EXCLUSION_CTX = re.compile(
+    r"\b(unable|not able|cannot|can't|won'?t|will not|does not|do not|not eligible|"
+    r"not offer|not require|without|no sponsorship|not support|support of)\b",
+    re.I,
+)
 _WELCOME = re.compile(
     r"\b(opt|cpt|stem opt)\b[^.]{0,40}\b(welcome|welcomed|encouraged|accepted)\b"
-    r"|\b(welcome|welcomed|encouraged|open to)\b[^.]{0,40}\b(opt|cpt|stem opt|visa sponsorship|h-1b)\b"
+    r"|\b(welcome|welcomed|encouraged|open to)\b[^.]{0,60}\b(opt|cpt|stem opt|visa sponsorship|h-1b)\b"
     r"|visa sponsorship (is )?(available|offered|provided)"
     r"|\bsponsorship (is )?(available|offered|provided)\b"
-    r"|\bwe (can|will) sponsor\b",
+    r"|\b(eligible for|open to) (visa |immigration |employment )?sponsorship\b"
+    r"|\bf-?1 students are eligible\b"
+    r"|\beligible\b[^.]{0,50}\b(cpt|opt)\b"
+    r"|\bwe (can|will) sponsor\b"
+    r"|work authorization (is )?not required",
     re.I,
 )
 _NEGATION = re.compile(r"\b(not|no|unable|cannot|can't|won't|without)\b", re.I)
 _AUTHORIZED = re.compile(
     r"authorized to work"
+    r"|authorization to work"
     r"|work authorization (is )?required"
     r"|must be (legally )?authorized to work"
     r"|u\.?\s?s\.?\s+work authorization"
     r"|eligible to work in the (united states|u\.?\s?s\.?|us)\b",
     re.I,
 )
+_I9 = re.compile(r"authorized to work", re.I)
+_CITIZEN_WORD = re.compile(r"\bcitizen", re.I)
 
 
 @dataclass(frozen=True)
@@ -160,39 +199,77 @@ def _is_eeo(sent: str) -> bool:
     return bool(_EEO.search(sent))
 
 
+def _names_f1_opt_cpt(sent: str) -> bool:
+    """True when the sentence names the visa statuses, not a lookalike such as opt-out or F1 Query."""
+    cleaned = re.sub(r"\bopt-?out\b", " ", sent, flags=re.I)
+    cleaned = re.sub(r"\bf-?1\s+query\b", " ", cleaned, flags=re.I)
+    cleaned = re.sub(r"\bOPT\s*[\u2013\u2014\-]\s*[A-Za-z][A-Za-z /&]*", " ", cleaned)
+    return bool(re.search(r"\bf-?1\b|\bopt\b|\bcpt\b", cleaned, re.I))
+
+
+def _is_question_trap(sent: str) -> bool:
+    """A screening question is not a policy. "Do you currently have temporary work authorization (such as F-1, OPT, CPT...)?" stays silent."""
+    return "?" in sent and bool(re.search(r"\bdo you\b", sent, re.I)) and _names_f1_opt_cpt(sent)
+
+
+def _is_i9_list(sent: str) -> bool:
+    """An I-9 list that includes citizens and people authorized to work is not a citizenship block."""
+    return bool(_I9.search(sent) and _CITIZEN_WORD.search(sent))
+
+
 def _classify_sentence(sent: str):
     """Return (category, hard_block, rule) or None. Preferred clearance returns None."""
+    if _is_question_trap(sent):
+        return None
+    if _is_i9_list(sent):
+        return ("authorized_to_work_only", False, "i9_list")
     if _CITIZEN.search(sent) or (_US_PERSON.search(sent) and _US_PERSON_REQ.search(sent)):
         return ("citizenship_or_clearance_required", True, "citizenship_or_us_person")
-    if _CLEARANCE_MANDATORY.search(sent):
+    if _CLEARANCE_WORD.search(sent) and _PREFERRED.search(sent):
+        return None
+    if _CLEARANCE_MANDATORY.search(sent) or (
+        _CLEARANCE_WORD.search(sent) and re.search(r"\brequired\b", sent, re.I)
+    ):
         return ("citizenship_or_clearance_required", True, "clearance_required")
     if _ITAR.search(sent) and _ITAR_CTX.search(sent):
         return ("citizenship_or_clearance_required", True, "itar_or_export_control")
-    if _CLEARANCE_WORD.search(sent) and _PREFERRED.search(sent):
-        return None
-    if _NO_SPONSOR.search(sent):
-        return ("no_sponsorship_now_or_future", False, "no_sponsorship")
+    # "not required" is a welcome, not a negation of one.
+    if re.search(r"work authorization (is )?not required", sent, re.I):
+        return ("explicitly_welcomes", False, "explicit_welcome")
     if _WELCOME.search(sent) and not _NEGATION.search(sent):
         return ("explicitly_welcomes", False, "explicit_welcome")
+    future = bool(_FUTURE_OR_DURATION.search(sent))
+    if _FUTURE_IN_SENTENCE.search(sent) and _SPONSOR_TOPIC.search(sent):
+        future = True
+    if _DURATION.search(sent) and _SPONSOR_TOPIC.search(sent):
+        future = True
+    if future or (_names_f1_opt_cpt(sent) and _EXCLUSION_CTX.search(sent)):
+        return ("excludes_f1_students", False, "excludes_f1")
+    if _NO_SPONSOR.search(sent):
+        return ("no_sponsorship_offered", False, "no_sponsorship")
     if _AUTHORIZED.search(sent):
         return ("authorized_to_work_only", False, "authorized_to_work")
     return None
 
 
-# Lower rank wins. An employer-text hit beats the same category in a platform field.
+# Lower rank wins. Employer text beats a platform field. A platform welcome cannot override
+# employer text that only asks for authorization.
 _RANK = {
     ("citizenship_or_clearance_required", "employer_text"): 0,
     ("citizenship_or_clearance_required", "platform_field"): 1,
-    ("no_sponsorship_now_or_future", "employer_text"): 2,
-    ("no_sponsorship_now_or_future", "platform_field"): 3,
-    ("explicitly_welcomes", "employer_text"): 4,
-    ("explicitly_welcomes", "platform_field"): 5,
+    ("excludes_f1_students", "employer_text"): 2,
+    ("excludes_f1_students", "platform_field"): 3,
+    ("no_sponsorship_offered", "employer_text"): 4,
+    ("no_sponsorship_offered", "platform_field"): 5,
     ("authorized_to_work_only", "employer_text"): 6,
-    ("authorized_to_work_only", "platform_field"): 7,
+    ("explicitly_welcomes", "employer_text"): 7,
+    ("explicitly_welcomes", "platform_field"): 8,
+    ("authorized_to_work_only", "platform_field"): 9,
 }
 _EXPLICIT = {
     "citizenship_or_clearance_required",
-    "no_sponsorship_now_or_future",
+    "excludes_f1_students",
+    "no_sponsorship_offered",
     "explicitly_welcomes",
 }
 

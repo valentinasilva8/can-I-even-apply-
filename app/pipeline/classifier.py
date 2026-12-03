@@ -1,7 +1,8 @@
 """LLM posting classifier. Structured output, evidence_source, few-shot set per run index (D-033).
 
 The few-shot examples come only from evals/datasets/fewshot_sets.json, which points at the
-proposed pool. That pool is planted sentences, not real_sentences.csv and not the postings folder.
+pool in evals/datasets/fewshot_pool.proposed.json. That pool is sentences from
+data/examples/real_sentences.csv. Full postings are never few-shot examples.
 """
 import json
 import re
@@ -43,11 +44,14 @@ _SYSTEM = """You classify a job posting for an international student on an F-1 v
 Return only JSON that matches the schema. Do not add prose.
 
 Categories:
-- citizenship_or_clearance_required: the posting requires US citizenship, US person status, or a mandatory security clearance. "Clearance preferred", "beneficial", or "a plus" is not mandatory. Set mandatory to false for preferred clearance.
-- no_sponsorship_now_or_future: the posting says it will not sponsor a visa, now or later, or that the applicant must not need sponsorship.
-- authorized_to_work_only: the posting requires US work authorization, or says the applicant must be authorized to work, and it does not say whether sponsorship is available. OPT and CPT are work authorization, so this is not a hard block.
+- citizenship_or_clearance_required: the posting requires US citizenship, US person status, or a mandatory security clearance. "Clearance preferred", "beneficial", or "a plus" is not mandatory. Set mandatory to false for preferred clearance. An I-9 list that also accepts people authorized to work is not this category.
+- excludes_f1_students: the posting names F-1, OPT, or CPT as excluded or not supported, rules out sponsorship in the future however it is worded, or screens out candidates who need sponsorship. Hedged wording still counts ("may not be able to ... support future H-1B sponsorship").
+- no_sponsorship_offered: the posting says sponsorship is not offered, with no future wording and no mention of F-1, OPT, or CPT. Examples: "Visa sponsorship is not available for this role", "does not sponsor visas", "No H-1B sponsorship".
+- authorized_to_work_only: the posting requires US work authorization and does not say whether sponsorship is available. OPT and CPT are work authorization, so this is not a hard block.
 - explicitly_welcomes: the posting offers visa sponsorship or welcomes OPT, CPT, or STEM OPT.
-- silent: nothing about work authorization, sponsorship, citizenship, or clearance. Ignore EEO boilerplate such as "without regard to citizenship status".
+- silent: nothing about work authorization, sponsorship, citizenship, or clearance. Ignore EEO boilerplate such as "without regard to citizenship status". Also silent: "opt-out", "F1 Query", "OPT" as a team name, and a screening question such as "Do you currently have temporary work authorization (such as F-1, OPT, CPT...)?".
+
+If a refusal mentions the future or names F-1, OPT, or CPT, use excludes_f1_students. If it does not, use no_sponsorship_offered.
 
 evidence_source:
 - employer_text: the sentence is in the employer's own job description.

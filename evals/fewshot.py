@@ -1,26 +1,36 @@
-"""Proposed few-shot pool, drawn only from feasibility/planted.csv.
+"""Few-shot pool and the sentence split. Drawn only from data/examples/real_sentences.csv.
 
-The pool is for review. It is not the final split. Valentina's labels on real sentences
-are not in yet, and this module does not read data/examples/real_sentences.csv or add
-anything under data/examples/postings/.
+Full postings are never few-shot examples. feasibility/planted.csv stays a separate planted set.
+The split is PROPOSED (D-080) until Valentina accepts it.
 """
 import csv
 import json
+import random
 import re
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLANTED = ROOT / "feasibility" / "planted.csv"
+SENTENCES = ROOT / "data" / "examples" / "real_sentences.csv"
 POOL_PATH = ROOT / "evals" / "datasets" / "fewshot_pool.proposed.json"
 SETS_PATH = ROOT / "evals" / "datasets" / "fewshot_sets.json"
+SPLIT_PATH = ROOT / "evals" / "datasets" / "split.json"
 
+SEED = 43
+LABELS = (
+    "citizenship_or_clearance_required",
+    "excludes_f1_students",
+    "no_sponsorship_offered",
+    "authorized_to_work_only",
+    "explicitly_welcomes",
+    "silent",
+)
 NOTE = (
-    "PROPOSED. Not the final split. Each example is one inserted sentence from "
-    "feasibility/planted.csv (planted=yes), one row per sentence template. "
-    "The label is the sentence we inserted, not a label from Valentina. "
-    "Other planted rows repeat these sentences, so a dry run on planted.csv overlaps in wording. "
-    "The final non-overlapping split waits for Valentina's labels. "
-    "Nothing here is drawn from data/examples/real_sentences.csv or data/examples/postings/."
+    "PROPOSED (D-080). About two real sentences per label, seed 43. "
+    "Sentences from the same posting stay on the pool side, so a sibling of a few-shot "
+    "example is not in the sentence eval set. Full postings are eval only. "
+    "feasibility/planted.csv is a separate planted set and is not in this pool."
 )
 
 
@@ -33,54 +43,181 @@ def planted_rows(path: Path = PLANTED) -> list[dict]:
     return rows
 
 
-def template_key(sentence: str) -> str:
-    text = (sentence or "").strip()
-    return re.sub(
-        r"^.* does not offer immigration sponsorship",
-        "{company} does not offer immigration sponsorship",
-        text,
-    )
+def sentence_rows(path: Path = SENTENCES) -> list[dict]:
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
 
 
-def _role_type(title: str) -> str:
-    if re.search(r"\bintern(ship)?\b", title or "", re.I):
-        return "internship"
-    return "full_time"
+def _find(parent, item):
+    while parent[item] != item:
+        parent[item] = parent[parent[item]]
+        item = parent[item]
+    return item
 
 
-def build_pool(rows: list[dict] | None = None) -> dict:
-    """First planted=yes row for each inserted sentence template, in file order."""
-    rows = rows if rows is not None else planted_rows()
-    seen = set()
-    examples = []
+def _union(parent, a, b):
+    ra, rb = _find(parent, a), _find(parent, b)
+    if ra != rb:
+        parent[rb] = ra
+
+
+def posting_groups(rows: list[dict]) -> list[list[dict]]:
+    """Same company + role_title, or the same source_url, is one posting."""
+    parent = {}
+
+    def add(item):
+        parent.setdefault(item, item)
+
     for row in rows:
-        if row.get("planted") != "yes":
+        add(row["id"])
+        add(("pair", row["company"].strip(), row["role_title"].strip()))
+        url = (row.get("source_url") or "").strip()
+        if url:
+            add(("url", url))
+    for row in rows:
+        _union(parent, row["id"], ("pair", row["company"].strip(), row["role_title"].strip()))
+        url = (row.get("source_url") or "").strip()
+        if url:
+            _union(parent, row["id"], ("url", url))
+    buckets = defaultdict(list)
+    for row in rows:
+        buckets[_find(parent, row["id"])].append(row)
+    return list(buckets.values())
+
+
+def trap_kind(row: dict) -> str:
+    text = row.get("text") or ""
+    if "?" in text and re.search(r"\bdo you\b", text, re.I) and re.search(r"\b(f-?1|opt|cpt)\b", text, re.I):
+        return "question"
+    if re.search(r"\bOPT\s*[\u2013\u2014\-]\s", text):
+        return "opt_team"
+    if re.search(r"\bf-?1\s+query\b", text, re.I):
+        return "f1_query"
+    if re.search(r"\bopt-?out\b", text, re.I):
+        return "opt_out"
+    return ""
+
+
+def is_trap(row: dict) -> bool:
+    return bool(trap_kind(row))
+
+
+def _prefer_excludes(row: dict) -> str:
+    text = row.get("text") or ""
+    if re.search(r"\b(opt|cpt)\b", text, re.I):
+        return "names_opt_cpt"
+    if re.search(r"future", text, re.I):
+        return "future"
+    return ""
+
+
+def build_split(rows: list[dict] | None = None, seed: int = SEED) -> dict:
+    """12 few-shot sentences, two per label. Siblings of those postings are held out of the eval."""
+    rows = rows if rows is not None else sentence_rows()
+    groups = posting_groups(rows)
+    by_id = {row["id"]: row for row in rows}
+    pool_ids: list[str] = []
+    pool_side: set[str] = set()
+    need = {label: 2 for label in LABELS}
+
+    def take(group, preferred_ids):
+        ids = [row["id"] for row in group]
+        if any(i in pool_side for i in ids):
+            return
+        for row in group:
+            pool_side.add(row["id"])
+        ordered = sorted(group, key=lambda row: (0 if row["id"] in preferred_ids else 1, row["id"]))
+        for row in ordered:
+            if need.get(row["label"], 0) <= 0:
+                continue
+            pool_ids.append(row["id"])
+            need[row["label"]] -= 1
+
+    future = next(
+        g for g in groups
+        if any(r["label"] == "excludes_f1_students" and _prefer_excludes(r) == "future" for r in g)
+    )
+    named = next(
+        g for g in groups
+        if any(r["label"] == "excludes_f1_students" and _prefer_excludes(r) == "names_opt_cpt" for r in g)
+    )
+    take(future, {r["id"] for r in future if _prefer_excludes(r) == "future"})
+    take(named, {r["id"] for r in named if _prefer_excludes(r) == "names_opt_cpt"})
+    # Two different trap shapes, not two copies of the same shape.
+    used_kinds = set()
+    for kind in ("question", "opt_team", "f1_query", "opt_out"):
+        if need["silent"] <= 0:
+            break
+        group = next((
+            g for g in groups
+            if any(r["label"] == "silent" and trap_kind(r) == kind and r["id"] not in pool_side for r in g)
+        ), None)
+        if group is None or kind in used_kinds:
             continue
-        key = template_key(row["planted_sentence"])
-        if key in seen:
-            continue
-        seen.add(key)
-        examples.append({
-            "id": row["id"],
-            "row_index": row["row_index"],
-            "url": row["url"],
-            "company": row["company"],
-            "title": row["title"],
-            "role_type": _role_type(row["title"]),
-            "category": "no_sponsorship_now_or_future",
-            "evidence_quote": row["planted_sentence"],
-            "evidence_source": "employer_text",
-            "mandatory": True,
-            "text": row["planted_sentence"],
-            "label_source": "inserted sentence in feasibility/planted.csv, not a human label",
-            "template": key,
-        })
+        used_kinds.add(kind)
+        take(group, {r["id"] for r in group if trap_kind(r) == kind})
+
+    rng = random.Random(seed)
+    order = list(groups)
+    rng.shuffle(order)
+    for label in LABELS:
+        candidates = [g for g in order if any(r["label"] == label and r["id"] not in pool_side for r in g)]
+        for group in candidates:
+            if need[label] <= 0:
+                break
+            preferred = {r["id"] for r in group if r["label"] == label}
+            take(group, preferred)
+
+    if any(n > 0 for n in need.values()):
+        raise RuntimeError(f"split could not fill two examples per label: {need}")
+    if len(pool_ids) != 12:
+        raise RuntimeError(f"expected 12 pool sentences, got {len(pool_ids)}")
+
+    sibling_ids = sorted(pool_side - set(pool_ids))
+    eval_ids = sorted(i for i in by_id if i not in pool_side)
     return {
         "status": "PROPOSED",
-        "waiting_on": "Valentina's labels. This is not the final few-shot split.",
-        "source": "feasibility/planted.csv",
-        "drawn_from": "planted=yes rows only, the first row of each inserted sentence template",
-        "not_drawn_from": ["data/examples/real_sentences.csv", "data/examples/postings/"],
+        "decision": "D-080",
+        "seed": seed,
+        "source": "data/examples/real_sentences.csv",
+        "note": NOTE,
+        "pool_ids": pool_ids,
+        "held_out_sibling_ids": sibling_ids,
+        "sentence_eval_ids": eval_ids,
+        "full_postings": "every file in data/examples/postings is eval only, never few-shot",
+        "planted": "feasibility/planted.csv is scored separately and is not in this pool",
+        "per_label": {label: [i for i in pool_ids if by_id[i]["label"] == label] for label in LABELS},
+    }
+
+
+def _example(row: dict) -> dict:
+    return {
+        "id": row["id"],
+        "company": row["company"],
+        "title": row["role_title"],
+        "role_type": row["role_type"],
+        "category": row["label"],
+        "evidence_quote": row["text"],
+        "evidence_source": row["evidence_source"],
+        "mandatory": row["mandatory"] == "yes",
+        "text": row["text"],
+        "label_source": "Valentina's label in data/examples/real_sentences.csv",
+        "trap": is_trap(row),
+    }
+
+
+def build_pool(rows: list[dict] | None = None, split: dict | None = None) -> dict:
+    rows = rows if rows is not None else sentence_rows()
+    split = split if split is not None else build_split(rows)
+    by_id = {row["id"]: row for row in rows}
+    examples = [_example(by_id[i]) for i in split["pool_ids"]]
+    return {
+        "status": "PROPOSED",
+        "decision": "D-080",
+        "waiting_on": "Valentina accepting the split. The sentences are her labels.",
+        "source": "data/examples/real_sentences.csv",
+        "drawn_from": "about 2 sentences per label, seed 43, grouped so one posting stays on one side",
+        "not_drawn_from": ["data/examples/postings/", "feasibility/planted.csv"],
         "note": NOTE,
         "examples": examples,
     }
@@ -90,7 +227,7 @@ def build_sets(pool: dict) -> dict:
     """Three fixed orders of the same pool (D-033). Run 0 file order, run 1 reversed, run 2 rotated by 3."""
     ids = [ex["id"] for ex in pool["examples"]]
     if len(ids) < 3:
-        raise ValueError("the proposed pool needs at least 3 examples so the three run orders can differ")
+        raise ValueError("the pool needs at least 3 examples so the three run orders can differ")
     orders = [
         (0, "file order", ids),
         (1, "reversed", list(reversed(ids))),
@@ -98,6 +235,7 @@ def build_sets(pool: dict) -> dict:
     ]
     return {
         "status": "PROPOSED",
+        "decision": "D-080",
         "note": NOTE,
         "pool_file": "evals/datasets/fewshot_pool.proposed.json",
         "runs": [
@@ -107,10 +245,13 @@ def build_sets(pool: dict) -> dict:
     }
 
 
-def write_proposed(pool_path: Path = POOL_PATH, sets_path: Path = SETS_PATH) -> dict:
-    pool = build_pool()
+def write_split(split_path: Path = SPLIT_PATH, pool_path: Path = POOL_PATH, sets_path: Path = SETS_PATH) -> dict:
+    rows = sentence_rows()
+    split = build_split(rows)
+    pool = build_pool(rows, split)
     sets = build_sets(pool)
-    pool_path.parent.mkdir(parents=True, exist_ok=True)
+    split_path.parent.mkdir(parents=True, exist_ok=True)
+    split_path.write_text(json.dumps(split, indent=2, ensure_ascii=False) + "\n")
     pool_path.write_text(json.dumps(pool, indent=2, ensure_ascii=False) + "\n")
     sets_path.write_text(json.dumps(sets, indent=2, ensure_ascii=False) + "\n")
-    return {"pool": pool, "sets": sets}
+    return {"split": split, "pool": pool, "sets": sets}

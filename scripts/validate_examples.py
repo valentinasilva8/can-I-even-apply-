@@ -15,8 +15,14 @@ COLUMNS = ["id", "company", "role_title", "role_type", "text", "evidence_source"
 ALLOWED = {
     "role_type": {"internship", "full_time"},
     "evidence_source": {"employer_text", "platform_field"},
-    "label": {"citizenship_or_clearance_required", "no_sponsorship_now_or_future", "authorized_to_work_only",
-              "explicitly_welcomes", "silent"},
+    "label": {
+        "citizenship_or_clearance_required",
+        "excludes_f1_students",
+        "no_sponsorship_offered",
+        "authorized_to_work_only",
+        "explicitly_welcomes",
+        "silent",
+    },
     "mandatory": {"yes", "no", "na"},
 }
 
@@ -45,8 +51,14 @@ def validate(path):
             value = row[col]
             if value not in allowed:
                 errors.append(f"line {line}: {col}={value!r} is not one of {'|'.join(sorted(allowed))}")
-        if row["label"] in ALLOWED["label"]:
-            counts[row["label"]] += 1
+        label = row["label"]
+        mandatory = row["mandatory"]
+        if label == "citizenship_or_clearance_required" and mandatory not in ("yes", "no"):
+            errors.append(f"line {line}: citizenship_or_clearance_required requires mandatory yes or no, got {mandatory!r}")
+        if label in ALLOWED["label"] and label != "citizenship_or_clearance_required" and mandatory != "na":
+            errors.append(f"line {line}: {label} requires mandatory na, got {mandatory!r}")
+        if label in ALLOWED["label"]:
+            counts[label] += 1
     return errors, dict(counts)
 
 

@@ -32,7 +32,7 @@ def _fake_complete(cfg, step, messages, reasoning_effort="", response_schema=Non
         }
     else:
         body = {
-            "category": "no_sponsorship_now_or_future",
+            "category": "no_sponsorship_offered",
             "evidence_quote": "",
             "evidence_source": "employer_text",
             "mandatory": True,
@@ -60,9 +60,12 @@ def test_dry_run_selection_is_capped_and_disjoint_from_the_pool():
     assert sum(r["origin"] == "planted" for r in rows) == 9
     assert all(r["label_status"] == "proposed_by_construction" for r in rows if r["origin"] == "planted")
     full = select_rows("full")
-    planted_yes = [r for r in planted_rows() if r["planted"] == "yes" and r["id"] not in pool_ids()]
-    assert len(full) == len(planted_yes) + 1
+    from evals.fewshot import build_split
+    split = build_split()
+    planted_yes = [r for r in planted_rows() if r["planted"] == "yes"]
+    assert len(full) == len(split["sentence_eval_ids"]) + 20 + len(planted_yes)
     assert pool_ids().isdisjoint({r["id"] for r in full})
+    assert sum(r["level"] == "sentence" for r in full) == len(split["sentence_eval_ids"])
 
 
 def test_keyword_dry_run_on_the_ten_rows():
@@ -73,8 +76,12 @@ def test_keyword_dry_run_on_the_ten_rows():
     for item in raw["results"]:
         assert item["keywords"]["pred_verdict"] != "OPEN"
         if item["origin"] == "planted":
-            assert item["keywords"]["pred_label"] == "no_sponsorship_now_or_future"
-            assert item["gold_verdict"] == "OPEN WITH RISK"
+            assert item["keywords"]["pred_label"] == item["gold_label"]
+            assert item["gold_label"] in ("no_sponsorship_offered", "excludes_f1_students")
+            if item["gold_label"] == "excludes_f1_students":
+                assert item["gold_verdict"] == "CLOSED"
+            else:
+                assert item["gold_verdict"] == "OPEN WITH RISK"
         else:
             assert item["keywords"]["pred_label"] == "authorized_to_work_only"
             assert item["keywords"]["pred_evidence_source"] == "platform_field"

@@ -38,18 +38,26 @@ def test_committed_pool_matches_the_generator():
     assert json.loads(SETS_PATH.read_text()) == build_sets(pool)
 
 
-def test_pool_is_proposed_and_not_drawn_from_real_sentences():
+def test_pool_is_real_sentences_and_not_full_postings():
     pool = load_pool()
     assert pool["status"] == "PROPOSED"
-    assert "real_sentences.csv" in " ".join(pool["not_drawn_from"])
+    assert pool["source"] == "data/examples/real_sentences.csv"
     assert "postings/" in " ".join(pool["not_drawn_from"])
-    assert pool["examples"]
+    assert "planted.csv" in " ".join(pool["not_drawn_from"])
+    labels = {}
+    traps = 0
     for ex in pool["examples"]:
-        assert ex["label_source"].startswith("inserted sentence")
-        assert ex["category"] == "no_sponsorship_now_or_future"
-        assert ex["evidence_source"] == "employer_text"
+        labels[ex["category"]] = labels.get(ex["category"], 0) + 1
+        assert ex["label_source"].startswith("Valentina")
         assert ex["text"] == ex["evidence_quote"]
-        assert "PROPOSED" in pool["note"]
+        traps += int(bool(ex["trap"]))
+    assert len(pool["examples"]) == 12
+    assert set(labels) == {
+        "citizenship_or_clearance_required", "excludes_f1_students", "no_sponsorship_offered",
+        "authorized_to_work_only", "explicitly_welcomes", "silent",
+    }
+    assert all(n == 2 for n in labels.values())
+    assert traps >= 2
 
 
 def test_run_indexes_are_different_orders_of_the_same_pool():
@@ -131,7 +139,7 @@ def test_valid_json_on_the_second_try_is_kept():
 
 def test_a_quote_that_is_not_in_the_posting_is_flagged_and_still_parsed():
     parsed = parse_classification(
-        _ok(category="no_sponsorship_now_or_future", evidence_quote="this sentence was not in the posting",
+        _ok(category="no_sponsorship_offered", evidence_quote="this sentence was not in the posting",
             evidence_source="employer_text", mandatory=True),
         "We build models.",
         0,
