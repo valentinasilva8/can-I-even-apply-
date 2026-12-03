@@ -28,5 +28,5 @@ data:
   max_rows: 1000
 
 smoke:
-  # One tiny chat call and one embedding call, once at startup, results shown on /healthz (D-043, D-046).
+  # One tiny chat call and one embedding call, once at startup, results shown on /health (D-043, D-046).
   llm_check_on_startup: true
