@@ -36,8 +36,10 @@ async def lifespan(app):
     STATE["db"] = ReadOnlyDB(ROOT / data.get("db_path", "data/lca.db"), max_rows=data.get("max_rows", 1000))
     STATE["db_version"] = read_db_version(ROOT / data.get("db_version_path", "data/DB_VERSION")).get("object")
     STATE["lca_rows"] = STATE["db"].one("SELECT COUNT(*) FROM lca")[0]
+    # Before yield, while startup still has CPU. A background thread freezes once Cloud Run
+    # throttles CPU outside requests (D-066). /health only reads the cached result.
     if (cfg.get("smoke") or {}).get("llm_check_on_startup"):
-        smoke.start_background(cfg)
+        smoke.run_at_startup(cfg)
     yield
 
 
