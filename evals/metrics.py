@@ -55,8 +55,18 @@ def false_closed(rows):
 
 
 def unclear_rate(rows):
+    """UNCLEAR only. NOT MENTIONED is a different verdict and is not counted here."""
     hits = sum(r.get("pred_verdict") == "UNCLEAR" for r in rows)
     return {"count": hits, "denominator": len(rows), "rate": _rate(hits, len(rows))}
+
+
+def not_mentioned(rows):
+    """Its own verdict. A match with gold is a correct answer, not a failure and not an UNCLEAR."""
+    correct = sum(r.get("gold_verdict") == "NOT MENTIONED" and r.get("pred_verdict") == "NOT MENTIONED"
+                  for r in rows)
+    gold = sum(r.get("gold_verdict") == "NOT MENTIONED" for r in rows)
+    predicted = sum(r.get("pred_verdict") == "NOT MENTIONED" for r in rows)
+    return {"correct": correct, "gold": gold, "predicted": predicted, "rate": _rate(correct, gold)}
 
 
 def missed_hard_blocks(rows):
@@ -96,6 +106,7 @@ def score(rows):
         "false_open": false_open(rows),
         "false_closed": false_closed(rows),
         "unclear": unclear_rate(rows),
+        "not_mentioned": not_mentioned(rows),
         "missed_hard_blocks": missed_hard_blocks(rows),
         "by_evidence_source": by_evidence_source(rows),
         "by_origin": {
@@ -113,6 +124,7 @@ def score_origin(rows):
         "false_open": false_open(rows),
         "false_closed": false_closed(rows),
         "unclear": unclear_rate(rows),
+        "not_mentioned": not_mentioned(rows),
         "missed_hard_blocks": missed_hard_blocks(rows),
         "by_evidence_source": by_evidence_source(rows),
     }

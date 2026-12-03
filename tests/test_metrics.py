@@ -55,3 +55,16 @@ def test_evidence_source_and_missed_hard_blocks_are_separate():
     assert scored["by_origin"]["real"]["rows"] == 1
     assert scored["by_origin"]["planted"]["rows"] == 2
     assert scored["unclear"]["count"] == 1
+    assert scored["not_mentioned"]["correct"] == 0
+
+
+def test_not_mentioned_is_correct_and_not_unclear():
+    rows = [
+        row("planted", "silent", "silent", "NOT MENTIONED", "NOT MENTIONED", mandatory="na", rid="ok"),
+        row("planted", "silent", "explicitly_welcomes", "NOT MENTIONED", "OPEN", mandatory="na", rid="bad"),
+    ]
+    scored = score(rows)
+    assert scored["not_mentioned"]["gold"] == 2
+    assert scored["not_mentioned"]["correct"] == 1
+    assert scored["unclear"]["count"] == 0
+    assert scored["false_open"] == {"count": 1, "denominator": 2, "rate": 0.5}

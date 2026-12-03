@@ -10,7 +10,7 @@ What changed after the review: hybrid orchestrator (D-030, replaces D-022), verd
 
 ## 1. What the app does
 
-An F-1 student pastes a job posting and picks CPT, OPT, or STEM OPT. The app answers "can I apply?" with one of OPEN, OPEN WITH RISK, CLOSED, UNCLEAR, quotes the evidence, shows the employer's H-1B filing history from DOL LCA data (FY2023 to FY2026), explains what it means for the student's situation with cited official guidance, and suggests other employers when the answer is CLOSED or OPEN WITH RISK. When unsure it says UNCLEAR, never OPEN.
+An F-1 student pastes a job posting and picks CPT, OPT, or STEM OPT. The app answers "can I apply?" with one of OPEN, OPEN WITH RISK, CLOSED, UNCLEAR, or NOT MENTIONED, quotes the evidence, shows the employer's H-1B filing history from DOL LCA data (FY2023 to FY2026), explains what it means for the student's situation with cited official guidance, and suggests other employers when the answer is CLOSED or OPEN WITH RISK. When the posting is silent about sponsorship, OPT, and CPT, the verdict is NOT MENTIONED and history is context, not the verdict (D-077). When unsure it says UNCLEAR, never OPEN.
 
 ## 2. Architecture
 
@@ -55,8 +55,8 @@ lca.db  --upload-->  private Cloud Storage bucket  --Cloud Build copies it into 
         - rule and LLM disagree -> UNCLEAR
         - only restriction is a platform_field and employer text is silent -> not CLOSED
         - critic strong -> downgrade OPEN to OPEN WITH RISK or UNCLEAR
-        - employer not found -> history is "not found", verdict cannot rely on history
-        - status-aware mapping from section 6 (D-027, D-031)
+        - employer not found -> UNCLEAR only when the verdict needed that history. A silent posting stays NOT MENTIONED (D-077)
+        - status-aware mapping from section 6 (D-077, D-031)
         |
  [8] RAG retrieval (after the classifier, D-034): query = category + situation + role type;
      skipped for CLOSED unless the card needs a source (citizenship or clearance rule)
@@ -74,7 +74,7 @@ lca.db  --upload-->  private Cloud Storage bucket  --Cloud Build copies it into 
  [10] Fixed SQL history, trend, alternatives (read-only DB, FEIN never readable)
         |
  [11] Card writer (LLM, structured output): "what this means for you" with citations, "ask the recruiter" question,
-      history strength note under OPEN WITH RISK (D-032), lottery wording (D-041)
+      history strength note under OPEN WITH RISK (D-032) and under NOT MENTIONED (D-077), lottery wording (D-041)
         |
  Verdict card + footer (effort, tokens, cost, latency, "Not legal advice. Confirm with your DSO.")
 
@@ -195,10 +195,11 @@ Honest column: "Real" means the concept changes an output or a measured result. 
 | no_sponsorship_now_or_future | OPT or STEM OPT full-time | OPEN WITH RISK (D-031) | "short-term only": "You could start on OPT, but they say they will not sponsor, so the job would likely end when OPT ends." | light |
 | authorized_to_work_only | any | OPEN WITH RISK | none | full, decides the wording |
 | explicitly_welcomes | any | OPEN | none | light |
-| silent | strong entry-level history | OPEN WITH RISK, never OPEN on history alone (D-027) | none | full |
-| silent | weak or no history | UNCLEAR (D-027) | none | full |
+| silent, including preferred clearance (D-072) | any history, including weak, missing, or not found | NOT MENTIONED (D-077). Never OPEN, and not UNCLEAR just because history is weak | "This posting doesn't mention sponsorship, OPT, or CPT." Then, as context: "For context, this company filed N entry-level (Level I) H-1Bs for [role family] in [state] in FY2025 to FY2026." Plus the history strength line. | shown as context. It does not change the verdict |
 
-Under every OPEN WITH RISK verdict, the card shows one history strength line: "strong entry-level history", "some history", or "weak or no history" (D-032). Wherever the card mentions entry-level filings, it also says that entry-level filings do not mean good lottery odds for an entry-level candidate, because the lottery is weighted by wage level and Level I offers were only 17.8% of FY2027 selections (D-041).
+Under every OPEN WITH RISK verdict, and under NOT MENTIONED, the card shows one history strength line: "strong entry-level history", "some history", or "weak or no history" (D-032, D-077). Wherever the card mentions entry-level filings, it also says that entry-level filings do not mean good lottery odds for an entry-level candidate, because the lottery is weighted by wage level and Level I offers were only 17.8% of FY2027 selections (D-041).
+
+UNCLEAR is only for real uncertainty: rule vs LLM disagreement (D-068), a parse failure (D-075), inconsistent runs (D-033), a platform-only restriction that cannot close (D-069), a missing situation, or an employer not found where history was needed to choose the verdict. Weak or missing history alone is not UNCLEAR.
 
 Then the overrides in step [7] of the pipeline apply.
 
@@ -258,7 +259,7 @@ What Valentina must set up in `valentinas-project-ieor4570` before the smoke dep
 Resolved in the review:
 1. Orchestrator: hybrid (D-030).
 2. Charts: LLM-chosen chart in Text2SQL answers (D-025 accepted).
-3. Verdict mapping: D-031 for no_sponsorship_now_or_future, D-027 for silent, D-032 history note.
+3. Verdict mapping: D-031 for no_sponsorship_now_or_future, D-077 for silent (NOT MENTIONED; supersedes D-027 and D-070), D-032 history note.
 5. H-1B-only card numbers: yes (D-018).
 6. Columbia ISSO: public DHS, USCIS, and ICE pages if ISSO needs a login (D-042).
 

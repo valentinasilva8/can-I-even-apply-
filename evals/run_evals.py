@@ -341,6 +341,11 @@ def render_markdown(summary: dict) -> str:
         lines.append(f"False OPEN (worst error): {_fmt_rate(block['false_open'])}")
         lines.append(f"False CLOSED: {_fmt_rate(block['false_closed'])}")
         lines.append(f"UNCLEAR: {_fmt_rate(block['unclear'])}")
+        mentioned = block["not_mentioned"]
+        lines.append(
+            "NOT MENTIONED (its own verdict; a match with gold is correct, and it is not counted as UNCLEAR): "
+            f"{mentioned['correct']}/{mentioned['gold']} gold rows"
+        )
         lines.append(f"Missed hard blocks (mandatory, employer text, verdict not CLOSED): {_fmt_rate(block['missed_hard_blocks'])}")
         lines.append("")
         lines.append("| label | precision / recall |")

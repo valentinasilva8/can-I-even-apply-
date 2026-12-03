@@ -490,7 +490,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-051: Count a case as certified if it was ever certified (alternative to part of D-020)
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: Not applied. The Phase 1 DB follows D-020 ("latest status wins"). This entry proposes changing that one rule: keep one row per case number, taken from the latest file in which the case was Certified, even if a later file marks it "Certified - Withdrawn". If accepted, it supersedes the "latest status wins" part of D-020 and the DB is rebuilt (one command, under a minute).
 - Options considered: latest status wins (D-020, current); ever certified, counted once.
 - Why: Under D-020 every dropped case is one that a later file marks "Certified - Withdrawn", and older years have had more time to be withdrawn. Dropped share by fiscal year: FY2023 4.5% (22,554), FY2024 3.2% (16,624), FY2025 2.4% (13,223), FY2026 0%. This tilts every Feature C trend upward, which is the kind of fake trend D-020 was meant to prevent. Ever-certified counts match PRECHECKS.md exactly (500,972 / 514,896 / 552,026 / 505,314).
@@ -558,7 +559,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-058: Family sample method, and what it shows
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: `scripts/family_sample.py` draws 25 of the 3,868 families with more than one name in the `families` table of the 4-year DB with `random.Random(42).sample` over families ordered by `family_id`, lists them by filings, and shows every member name with its filings and H-1B filings in `results/family_sample.md`. No override was added: flags come from Valentina. One likely bad merge in the sample, for her to confirm: family 1133 "KINGSTON TECHNOLOGIES INC" (joined by the big-filer prefix rule) also holds Kingston Infrastructure Partners, Kingston Alliance, Kingston Petroleum and Kingston Brass (7 filings in total). Two debatable ones: Vanderbilt University with Vanderbilt University Medical Center (separate employers since 2016), and Moelis & Company with Moelis Asset Management (1 filing).
 - Options considered: seed 42; a different seed; sample weighted by filings (would show mostly big families already covered by overrides).
 - Why: A uniform sample shows what the rules do to ordinary families, not just the famous ones.
@@ -567,7 +569,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-059: Keep the 0.6 "not found" cutoff after the 20-name test
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: Keep `NOT_FOUND_BELOW = 0.6`. On 20 new names (`scripts/check_matcher_cutoff.py`, `results/matcher_cutoff_check.md`) the matcher is right on 16 of 20. All 3 invented names return "not found" (confidence 0.33 to 0.44). 3 real filers return "not found" because their legal name differs from the brand (Rippling files as People Center, Inc.; The Washington Post as WP Company LLC; Conde Nast as Advance Magazine Publishers Inc.); confidence 0.36 to 0.50. One answer is wrong above the cutoff: "Peloton" gives Peloton Group, LLC (17 H-1B filings) at 0.72 instead of Peloton Interactive, Inc. (258), because "Peloton Group" normalizes to exactly "peloton". Across these 20 names and the 30 earlier regression names, every correct answer has confidence 0.74 or more and every "not found" is 0.50 or less.
 - Options considered: keep 0.6; raise to 0.73 (turns the Peloton error into "not found" but sits 0.01 under NBCUniversal's correct 0.74, so it is fitted to one example); raise to 0.75 (also drops NBCUniversal).
 - Why: The cutoff does its job, separating names with no real match from names with one. The Peloton error is a ranking problem (an exact match on a tiny filer beats a prefix match on a much bigger one) that no cutoff fixes cleanly; D-060 fixes the misses and the Peloton case directly.
@@ -576,7 +579,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-060: Four new aliases and d/b/a names as extra matcher keys, applied at the next DB rebuild
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: At the next rebuild (the one that follows the D-051 decision, so the 4-year DB is uploaded once), add aliases `peloton` to Peloton Interactive, `rippling` to People Center, `washington post` to WP Company, and `conde nast` to Advance Magazine Publishers; and index the brand after "d/b/a" or "dba" in a legal name as a second matcher key for the same family (342 names, 11,502 H-1B filings, for example "Fidelity Investments" and "Rippling"). The same change gives the 4 shipped rows whose whole name is a d/b/a phrase ("DBA Media LLC", "d/b/a Rinker Materials") a family; today they have none and cannot be found. Not applied now, because aliases live inside the DB.
 - Options considered: aliases only; aliases plus d/b/a keys; change the normalizer itself (would change every family key and needs a full regression run).
 - Why: Fixes all four errors in D-059 and a class of similar misses without touching the cutoff.
@@ -585,7 +589,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-061: How history strength buckets were counted for D-049
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: Role families are not defined until Phase 2, so buckets were counted at two role levels plus all roles, over certified H-1B rows of the 4-year DB with the D-049 rules ("recent" = FY2025 and FY2026). Each count is (family, role) combinations with at least one H-1B filing, followed by the H-1B filings they hold. Exact 6-digit SOC: strong 1,715 (499,322 filings), some 81,571 (1,221,999), weak 197,155 (251,343); 280,441 combinations. SOC minor group (first two digits after the dash, for example 15-12 computer occupations): strong 2,088 (661,410), some 59,334 (1,142,406), weak 132,302 (168,848); 193,724 combinations. All roles (one per family): strong 2,191 (906,801), some 43,318 (979,739), weak 66,099 (86,124); 111,608 families. Families with no H-1B filing at all are "weak or no history" and are not in these counts.
 - Options considered: exact SOC only; SOC minor group only; both plus all roles.
 - Why: The Phase 2 role families will sit between these two levels, so the two bracket the real answer.
@@ -594,7 +599,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-062: D-051 check result: no third option proposed
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: D-051 stays PROPOSED for Valentina. Cases that appear only as "Certified - Withdrawn" (never plain Certified) were counted per fiscal year (`scripts/check_withdrawn.py`, `results/d051_withdrawn_check.md`): FY2023 7,354 (1.5% of D-020 certified cases), FY2024 9,534 (1.9%), FY2025 9,714 (1.8%), FY2026 12,179 (2.4%). The share rises toward recent years, not with age, so per Valentina's condition no third option is proposed. For comparison only, totals counting every case DOL ever certified (D-051 plus these) would be 508,326 / 524,430 / 561,740 / 517,493. Another 42,366 such cases were filed before FY2023 (FY2020 4,503, FY2021 12,681, FY2022 25,182) and count under no rule.
 - Options considered: D-020 (shipped); D-051; every case ever certified.
 - Why: A withdrawn-only row carries the withdrawal date, not the certification date, so those cases are dated by the received date in the case number (I-200-YYDDD-...). On cases with a Certified row that date gives the same fiscal year 98.4% of the time and the year before otherwise. The D-051 per-year numbers (dated by the Certified row) are confirmed: D-020 drops 4.5%, 3.2%, 2.4%, 0% of D-051's counts.
@@ -603,7 +609,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-063: Eval data prep details
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: `scripts/validate_examples.py` checks the exact header, the allowed values Valentina listed, unique ids, and also that `id` and `text` are not empty; it prints counts per label (0 for labels with no rows) and exits 1 on any problem. `tests/test_validate_examples.py` covers good rows, every bad-value case, duplicate ids, and a wrong header. `scripts/extract_candidates.py` reads both Test 4 posting files (755 postings after removing duplicate URLs), splits each description into sentences, keeps a sentence when it mentions sponsorship, visas, OPT/CPT, work authorization, citizenship, permanent residence, clearance, export control, or EEO, E-Verify, affirmative action, pay transparency or accommodation boilerplate, and keeps the same sentence once per company. Text is copied as is except collapsed whitespace and em or en dashes written as " - " (repo rule). Keyword false positives (for example "executive sponsorship", "citizen developers") are kept as realistic distractors for labeling. `data/examples/postings/` holds a `.gitkeep` until full postings arrive; `grainger_ds_intern.txt` does not exist anywhere in the repo, the feasibility files, or the Project store, so it could not be moved and is not invented.
 - Options considered: keep every repeat of boilerplate; one per company; one overall.
 - Why: One per company keeps each company's own wording without 600 copies of the same EEO line.
@@ -612,7 +619,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-064: No app path ends in "z" (Cloud Run reserved paths); the health endpoint is /health
 - Date: 2026-12-02
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: The smoke health endpoint is `GET /health`, replacing `/healthz` wherever earlier entries name it (D-038, D-043, D-046). No route in the app may end in "z" (for example `/healthz`, `/readyz`, `/livez`); `tests/test_app.py::test_no_route_ends_in_z` fails the build if one is added. The smoke deploy uses commit `08a251036cc6037a428b70ebb49fb62945d49c29` on branch `cursor/smoke-fy2026-342e` (`69b2e03` plus the rename, `data/DB_VERSION` still `lca-fy2026-v1.db.gz`); the Phase 1 branch has the same rename.
 - Options considered: `/health`; `/status`; keep `/healthz` (not reachable on Cloud Run).
 - Why: Valentina's first smoke deploy built and deployed, but `GET /healthz` returned Google's 404 page: Cloud Run's front end answers paths ending in "z" itself, so the request never reaches the container.
@@ -632,7 +640,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-066: Smoke LLM checks run in the startup lifespan, before the app serves
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Supersedes: the background-thread part of D-046
 - Decision: The one chat call and the one embedding call run inline in the FastAPI lifespan, before the app accepts requests. Each call has a 15 second timeout. Any error is caught and stored; startup still finishes and `/health` stays ok. `/health` only reads that cached result and never calls a paid API. The rest of D-046 stands: one pair of calls per instance, turned on by `smoke.llm_check_on_startup`, and a failed check does not make `/health` fail.
 - Options considered: keep the background thread and turn on always-on CPU; run the calls during startup before serving; call them on the first `/health` request.
@@ -642,7 +651,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-067: Seed 43 family review, applied on the next rebuild
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: South Carolina Sea Grant Consortium is on the `keep_separate` list so it leaves the Indiana University family (family 166 in the seed 43 sample). The shipped v2 DB is not rebuilt for this; the split is batched into the next rebuild. Families 34112 (MAS HVAC with Gradian), 32577 (Camp IHC with Penn Camps), and 40805 (Daydream with Dahlia Labs) stay as they are.
 - Options considered: rebuild v2 now; record the Sea Grant split for the next rebuild and leave the other three families unchanged.
 - Why: Valentina's review of the seed 43 sample on 2026-12-03. She asked for the Sea Grant split and to keep the other three.
@@ -651,7 +661,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-068: When a rule and the LLM disagree
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: The combiner returns UNCLEAR when the pre-scan category is not silent and differs from the LLM category, including when the LLM says silent. A hard-block rule disagrees with every LLM category except citizenship_or_clearance_required. A silent pre-scan plus an LLM category is not a disagreement. The rules are a safety net and are expected to miss wordings, so the LLM category is used. If a hard-block rule fired, the verdict is forced off OPEN even when the mapping would have been OPEN.
 - Options considered: treat every difference, including a silent rule against an LLM hit, as UNCLEAR; treat only hard-block conflicts as UNCLEAR; treat a silent rule plus an LLM hit as not a conflict.
 - Why: The spec says disagreement becomes UNCLEAR, and keywords missed wordings in feasibility, so a rule miss must not wipe out a real LLM finding.
@@ -660,7 +671,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-069: Only employer text can close a posting
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: If the verdict would be CLOSED and the evidence source is not employer_text, the verdict becomes UNCLEAR. If either the pre-scan or the LLM found the restriction in employer text, the source is employer_text. A posting is split into a platform field only when it has an "At a glance" or "Job insights" heading and a later "Job description", "About the job", "About the role", "Responsibilities", or "What you will do" heading. Otherwise the whole posting is employer text.
 - Options considered: let a platform-only citizenship line stay CLOSED; let an unknown source stay CLOSED; treat every short line as a platform field.
 - Why: The spec says a restriction that comes only from a platform field is not CLOSED. An unknown source is treated the same way, so a missing source cannot close the posting.
@@ -669,7 +681,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-070: Silent posting with some history
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: REJECTED
+- Status change: 2026-12-03, PROPOSED to REJECTED. Superseded by D-077. Valentina rejected this on 2026-12-03.
 - Decision: For a silent posting, strong entry-level history and some history both map to OPEN WITH RISK. Weak or no history, a missing history label, and "not found" map to UNCLEAR. The verdict is never OPEN. This covers the middle bucket from D-032, which D-027 did not name.
 - Options considered: some history is UNCLEAR; some history is OPEN WITH RISK.
 - Why: D-027 forbids OPEN and reserves UNCLEAR for weak or no history. Some history is evidence, just not strong evidence, so OPEN WITH RISK matches the cap D-027 already sets for strong history.
@@ -678,7 +691,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-071: No-sponsorship tag follows the student's situation
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: no_sponsorship_now_or_future is OPEN WITH RISK, never CLOSED (D-031). CPT uses the tag "return-offer warning" and this note: "You could do this internship on CPT, but they say they will not sponsor, so a return offer would be at risk." OPT and STEM OPT use the tag "short-term only" and the sentence in D-031. Role type does not change the verdict. CPT full-time still gets the return-offer warning, and an OPT or STEM OPT internship still gets the short-term note. A missing situation is UNCLEAR.
 - Options considered: follow only the two cases named in D-031 and return UNCLEAR for the others; use one note for every situation.
 - Why: D-031 says the student can legally start on CPT or OPT, so CLOSED is wrong. The two named cases keep their tags. The other combinations are the same situation with a different role type.
@@ -687,7 +701,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-072: Preferred clearance is not a restriction
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: If the model says citizenship_or_clearance_required and mandatory is false, the combiner treats that output as silent. If a hard-block rule also fired, the two disagree and the verdict is UNCLEAR, which is not OPEN. The pre-scan does not emit a hard block for "preferred", "beneficial", "a plus", "desired", or "nice to have".
 - Options considered: give preferred clearance its own category; always return UNCLEAR for preferred clearance.
 - Why: The spec says clearance preferred or beneficial is not mandatory.
@@ -696,7 +711,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-073: Proposed few-shot pool, not the final split
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED as temporary. Approved by Valentina. The final few-shot pool and split come from her labeled real_sentences.csv.
 - Decision: evals/datasets/fewshot_pool.proposed.json holds 8 examples, the first planted=yes row of each inserted sentence in feasibility/planted.csv. Each label is no_sponsorship_now_or_future by construction, marked PROPOSED, and is not a label from Valentina. evals/datasets/fewshot_sets.json fixes three orders of those same ids: file order for run 0, reversed for run 1, rotated by 3 for run 2 (D-033). Eval rows never use those ids. The final split waits for Valentina's labels. Examples are not drawn from data/examples/real_sentences.csv or data/examples/postings/.
 - Options considered: freeze a split of all 84 planted rows now; ship no pool file until labels exist; use the full posting text as the example.
 - Why: D-033 needs a fixed order per run index, and the only text this phase is allowed to label by construction is planted.csv. The 8 sentences also appear in other planted rows, so a planted dry run overlaps in wording. The pool file says so.
@@ -705,7 +721,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-074: How Phase 2 scores a posting
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED as temporary. Approved by Valentina. The final few-shot pool and split come from her labeled real_sentences.csv.
 - Decision: The harness reads feasibility/planted.csv in place. Planted=yes gold is the inserted sentence (no_sponsorship_now_or_future, employer_text), with status proposed_by_construction. Planted=no controls are not scored. The Grainger posting is the spec row (authorized_to_work_only, platform_field). Situation is CPT when the title says intern, otherwise OPT. History strength for this posting-only eval is "some history". The LCA database is not queried. Methods are keywords only (combiner with no LLM), LLM only (combiner with an empty pre-scan), and LLM plus rules. Per-label precision and recall use the predicted category. False OPEN and false CLOSED use the combiner verdict. False CLOSED is an extra metric so a platform-field CLOSED shows up. Real and planted are scored separately, and so is evidence_source. The runner does nothing unless --dry-run or --full is passed. --full is implemented and was not run. A dry run is at most 10 rows.
 - Options considered: score the old CONTRADICTION and OPEN_LIKELY labels; score controls as silent; query history for each employer during the posting eval.
 - Why: The old labels are not the five categories. Controls were picked because a keyword scan missed them, and many still contain words such as citizenship inside EEO lines, so calling them silent would be a guess.
@@ -714,7 +731,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-075: Bad model output and one run in this phase
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: If the classifier JSON does not match the schema, it is retried once. If it still fails, parse_error is set and the combiner returns UNCLEAR, including when a hard-block rule fired. That result is never OPEN. A quote that is not in the posting is flagged and does not by itself change the verdict. Confidence is stored and is not a threshold. Effort follows D-024: low when the pre-scan found a hard block, a rejection, or a welcome, otherwise high. Phase 2 calls one run index (default 0). The 3-run check and the critic are Phase 3 and were not run.
 - Options considered: a bad quote becomes UNCLEAR; a parse failure still CLOSES when the rule found a hard block; confidence below medium becomes UNCLEAR.
 - Why: The plan says invalid JSON is retried once, then the verdict is UNCLEAR. Closing on a parse failure would hide the failure. A quote check that flips the verdict needs eval evidence first.
@@ -723,10 +741,22 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-076: Pre-scan phrase list
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Approved by Valentina.
 - Decision: The pre-scan flags, in order, mandatory citizenship or US person status, mandatory clearance (including "must be able to obtain a clearance"), and ITAR or export control only when the same sentence also says required, must, citizen, restricted, only, or "subject to". Then no-sponsorship, including the planted sentence shapes, then an explicit welcome that is not negated, then work-authorization language. EEO sentences are skipped before matching. A single letter before a period, as in U.S., is not treated as the end of a sentence.
 - Options considered: reuse the feasibility phrase list unchanged; treat every ITAR or export-control mention as a hard block; treat "must be able to obtain a clearance" as preferred.
 - Why: The feasibility scanner missed 10 of 42 planted rows, all of them two templates: "not eligible for visa sponsorship" and "cannot support visa sponsorship" (feasibility/results/test4_planted_summary.json). A bare export-control mention is common and should not close a posting.
 - Evidence: tests/test_prescan.py; feasibility/results/test4_planted_summary.json. The keyword dry run labeled all 9 held-out planted rows no_sponsorship_now_or_future and did not CLOSE the Grainger row.
 - Tradeoff or risk: "Must be able to obtain a clearance" will hard-block a posting that only wants the student to be eligible. A citizenship line in a sentence that also matches the EEO filter would be skipped.
+
+
+### D-077: Silent postings are NOT MENTIONED
+- Date: 2026-12-03
+- Status: ACCEPTED
+- Supersedes: D-027 and D-070
+- Decision: Add a fifth verdict, NOT MENTIONED. Use it only when the posting is silent about sponsorship, OPT, and CPT, including preferred-clearance postings treated as silent under D-072. A silent posting is always NOT MENTIONED, whatever the company's history. History never changes this verdict. The card shows history as context, for example: "This posting doesn't mention sponsorship, OPT, or CPT. For context, this company filed N entry-level (Level I) H-1Bs for [role family] in [state] in FY2025 to FY2026." Keep the history strength line (D-032) under NOT MENTIONED. UNCLEAR stays only for real uncertainty: rule vs LLM disagreement (D-068), parse failure (D-075), inconsistent runs (D-033), a platform-only restriction that cannot close (D-069), a missing situation, or an employer not found where history was needed to choose the verdict. Weak or missing history alone does not cause UNCLEAR.
+- Options considered: keep D-027 (OPEN WITH RISK when history is strong, UNCLEAR when it is weak); use NOT MENTIONED only when history is weak.
+- Why: Valentina gave this directly on 2026-12-03. A silent posting is not a guess, so UNCLEAR and OPEN WITH RISK were the wrong labels. History is context for the student, not the verdict.
+- Evidence: Valentina's Phase 2 review, 2026-12-03.
+- Tradeoff or risk: The card has to show the history line clearly, or a student may read NOT MENTIONED as "no information" and miss a strong H-1B record.
 

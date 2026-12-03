@@ -1,8 +1,11 @@
-"""Verdict combiner: hard block, disagreement, platform fields, D-027, D-031."""
+"""Verdict combiner: hard block, disagreement, platform fields, D-077, D-031."""
 from app.data.history import SOME, STRONG, WEAK
 from app.pipeline.classifier import Classification
 from app.pipeline.prescan import Prescan, silent_prescan
-from app.pipeline.verdict import CLOSED, OPEN, OPEN_RISK, RETURN_OFFER_NOTE, SHORT_TERM_NOTE, UNCLEAR, combine
+from app.pipeline.verdict import (
+    CLOSED, NOT_MENTIONED, NOT_MENTIONED_LEAD, OPEN, OPEN_RISK, RETURN_OFFER_NOTE,
+    SHORT_TERM_NOTE, UNCLEAR, combine, not_mentioned_context,
+)
 
 
 def rule(category="silent", hard=False, source="employer_text", quote="quoted sentence"):
@@ -110,22 +113,21 @@ def test_authorized_to_work_only_is_open_with_risk_not_closed():
         assert verdict.verdict != OPEN
 
 
-def test_d027_silent_is_never_open():
-    strong = combine(silent_prescan(), llm("silent", source="none", mandatory=False),
-                     "OPT", STRONG, "full_time")
-    assert strong.verdict == OPEN_RISK
-    assert strong.reason == "d027_open_with_risk"
-    assert strong.verdict != OPEN
-    weak = combine(silent_prescan(), None, "OPT", WEAK, "full_time")
-    assert weak.verdict == UNCLEAR
-    assert weak.reason == "d027_unclear"
-    missing = combine(silent_prescan(), None, "CPT", "not found", "internship")
-    assert missing.verdict == UNCLEAR
-    # Proposed: "some history" is not strong, and it is not weak, so it stays OPEN WITH RISK
-    # and still is not OPEN.
-    some = combine(silent_prescan(), None, "OPT", SOME, "full_time")
-    assert some.verdict == OPEN_RISK
-    assert some.verdict != OPEN
+def test_silent_is_not_mentioned_whatever_the_history():
+    """D-077. History never changes a silent posting, and weak history is not UNCLEAR."""
+    for strength in (STRONG, SOME, WEAK, "", "not found", None):
+        verdict = combine(silent_prescan(), llm("silent", source="none", mandatory=False),
+                          "OPT", strength, "full_time")
+        assert verdict.verdict == NOT_MENTIONED, strength
+        assert verdict.verdict != OPEN
+        assert verdict.verdict != OPEN_RISK
+        assert verdict.verdict != UNCLEAR
+        assert verdict.reason == "not_mentioned"
+        assert verdict.note == NOT_MENTIONED_LEAD
+        assert verdict.history_strength == (strength or "")
+    keywords = combine(silent_prescan(), None, "CPT", WEAK, "internship",
+                       history_needed=True, employer_found=False)
+    assert keywords.verdict == NOT_MENTIONED
 
 
 def test_d031_cpt_internship_is_open_with_risk_and_a_return_offer_warning():
@@ -160,17 +162,46 @@ def test_explicit_welcome_is_open():
     assert verdict.verdict == OPEN
 
 
-def test_preferred_clearance_from_the_model_is_not_a_hard_block():
-    verdict = combine(silent_prescan(),
-                      llm("citizenship_or_clearance_required", mandatory=False),
-                      "OPT", WEAK, "full_time")
-    assert verdict.verdict == UNCLEAR
-    assert verdict.verdict != CLOSED
-    strong = combine(silent_prescan(),
-                     llm("citizenship_or_clearance_required", mandatory=False),
-                     "OPT", STRONG, "full_time")
-    assert strong.verdict == OPEN_RISK
-    assert strong.verdict != OPEN
+def test_preferred_clearance_from_the_model_is_not_mentioned():
+    """D-072 treats preferred clearance as silent. D-077 then says NOT MENTIONED, not OPEN WITH RISK."""
+    for strength in (WEAK, STRONG):
+        verdict = combine(silent_prescan(),
+                          llm("citizenship_or_clearance_required", mandatory=False),
+                          "OPT", strength, "full_time")
+        assert verdict.verdict == NOT_MENTIONED
+        assert verdict.verdict != CLOSED
+        assert verdict.verdict != OPEN
+        assert verdict.verdict != OPEN_RISK
+
+
+def test_not_mentioned_card_keeps_history_as_context():
+    text = not_mentioned_context("N", "[role family]", "[state]", "FY2025 to FY2026")
+    assert text == (
+        "This posting doesn't mention sponsorship, OPT, or CPT. "
+        "For context, this company filed N entry-level (Level I) H-1Bs "
+        "for [role family] in [state] in FY2025 to FY2026."
+    )
+
+
+def test_unclear_only_for_real_uncertainty():
+    disagree = combine(rule("no_sponsorship_now_or_future"), llm("explicitly_welcomes"),
+                       "OPT", SOME, "full_time")
+    assert disagree.reason == "rule_llm_disagree"
+    missing = combine(rule("no_sponsorship_now_or_future"), None, "", SOME, "full_time")
+    assert missing.verdict == UNCLEAR and missing.reason == "situation_missing"
+    platform = combine(rule("citizenship_or_clearance_required", hard=True, source="platform_field"),
+                       None, "OPT", SOME, "full_time")
+    assert platform.reason == "platform_field_not_closed"
+    runs = combine(silent_prescan(), llm("silent", source="none", mandatory=False),
+                   "OPT", STRONG, "full_time", runs_disagree=True)
+    assert runs.verdict == UNCLEAR and runs.reason == "runs_disagree"
+    needed = combine(rule("authorized_to_work_only"), None, "OPT", WEAK, "full_time",
+                     history_needed=True, employer_found=False)
+    assert needed.verdict == UNCLEAR and needed.reason == "employer_not_found"
+    # Weak history alone, when history was not required, stays OPEN WITH RISK.
+    not_needed = combine(rule("authorized_to_work_only"), None, "OPT", WEAK, "full_time",
+                         history_needed=False, employer_found=False)
+    assert not_needed.verdict == OPEN_RISK
 
 
 def test_parse_error_is_unclear_and_still_not_open():

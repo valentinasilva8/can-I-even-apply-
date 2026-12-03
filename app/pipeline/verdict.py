@@ -2,14 +2,14 @@
 
 Rules covered here, and in tests:
 - a hard-block rule can never produce OPEN
-- a rule finding and an LLM finding that disagree produce UNCLEAR
-- a restriction that comes only from a platform field is never CLOSED
-- a silent posting is never OPEN (D-027)
+- a rule finding and an LLM finding that disagree produce UNCLEAR (D-068)
+- a restriction that comes only from a platform field is never CLOSED (D-069)
+- a silent posting, including preferred clearance (D-072), is NOT MENTIONED (D-077)
+- history never changes that verdict
 - "no sponsorship now or in the future" depends on the student's status (D-031)
 """
 from dataclasses import dataclass
 
-from app.data.history import SOME, STRONG
 from app.pipeline.classifier import Classification
 from app.pipeline.prescan import Prescan
 
@@ -17,17 +17,30 @@ OPEN = "OPEN"
 OPEN_RISK = "OPEN WITH RISK"
 CLOSED = "CLOSED"
 UNCLEAR = "UNCLEAR"
+NOT_MENTIONED = "NOT MENTIONED"
+VERDICTS = (OPEN, OPEN_RISK, CLOSED, UNCLEAR, NOT_MENTIONED)
+
+# First sentence on a NOT MENTIONED card. The history sentence is added when the numbers exist.
+NOT_MENTIONED_LEAD = "This posting doesn't mention sponsorship, OPT, or CPT."
 
 # Wording from D-031 for OPT and STEM OPT.
 SHORT_TERM_NOTE = (
     "You could start on OPT, but they say they will not sponsor, "
     "so the job would likely end when OPT ends."
 )
-# Proposed wording for the CPT return-offer warning (D-031 names the warning, not the sentence).
+# Wording for the CPT return-offer warning (D-031 names the warning, D-071 accepts this sentence).
 RETURN_OFFER_NOTE = (
     "You could do this internship on CPT, but they say they will not sponsor, "
     "so a return offer would be at risk."
 )
+
+
+def not_mentioned_context(n, role_family, state, years) -> str:
+    """Card sentence for a silent posting. History is context. It is not the verdict (D-077)."""
+    return (
+        f"{NOT_MENTIONED_LEAD} For context, this company filed {n} entry-level (Level I) H-1Bs "
+        f"for {role_family} in {state} in {years}."
+    )
 
 
 @dataclass(frozen=True)
@@ -37,6 +50,7 @@ class Verdict:
     note: str = ""
     reason: str = ""
     evidence_source: str = ""
+    history_strength: str = ""
 
 
 def _source(rule: Prescan, llm: Classification | None) -> str:
@@ -75,55 +89,76 @@ def _disagrees(rule: Prescan, llm_category: str) -> bool:
     return rule.category != llm_category
 
 
+def _copy(current: Verdict, **changes) -> Verdict:
+    data = {
+        "verdict": current.verdict,
+        "tag": current.tag,
+        "note": current.note,
+        "reason": current.reason,
+        "evidence_source": current.evidence_source,
+        "history_strength": current.history_strength,
+    }
+    data.update(changes)
+    return Verdict(**data)
+
+
 def _clamp(verdict: Verdict, rule: Prescan) -> Verdict:
     """Hard block never OPEN. Platform-field-only (or unknown source) never CLOSED."""
     if verdict.verdict == CLOSED and verdict.evidence_source != "employer_text":
-        return Verdict(UNCLEAR, verdict.tag, verdict.note, "platform_field_not_closed", verdict.evidence_source)
+        return _copy(verdict, verdict=UNCLEAR, reason="platform_field_not_closed")
     if rule.hard_block and verdict.verdict == OPEN:
-        return Verdict(UNCLEAR, verdict.tag, verdict.note, "hard_block_not_open", verdict.evidence_source)
+        return _copy(verdict, verdict=UNCLEAR, reason="hard_block_not_open")
     return verdict
 
 
 def _from_category(category: str, situation: str, history_strength: str, source: str) -> Verdict:
+    strength = history_strength or ""
     if category == "citizenship_or_clearance_required":
         return Verdict(CLOSED, "", "", "hard_block_closed", source)
     if category == "no_sponsorship_now_or_future":
         if situation == "CPT":
-            return Verdict(OPEN_RISK, "return-offer warning", RETURN_OFFER_NOTE, "d031_return_offer", source)
+            return Verdict(OPEN_RISK, "return-offer warning", RETURN_OFFER_NOTE, "d031_return_offer", source, strength)
         if situation in ("OPT", "STEM OPT"):
-            return Verdict(OPEN_RISK, "short-term only", SHORT_TERM_NOTE, "d031_short_term", source)
+            return Verdict(OPEN_RISK, "short-term only", SHORT_TERM_NOTE, "d031_short_term", source, strength)
         return Verdict(UNCLEAR, "", "", "situation_missing", source)
     if category == "authorized_to_work_only":
-        return Verdict(OPEN_RISK, "", "", "authorized_to_work_only", source)
+        return Verdict(OPEN_RISK, "", "", "authorized_to_work_only", source, strength)
     if category == "explicitly_welcomes":
         return Verdict(OPEN, "", "", "explicit_welcome", source)
-    # silent, including preferred clearance treated as silent.
-    # Strong or some history caps at OPEN WITH RISK. Anything else, including weak, missing,
-    # and "not found", is UNCLEAR. Never OPEN (D-027).
-    if history_strength in (STRONG, SOME):
-        return Verdict(OPEN_RISK, "", "", "d027_open_with_risk", source)
-    return Verdict(UNCLEAR, "", "", "d027_unclear", source)
+    # Silent, including preferred clearance treated as silent (D-072).
+    # Always NOT MENTIONED. History is context on the card and does not change the verdict (D-077).
+    return Verdict(NOT_MENTIONED, "", NOT_MENTIONED_LEAD, "not_mentioned", source, strength)
 
 
 def combine(rule: Prescan, llm: Classification | None, situation: str, history_strength: str,
-            role_type: str = "") -> Verdict:
-    """Combine one pre-scan with one classifier output. role_type is recorded by the caller, not used
-    to pick the verdict: D-031 follows the student's situation (see DECISIONS.md)."""
-    del role_type  # stored on the eval row; the verdict follows situation (D-031, proposed detail)
+            role_type: str = "", runs_disagree: bool = False, history_needed: bool = False,
+            employer_found: bool = True) -> Verdict:
+    """Combine one pre-scan with one classifier output.
+
+    role_type is recorded by the caller. D-071 follows the student's situation, not the role type.
+    runs_disagree is the 3-run check (D-033). history_needed plus a missing employer is UNCLEAR
+    only when the verdict would have depended on history. A silent posting never does (D-077).
+    """
+    del role_type
     if llm is not None and llm.parse_error:
-        # Still forbid OPEN if a hard-block rule fired. The result is UNCLEAR, not CLOSED:
-        # a failed model call is not an agreement with the rule.
-        blocked = _clamp(Verdict(UNCLEAR, "", "", "parse_error", rule.evidence_source), rule)
-        return blocked
+        # A failed model call is UNCLEAR, not CLOSED, and still never OPEN (D-075).
+        return _clamp(Verdict(UNCLEAR, "", "", "parse_error", rule.evidence_source), rule)
+    if runs_disagree:
+        return _clamp(Verdict(UNCLEAR, "", "", "runs_disagree", rule.evidence_source), rule)
     if llm is None:
-        mapped = _from_category(rule.category, situation, history_strength, _source(rule, None))
-        return _clamp(mapped, rule)
+        category = rule.category
+        source = _source(rule, None)
+        if category != "silent" and history_needed and not employer_found:
+            return Verdict(UNCLEAR, "", "", "employer_not_found", source)
+        return _clamp(_from_category(category, situation, history_strength, source), rule)
     effective = _llm_effective(llm)
+    source = _source(rule, llm)
     if _disagrees(rule, effective):
-        return _clamp(Verdict(UNCLEAR, "", "", "rule_llm_disagree", _source(rule, llm)), rule)
+        return _clamp(Verdict(UNCLEAR, "", "", "rule_llm_disagree", source), rule)
     if rule.category not in ("", "silent"):
         category = rule.category
     else:
         category = effective or "silent"
-    mapped = _from_category(category, situation, history_strength, _source(rule, llm))
-    return _clamp(mapped, rule)
+    if category != "silent" and history_needed and not employer_found:
+        return Verdict(UNCLEAR, "", "", "employer_not_found", source)
+    return _clamp(_from_category(category, situation, history_strength, source), rule)
