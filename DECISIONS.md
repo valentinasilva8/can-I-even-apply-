@@ -647,3 +647,12 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: Valentina's review of the seed 43 sample on 2026-12-03. She asked for the Sea Grant split and to keep the other three.
 - Evidence: `results/family_sample_seed43.md`; `data/family_overrides.yaml`; `tests/test_families.py`.
 - Tradeoff or risk: Until the next rebuild, family 166 in the shipped DB still includes South Carolina Sea Grant Consortium (1 filing).
+
+### D-078: Labeling guide for real_sentences.csv
+- Date: 2026-12-03
+- Status: PROPOSED
+- Decision: `data/examples/LABELING.md` is the guide for labeling `real_sentences.csv`. It uses the five label names the checker already allows. A copy is in the Project store at `docs/capstone/LABELING.md`. The id is D-078 because the store log already has D-068 through D-077 from the Phase 2 branch.
+- Options considered: leave the rules only in the build spec; write a short guide next to the CSV.
+- Why: The sentences still need hand labels, and the spec, the plan, and the checker use the same five names with a few wording differences the guide has to settle.
+- Evidence: `data/examples/LABELING.md`; `scripts/validate_examples.py`; `tests/test_validate_examples.py`.
+- Tradeoff or risk: The checker does not enforce `mandatory` by label, or the `mixed:` note. A row can pass the script and still break the guide. Two wording conflicts, with the guide's choice in parentheses: the build spec calls `citizenship_or_clearance_required` mandatory only (the file still uses that label when clearance is preferred, with `mandatory` `no`); `authorized_to_work_only` is defined as no mention of sponsorship, OPT, or CPT, while `explicitly_welcomes` is a mention of those (a sentence with both keeps the more restrictive label and a `mixed:` note). The sentence label stays `silent`. D-077's NOT MENTIONED is a verdict for a whole posting, and PLAN.md section 6 still maps `silent` to the older D-027 verdicts.
