@@ -137,6 +137,46 @@ def test_valid_json_on_the_second_try_is_kept():
     assert result.run_index == 1
 
 
+def test_an_eeo_citizenship_quote_is_dropped_to_silent():
+    posting = (
+        "We build models.\n"
+        "All qualified applicants will receive consideration for employment without regard to "
+        "age, ancestry, citizenship, or immigration status."
+    )
+    quote = (
+        "All qualified applicants will receive consideration for employment without regard to "
+        "age, ancestry, citizenship, or immigration status."
+    )
+
+    def fake(cfg, step, messages, reasoning_effort="", response_schema=None):
+        return {"text": _ok(category="citizenship_or_clearance_required", evidence_quote=quote,
+                            evidence_source="employer_text", mandatory=True),
+                "cost_usd": 0.01, "latency_s": 0.1, "model": "m", "input_tokens": 1, "output_tokens": 1}
+
+    result = classify({}, posting, complete_fn=fake)
+    assert result.category == "silent"
+    assert result.evidence_quote == ""
+    assert result.evidence_source == "none"
+    assert "immigration status" in build_messages(posting, 0)[0]["content"]
+
+
+def test_a_real_citizenship_quote_is_not_dropped_because_an_eeo_line_is_also_present():
+    posting = (
+        "Applicants must be U.S. citizens.\n"
+        "All qualified applicants will receive consideration for employment without regard to citizenship."
+    )
+    quote = "Applicants must be U.S. citizens."
+
+    def fake(cfg, step, messages, reasoning_effort="", response_schema=None):
+        return {"text": _ok(category="citizenship_or_clearance_required", evidence_quote=quote,
+                            evidence_source="employer_text", mandatory=True),
+                "cost_usd": 0.0, "latency_s": 0.0, "model": "m", "input_tokens": 1, "output_tokens": 1}
+
+    result = classify({}, posting, complete_fn=fake)
+    assert result.category == "citizenship_or_clearance_required"
+    assert result.evidence_quote == quote
+
+
 def test_a_quote_that_is_not_in_the_posting_is_flagged_and_still_parsed():
     parsed = parse_classification(
         _ok(category="no_sponsorship_offered", evidence_quote="this sentence was not in the posting",

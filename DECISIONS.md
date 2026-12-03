@@ -788,3 +788,13 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: Her labels are in, so the pool no longer has to be invented from planted sentences. A sibling in the eval would leak the posting.
 - Evidence: evals/datasets/split.json; evals/datasets/fewshot_pool.proposed.json; tests/test_classifier.py.
 - Tradeoff or risk: Holding out siblings shrinks the sentence eval by those rows. The pool still has only two sentences per label, so rare wordings are learned from two examples.
+
+### D-081: A platform badge can open a posting when employer text does not contradict it
+- Date: 2026-12-03
+- Status: PROPOSED
+- Supersedes: the Raise sentence in the D-079 tradeoff. Extends D-069.
+- Decision: A platform field can open a posting when the employer text does not contradict it. Only employer text can close a posting (D-069). "Authorization to work in the United States" does not contradict a sponsorship badge. The pre-scan ranks a welcome, including a platform badge, ahead of authorized_to_work_only. An employer citizenship or clearance line, an F-1 exclusion, or a no-sponsorship sentence still outranks the badge. When the rule and the model disagree only by welcome versus authorization, the combiner treats them as compatible and uses the welcome. When that welcome comes only from a platform field, the card says "This welcome comes only from the Handshake badge." The Raise posting is explicitly_welcomes and OPEN. Proofpoint, ISA, and DeVoe follow the same rule. An equal-opportunity line that names citizenship or immigration status stays silent on the pre-scan and on the model path: if the model's evidence quote is only an EEO sentence, that finding is dropped (LABELING.md, c002, c044).
+- Options considered: keep employer authorization ahead of a platform welcome; treat the badge and the authorization line as a disagreement and return UNCLEAR.
+- Why: Valentina confirmed the Raise manifest label on 2026-12-03. Authorization is what an F-1 student on OPT already has, so it does not cancel a sponsorship badge.
+- Evidence: data/examples/postings/raise_robot_brand_ambassador.txt; tests/test_named_postings.py; tests/test_prescan.py; tests/test_verdict.py; tests/test_classifier.py.
+- Tradeoff or risk: A badge that is wrong, paired with employer text that only asks for authorization, will show OPEN. A no-sponsorship sentence in the employer text still outranks the badge.

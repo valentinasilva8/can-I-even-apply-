@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.guardrails import wrap_untrusted
-from app.pipeline.prescan import CATEGORIES, prescan, render_marked
+from app.pipeline.prescan import CATEGORIES, is_eeo_sentence, prescan, render_marked, sentences
 
 ROOT = Path(__file__).resolve().parents[2]
 SETS_PATH = ROOT / "evals" / "datasets" / "fewshot_sets.json"
@@ -49,9 +49,11 @@ Categories:
 - no_sponsorship_offered: the posting says sponsorship is not offered, with no future wording and no mention of F-1, OPT, or CPT. Examples: "Visa sponsorship is not available for this role", "does not sponsor visas", "No H-1B sponsorship".
 - authorized_to_work_only: the posting requires US work authorization and does not say whether sponsorship is available. OPT and CPT are work authorization, so this is not a hard block.
 - explicitly_welcomes: the posting offers visa sponsorship or welcomes OPT, CPT, or STEM OPT.
-- silent: nothing about work authorization, sponsorship, citizenship, or clearance. Ignore EEO boilerplate such as "without regard to citizenship status". Also silent: "opt-out", "F1 Query", "OPT" as a team name, and a screening question such as "Do you currently have temporary work authorization (such as F-1, OPT, CPT...)?".
+- silent: nothing about work authorization, sponsorship, citizenship, or clearance. An equal-opportunity line is silent even when it names citizenship or immigration status, for example "without regard to ... citizenship" or "equal employment opportunity regardless of ... citizenship". Also silent: "opt-out", "F1 Query", "OPT" as a team name, and a screening question such as "Do you currently have temporary work authorization (such as F-1, OPT, CPT...)?".
 
 If a refusal mentions the future or names F-1, OPT, or CPT, use excludes_f1_students. If it does not, use no_sponsorship_offered.
+
+A platform badge that offers sponsorship opens the posting when the employer text does not contradict it. Requiring authorization to work in the United States does not contradict a sponsorship badge. Only the employer's own text can close a posting.
 
 evidence_source:
 - employer_text: the sentence is in the employer's own job description.
@@ -153,6 +155,45 @@ def build_messages(posting: str, run_index: int, examples: list[dict] | None = N
 
 def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text or "").strip().lower()
+
+
+def quote_is_only_eeo(posting: str, quote: str) -> bool:
+    """True when the quote sits only inside EEO boilerplate, not in a real requirement."""
+    quote_n = _norm(quote)
+    if not quote_n:
+        return False
+    hits = [sent for sent in sentences(posting) if quote_n in _norm(sent)]
+    if not hits:
+        return is_eeo_sentence(quote)
+    return all(is_eeo_sentence(sent) for sent in hits)
+
+
+def neutralize_eeo(parsed: Classification, posting: str) -> Classification:
+    """An EEO quote is not evidence. Drop it so citizenship words in that line stay silent."""
+    if parsed.parse_error or parsed.category == "silent":
+        return parsed
+    if not quote_is_only_eeo(posting, parsed.evidence_quote):
+        return parsed
+    return Classification(
+        category="silent",
+        evidence_quote="",
+        evidence_source="none",
+        mandatory=False,
+        confidence=parsed.confidence,
+        role_type=parsed.role_type,
+        graduation_window=parsed.graduation_window,
+        return_offer_pipeline=parsed.return_offer_pipeline,
+        employer_name=parsed.employer_name,
+        parse_error=False,
+        quote_in_posting=True,
+        run_index=parsed.run_index,
+        reasoning_effort=parsed.reasoning_effort,
+        model=parsed.model,
+        cost_usd=parsed.cost_usd,
+        latency_s=parsed.latency_s,
+        input_tokens=parsed.input_tokens,
+        output_tokens=parsed.output_tokens,
+    )
 
 
 def quote_in_posting(posting: str, quote: str, category: str) -> bool:
@@ -259,7 +300,7 @@ def classify(cfg, posting: str, run_index: int = 0, rule=None, complete_fn=None)
     calls.append(first)
     parsed = parse_classification(first.get("text") or "", posting, run_index)
     if parsed is not None:
-        return _with_usage(parsed, first, effort)
+        return neutralize_eeo(_with_usage(parsed, first, effort), posting)
     retry_messages = messages + [
         {"role": "assistant", "content": first.get("text") or ""},
         {"role": "user", "content": "That was not valid JSON for the schema. Return only the JSON object."},
@@ -271,13 +312,14 @@ def classify(cfg, posting: str, run_index: int = 0, rule=None, complete_fn=None)
         return _failed(run_index, effort, calls)
     parsed = _with_usage(parsed, second, effort)
     # Keep the cost of both calls.
-    return Classification(
+    parsed = Classification(
         **{**parsed.__dict__,
            "cost_usd": sum(c.get("cost_usd") or 0 for c in calls),
            "latency_s": sum(c.get("latency_s") or 0 for c in calls),
            "input_tokens": sum(c.get("input_tokens") or 0 for c in calls),
            "output_tokens": sum(c.get("output_tokens") or 0 for c in calls)}
     )
+    return neutralize_eeo(parsed, posting)
 
 
 def _default_complete(cfg, step, messages, reasoning_effort="", response_schema=None):

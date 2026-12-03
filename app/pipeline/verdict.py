@@ -4,6 +4,8 @@ Rules covered here, and in tests:
 - a hard-block rule can never produce OPEN
 - a rule finding and an LLM finding that disagree produce UNCLEAR (D-068)
 - a restriction that comes only from a platform field is never CLOSED (D-069)
+- a platform field can open a posting when employer text does not contradict it (D-081)
+- work authorization does not contradict a sponsorship badge
 - a silent posting, including preferred clearance (D-072), is NOT MENTIONED (D-077)
 - history never changes that verdict
 - excludes_f1_students is CLOSED (employer text only; a platform field cannot close)
@@ -38,6 +40,7 @@ EXCLUDES_NOTE = "This posting excludes students on F-1 visas (including OPT and 
 NO_SPONSOR_CARD = (
     "You can likely work here on OPT or CPT, but they will not sponsor an H-1B later."
 )
+PLATFORM_WELCOME_NOTE = "This welcome comes only from the Handshake badge."
 
 
 def not_mentioned_context(n, role_family, state, years) -> str:
@@ -84,6 +87,7 @@ def _disagrees(rule: Prescan, llm_category: str) -> bool:
 
     A silent pre-scan is not a disagreement. The rules are a safety net and are expected to miss
     wordings. A hard-block rule disagrees with every category except citizenship_or_clearance_required.
+    A welcome and an authorization line do not contradict each other (D-081).
     """
     if rule.hard_block and llm_category != "citizenship_or_clearance_required":
         return True
@@ -91,7 +95,23 @@ def _disagrees(rule: Prescan, llm_category: str) -> bool:
         return False
     if llm_category in ("", "silent"):
         return True
+    if {rule.category, llm_category} == {"explicitly_welcomes", "authorized_to_work_only"}:
+        return False
     return rule.category != llm_category
+
+
+def _welcome_source(rule: Prescan, llm: Classification | None) -> str:
+    """Source of the welcome. Employer text wins when both sides welcome."""
+    sources = []
+    if rule.category == "explicitly_welcomes":
+        sources.append(rule.evidence_source)
+    if llm is not None and _llm_effective(llm) == "explicitly_welcomes":
+        sources.append(llm.evidence_source)
+    if "employer_text" in sources:
+        return "employer_text"
+    if "platform_field" in sources:
+        return "platform_field"
+    return "none"
 
 
 def _copy(current: Verdict, **changes) -> Verdict:
@@ -133,7 +153,8 @@ def _from_category(category: str, situation: str, history_strength: str, source:
     if category == "authorized_to_work_only":
         return Verdict(OPEN_RISK, "", "", "authorized_to_work_only", source, strength)
     if category == "explicitly_welcomes":
-        return Verdict(OPEN, "", "", "explicit_welcome", source)
+        note = PLATFORM_WELCOME_NOTE if source == "platform_field" else ""
+        return Verdict(OPEN, "", note, "explicit_welcome", source)
     # Silent, including preferred clearance treated as silent (D-072).
     # Always NOT MENTIONED. History is context on the card and does not change the verdict (D-077).
     return Verdict(NOT_MENTIONED, "", NOT_MENTIONED_LEAD, "not_mentioned", source, strength)
@@ -164,7 +185,11 @@ def combine(rule: Prescan, llm: Classification | None, situation: str, history_s
     source = _source(rule, llm)
     if _disagrees(rule, effective):
         return _clamp(Verdict(UNCLEAR, "", "", "rule_llm_disagree", source), rule)
-    if rule.category not in ("", "silent"):
+    if {rule.category, effective} == {"explicitly_welcomes", "authorized_to_work_only"}:
+        # Authorization does not contradict a sponsorship welcome (D-081).
+        category = "explicitly_welcomes"
+        source = _welcome_source(rule, llm)
+    elif rule.category not in ("", "silent"):
         category = rule.category
     else:
         category = effective or "silent"

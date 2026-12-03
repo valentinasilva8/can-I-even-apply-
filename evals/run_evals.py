@@ -13,6 +13,7 @@ import csv
 import json
 import re
 import sys
+import time
 import traceback
 from datetime import datetime
 from pathlib import Path
@@ -210,6 +211,16 @@ def gold_verdict_of(row: dict):
     return combine(rule, None, row["situation"], row["history_strength"], row["role_type"])
 
 
+def _retryable_llm_error(exc: BaseException) -> bool:
+    """Rate limits and brief outages only. An auth failure is not retried."""
+    text = f"{type(exc).__name__} {exc}".lower()
+    if any(token in text for token in ("401", "403", "unauthenticated", "permission denied", "api key not valid")):
+        return False
+    return any(token in text for token in (
+        "429", "rate limit", "resource exhausted", "503", "unavailable", "timeout", "timed out", "deadline",
+    ))
+
+
 def _safe_error(exc: BaseException) -> str:
     text = f"{type(exc).__name__}: {exc}"
     text = re.sub(r"AIza[0-9A-Za-z_\-]+", "[redacted]", text)
@@ -274,15 +285,113 @@ def score_methods(results: list[dict], llm_ran: bool) -> dict:
     return out
 
 
-def evaluate(rows, cfg, run_index=0, complete_fn=None, budget_usd=8.0):
-    """Run the harness on these rows. complete_fn=None uses LiteLLM unless credentials are missing."""
+def _redact(text: str) -> str:
+    text = re.sub(r"AIza[0-9A-Za-z_\-]+", "[redacted]", text or "")
+    text = re.sub(r"(api[_ ]?key['\"]?\s*[:=]\s*)\S+", r"\1[redacted]", text, flags=re.I)
+    return text
+
+
+_AUTHORIZED_VERDICTS = ("OPEN", "OPEN WITH RISK")
+
+
+def _gold_for_mapping(row, authorized_verdict):
+    gold = row["gold_verdict"]
+    if row["gold_label"] == "authorized_to_work_only" and gold in _AUTHORIZED_VERDICTS:
+        return authorized_verdict
+    return gold
+
+
+def _pred_for_mapping(label, verdict, reason, authorized_verdict):
+    if (label == "authorized_to_work_only" and reason == "authorized_to_work_only"
+            and verdict in _AUTHORIZED_VERDICTS):
+        return authorized_verdict
+    return verdict
+
+
+def _method_fields(row, method):
+    if method == "keywords":
+        block = row["keywords"]
+        return (block["pred_label"], block["pred_verdict"], block.get("reason") or "",
+                block["pred_evidence_source"])
+    llm = row.get("llm") or {}
+    if method == "llm_only":
+        return (llm.get("pred_label"), llm.get("llm_only_verdict"), llm.get("llm_only_reason") or "",
+                llm.get("pred_evidence_source"))
+    return (llm.get("pred_label"), llm.get("llm_plus_rules_verdict"), llm.get("llm_plus_rules_reason") or "",
+            llm.get("pred_evidence_source"))
+
+
+def rescore_authorized(results, method, authorized_verdict):
+    """Rescore saved rows under one authorized_to_work_only verdict. Does not call the model."""
+    views = []
+    for row in results:
+        if method != "keywords" and not row.get("llm"):
+            continue
+        label, verdict, reason, source = _method_fields(row, method)
+        views.append({
+            "id": row["id"],
+            "origin": row["origin"],
+            "level": row.get("level", ""),
+            "id_prefix": row.get("id_prefix", ""),
+            "gold_label": row["gold_label"],
+            "gold_verdict": _gold_for_mapping(row, authorized_verdict),
+            "gold_evidence_source": row["gold_evidence_source"],
+            "gold_mandatory": row["gold_mandatory"],
+            "pred_label": label,
+            "pred_verdict": _pred_for_mapping(label, verdict, reason, authorized_verdict),
+            "pred_evidence_source": source,
+        })
+    return score(views)
+
+
+def evaluate(rows, cfg, run_index=0, complete_fn=None, budget_usd=8.0, cache_path=None):
+    """Run the harness on these rows. complete_fn=None uses LiteLLM unless credentials are missing.
+
+    When cache_path is set, every raw model response is appended there so verdicts can be
+    re-scored without another API call. The file never contains the API key.
+    """
     reason = "" if complete_fn is not None else llm_block_reason(cfg)
     do_llm = complete_fn is not None or reason == ""
-    fn = complete_fn
+    if do_llm and complete_fn is None:
+        from app.llm import complete
+        base = complete
+    else:
+        base = complete_fn
+    held = {"id": "", "attempt": 0, "reasoning": ""}
+
+    def caching_fn(call_cfg, step, messages, reasoning_effort="", response_schema=None):
+        held["attempt"] += 1
+        result = base(call_cfg, step, messages, reasoning_effort=reasoning_effort,
+                      response_schema=response_schema)
+        reasoning = _redact(result.get("reasoning_content") or "")
+        if reasoning:
+            held["reasoning"] = reasoning
+        if cache_path is not None:
+            record = {
+                "id": held["id"],
+                "attempt": held["attempt"],
+                "text": _redact(result.get("text") or ""),
+                "reasoning_content": reasoning,
+                "model": result.get("model") or "",
+                "latency_s": result.get("latency_s"),
+                "cost_usd": result.get("cost_usd"),
+                "input_tokens": result.get("input_tokens"),
+                "output_tokens": result.get("output_tokens"),
+                "reasoning_effort": reasoning_effort,
+            }
+            cache_path.parent.mkdir(parents=True, exist_ok=True)
+            with cache_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+        return result
+
+    fn = caching_fn if do_llm else None
     results = []
     spent = 0.0
     stopped = ""
     for row in rows:
+        held["id"] = row["id"]
+        held["attempt"] = 0
+        held["reasoning"] = ""
         rule = prescan(row["text"])
         kw = combine(rule, None, row["situation"], row["history_strength"], row["role_type"])
         gold = gold_verdict_of(row)
@@ -317,11 +426,19 @@ def evaluate(rows, cfg, run_index=0, complete_fn=None, budget_usd=8.0):
             if spent >= budget_usd:
                 stopped = "per-run budget reached"
             else:
-                try:
-                    clf = classify(cfg, row["text"], run_index=run_index, rule=rule, complete_fn=fn)
-                except Exception as exc:
-                    stopped = _safe_error(exc)
-                    item["llm_error"] = stopped
+                clf = None
+                for attempt in range(6):
+                    try:
+                        clf = classify(cfg, row["text"], run_index=run_index, rule=rule, complete_fn=fn)
+                        break
+                    except Exception as exc:
+                        if attempt < 5 and _retryable_llm_error(exc):
+                            time.sleep(min(60, 2 ** (attempt + 1)))
+                            continue
+                        stopped = _safe_error(exc)
+                        item["llm_error"] = stopped
+                        break
+                if clf is None:
                     results.append(item)
                     continue
                 only = combine(silent_prescan(), clf, row["situation"], row["history_strength"], row["role_type"])
@@ -348,6 +465,7 @@ def evaluate(rows, cfg, run_index=0, complete_fn=None, budget_usd=8.0):
                     "llm_plus_rules_verdict": both.verdict,
                     "llm_plus_rules_reason": both.reason,
                     "tag": both.tag,
+                    "reasoning_excerpt": (held["reasoning"] or "")[:500],
                 }
                 spent += clf.cost_usd or 0
         results.append(item)
@@ -426,6 +544,18 @@ def render_markdown(summary: dict) -> str:
             lines.append("Not run.")
             lines.append("")
             continue
+        lines.append(
+            "Label metrics (these do not change if authorized_to_work_only maps to OPEN "
+            "instead of OPEN WITH RISK):"
+        )
+        lines.append("")
+        lines.append("| label | precision / recall |")
+        lines.append("|---|---|")
+        for label, stats in block["per_label"].items():
+            lines.append(f"| {label} | {_fmt_prf(stats)} |")
+        lines.append("")
+        lines.append("Verdict metrics under the current mapping (authorized_to_work_only is OPEN WITH RISK):")
+        lines.append("")
         lines.append(f"False OPEN (worst error): {_fmt_rate(block['false_open'])}")
         lines.append(f"False CLOSED: {_fmt_rate(block['false_closed'])}")
         lines.append(f"UNCLEAR: {_fmt_rate(block['unclear'])}")
@@ -444,11 +574,6 @@ def render_markdown(summary: dict) -> str:
                 f"no_sponsorship predicted as excludes {pair['no_sponsorship_predicted_excludes']}/{pair['gold_no_sponsorship']}"
             )
         lines.append(f"Missed hard blocks (mandatory, employer text, verdict not CLOSED): {_fmt_rate(block['missed_hard_blocks'])}")
-        lines.append("")
-        lines.append("| label | precision / recall |")
-        lines.append("|---|---|")
-        for label, stats in block["per_label"].items():
-            lines.append(f"| {label} | {_fmt_prf(stats)} |")
         lines.append("")
         lines.append("By evidence_source (label accuracy on rows whose gold source is that value):")
         lines.append("")
@@ -489,40 +614,15 @@ def render_markdown(summary: dict) -> str:
                     if label_stats["support"] or label_stats["fp"]:
                         lines.append(f"  - {label}: {_fmt_prf(label_stats)}")
             lines.append("")
+    lines.extend(_mapping_lines(summary))
     lines.append("### Full posting misses")
     lines.append("")
-    misses = [
-        row for row in summary["results"]
-        if row.get("level") == "posting" and row["origin"] == "real"
-        and (row["keywords"]["pred_label"] != row["gold_label"] or row["keywords"]["pred_verdict"] != row["gold_verdict"])
-    ]
-    if not misses:
-        lines.append("Keywords matched the manifest label and the gold verdict on every real full posting.")
-    for row in misses:
-        kw = row["keywords"]
-        lines.append(
-            f"- {row['id']}: gold {row['gold_label']} / {row['gold_verdict']}; "
-            f"keywords {kw['pred_label']} / {kw['pred_verdict']} ({kw.get('reason')}). "
-            f"Quote: {kw.get('evidence_quote', '')[:240]}"
-        )
-    llm_misses = []
-    for row in summary["results"]:
-        llm = row.get("llm") or {}
-        if row.get("level") != "posting" or row["origin"] != "real" or not llm:
-            continue
-        if llm.get("pred_label") != row["gold_label"] or llm.get("llm_plus_rules_verdict") != row["gold_verdict"]:
-            llm_misses.append(row)
+    lines.extend(_posting_miss_lines(summary, "keywords"))
     if summary.get("llm_called"):
         lines.append("")
-        if not llm_misses:
-            lines.append("LLM plus rules matched the manifest label and the gold verdict on every real full posting.")
-        for row in llm_misses:
-            llm = row["llm"]
-            lines.append(
-                f"- {row['id']}: gold {row['gold_label']} / {row['gold_verdict']}; "
-                f"llm {llm.get('pred_label')} / {llm.get('llm_plus_rules_verdict')} ({llm.get('llm_plus_rules_reason')}). "
-                f"Quote: {(llm.get('evidence_quote') or '')[:240]}"
-            )
+        lines.extend(_posting_miss_lines(summary, "llm_only"))
+        lines.append("")
+        lines.extend(_posting_miss_lines(summary, "llm_plus_rules"))
     lines.append("")
     costs = [((r.get("llm") or {}).get("cost_usd") or 0) for r in summary["results"] if r.get("llm")]
     lats = [((r.get("llm") or {}).get("latency_s") or 0) for r in summary["results"] if r.get("llm")]
@@ -536,6 +636,83 @@ def render_markdown(summary: dict) -> str:
     lines.append("pass^3 consistency: not run (Phase 3).")
     lines.append("")
     return "\n".join(lines)
+
+
+def _mapping_lines(summary):
+    lines = [
+        "### authorized_to_work_only verdict mapping",
+        "",
+        "This run kept the current mapping: authorized_to_work_only is OPEN WITH RISK "
+        "(D-011; app/pipeline/verdict.py). Valentina has not chosen between OPEN and OPEN WITH RISK. "
+        "Label precision and recall are the same either way. The table rescores the saved verdicts "
+        "and does not call the model. A row flips only when its category is authorized_to_work_only "
+        "and the combiner reason is authorized_to_work_only.",
+        "",
+        "| method | mapping | false OPEN | false CLOSED | UNCLEAR | NOT MENTIONED |",
+        "|---|---|---|---|---|---|",
+    ]
+    names = {
+        "keywords": "Keywords only",
+        "llm_only": "LLM only",
+        "llm_plus_rules": "LLM plus rules",
+    }
+    for method, title in names.items():
+        if not summary["methods"].get(method):
+            continue
+        for mapping, label in (("OPEN WITH RISK", "OPEN WITH RISK (current)"), ("OPEN", "OPEN")):
+            block = rescore_authorized(summary["results"], method, mapping)
+            mentioned = block["not_mentioned"]
+            lines.append(
+                f"| {title} | {label} | {_fmt_rate(block['false_open'])} | "
+                f"{_fmt_rate(block['false_closed'])} | {_fmt_rate(block['unclear'])} | "
+                f"{mentioned['correct']}/{mentioned['gold']} |"
+            )
+    lines.append("")
+    return lines
+
+
+def _posting_miss_lines(summary, method):
+    titles = {
+        "keywords": "Keywords",
+        "llm_only": "LLM only",
+        "llm_plus_rules": "LLM plus rules",
+    }
+    lines = [f"{titles[method]}:"]
+    misses = []
+    for row in summary["results"]:
+        if row.get("level") != "posting" or row["origin"] != "real":
+            continue
+        if method == "keywords":
+            pred_label = row["keywords"]["pred_label"]
+            pred_verdict = row["keywords"]["pred_verdict"]
+            reason = row["keywords"].get("reason") or ""
+            quote = row["keywords"].get("evidence_quote") or ""
+            reasoning = reason
+        else:
+            llm = row.get("llm") or {}
+            if not llm:
+                continue
+            pred_label = llm.get("pred_label")
+            if method == "llm_only":
+                pred_verdict = llm.get("llm_only_verdict")
+                reason = llm.get("llm_only_reason") or ""
+            else:
+                pred_verdict = llm.get("llm_plus_rules_verdict")
+                reason = llm.get("llm_plus_rules_reason") or ""
+            quote = llm.get("evidence_quote") or ""
+            reasoning = (llm.get("reasoning_excerpt") or reason).replace("\n", " ")
+        if pred_label != row["gold_label"] or pred_verdict != row["gold_verdict"]:
+            misses.append((row, pred_label, pred_verdict, reason, quote, reasoning))
+    if not misses:
+        lines.append("Matched the manifest label and the gold verdict on every real full posting.")
+        return lines
+    for row, pred_label, pred_verdict, reason, quote, reasoning in misses:
+        lines.append(
+            f"- {row['id']}: gold {row['gold_label']} / {row['gold_verdict']}; "
+            f"predicted {pred_label} / {pred_verdict} ({reason}). "
+            f"Quote: {quote[:240]}. Reasoning: {reasoning[:300]}"
+        )
+    return lines
 
 
 def estimate_cost(rows, cfg) -> dict:
@@ -601,10 +778,13 @@ def run(mode: str, cfg, config_path: str, out_root: Path, results_path: Path, co
     budget = float((cfg.get("eval") or {}).get("per_run_budget_usd", 8))
     if mode == "full":
         budget = max(budget, FULL_BUDGET_USD)
-    raw = evaluate(rows, cfg, run_index=run_index, complete_fn=complete_fn, budget_usd=budget)
     now_et = datetime.now(ZoneInfo("America/New_York"))
     stamp = datetime.now(ZoneInfo("UTC")).strftime("%Y%m%dT%H%M%SZ")
     run_id = f"{stamp}-{mode}"
+    out_dir = out_root / run_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw = evaluate(rows, cfg, run_index=run_index, complete_fn=complete_fn, budget_usd=budget,
+                   cache_path=out_dir / "llm_responses.jsonl")
     if raw["llm_called"] and raw["llm_stopped"]:
         llm_status = f"stopped: {raw['llm_stopped']}"
     elif raw["llm_called"]:
@@ -622,6 +802,7 @@ def run(mode: str, cfg, config_path: str, out_root: Path, results_path: Path, co
         "n_posting": sum(r.get("level") == "posting" for r in raw["results"]),
         "run_index": run_index,
         "llm_status": llm_status,
+        "llm_called": raw["llm_called"],
         "cost_usd": raw["cost_usd"],
         "config_path": config_path,
         "results": raw["results"],
@@ -631,7 +812,7 @@ def run(mode: str, cfg, config_path: str, out_root: Path, results_path: Path, co
     # JSON summary omits nothing important but drops the duplicated markdown.
     summary_json = {k: v for k, v in summary.items() if k not in ("markdown", "results")}
     summary_json["row_ids"] = [r["id"] for r in raw["results"]]
-    out_dir = out_root / run_id
+    summary_json["llm_cache"] = "llm_responses.jsonl"
     write_run({"summary_json": summary_json, "results": raw["results"], "markdown": summary["markdown"]},
               out_dir, results_path)
     summary["out_dir"] = str(out_dir)

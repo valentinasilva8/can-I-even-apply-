@@ -4,7 +4,7 @@ from pathlib import Path
 
 from app.data.history import SOME
 from evals.fewshot import planted_rows
-from evals.run_evals import GRAINGER, evaluate, pool_ids, run, select_rows
+from evals.run_evals import GRAINGER, evaluate, pool_ids, rescore_authorized, run, select_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 REAL_SENTENCES = ROOT / "data" / "examples" / "real_sentences.csv"
@@ -63,7 +63,8 @@ def test_dry_run_selection_is_capped_and_disjoint_from_the_pool():
     from evals.fewshot import build_split
     split = build_split()
     planted_yes = [r for r in planted_rows() if r["planted"] == "yes"]
-    assert len(full) == len(split["sentence_eval_ids"]) + 20 + len(planted_yes)
+    from evals.run_evals import posting_eval_rows
+    assert len(full) == len(split["sentence_eval_ids"]) + len(posting_eval_rows()) + len(planted_yes)
     assert pool_ids().isdisjoint({r["id"] for r in full})
     assert sum(r["level"] == "sentence" for r in full) == len(split["sentence_eval_ids"])
 
@@ -119,3 +120,33 @@ def test_fake_llm_dry_run_writes_results_and_keeps_files_untouched(tmp_path):
     saved = json.loads((tmp_path / summary["run_id"] / "summary.json").read_text())
     assert saved["row_ids"][-1] == "grainger_ds_intern"
     assert pool_ids().isdisjoint(saved["row_ids"])
+    cache = (tmp_path / summary["run_id"] / "llm_responses.jsonl").read_text()
+    assert len(cache.splitlines()) == 10
+    assert "api_key" not in cache
+    assert "AIza" not in cache
+
+
+def test_rescore_keeps_labels_and_only_flips_the_authorized_verdict():
+    row = {
+        "id": "x",
+        "origin": "real",
+        "level": "sentence",
+        "id_prefix": "r",
+        "gold_label": "silent",
+        "gold_verdict": "NOT MENTIONED",
+        "gold_evidence_source": "employer_text",
+        "gold_mandatory": "na",
+        "keywords": {
+            "pred_label": "authorized_to_work_only",
+            "pred_verdict": "OPEN WITH RISK",
+            "pred_evidence_source": "employer_text",
+            "reason": "authorized_to_work_only",
+        },
+        "llm": None,
+    }
+    current = rescore_authorized([row], "keywords", "OPEN WITH RISK")
+    opened = rescore_authorized([row], "keywords", "OPEN")
+    assert current["per_label"] == opened["per_label"]
+    assert current["false_open"]["count"] == 0
+    assert opened["false_open"]["count"] == 1
+    assert current["false_closed"] == opened["false_closed"]

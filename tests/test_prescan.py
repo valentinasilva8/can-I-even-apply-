@@ -119,6 +119,23 @@ def test_platform_field_is_weaker_and_separate_from_employer_text():
     assert "US work authorization required" in hit.evidence_quote
 
 
+def test_platform_welcome_beats_employer_authorization():
+    text = ("At a glance\nEligible for visa sponsorship\nJob description\n"
+            "Authorization to work in the United States.\n")
+    hit = prescan(text)
+    assert hit.category == "explicitly_welcomes"
+    assert hit.evidence_source == "platform_field"
+    assert "Eligible for visa sponsorship" in hit.evidence_quote
+
+
+def test_employer_refusal_still_beats_a_platform_welcome():
+    text = ("At a glance\nEligible for visa sponsorship\nJob description\n"
+            "Visa sponsorship is not available for this role.\n")
+    hit = prescan(text)
+    assert hit.category == "no_sponsorship_offered"
+    assert hit.evidence_source == "employer_text"
+
+
 def test_employer_text_beats_the_same_category_in_a_platform_field():
     text = ("At a glance\nUS work authorization required\nJob description\n"
             "Applicants must be authorized to work in the United States.\n")

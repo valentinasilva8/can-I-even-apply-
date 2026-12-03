@@ -160,6 +160,34 @@ def test_d031_other_role_combinations_stay_open_with_risk():
 def test_explicit_welcome_is_open():
     verdict = combine(rule("explicitly_welcomes"), llm("explicitly_welcomes"), "OPT", WEAK, "full_time")
     assert verdict.verdict == OPEN
+    assert verdict.note == ""
+
+
+def test_authorization_does_not_contradict_a_platform_welcome():
+    from_rule = combine(
+        rule("explicitly_welcomes", source="platform_field"),
+        llm("authorized_to_work_only", source="employer_text"),
+        "OPT", SOME, "full_time",
+    )
+    assert from_rule.verdict == OPEN
+    assert from_rule.evidence_source == "platform_field"
+    assert "Handshake badge" in from_rule.note
+    assert from_rule.reason == "explicit_welcome"
+    from_model = combine(
+        rule("authorized_to_work_only", source="employer_text"),
+        llm("explicitly_welcomes", source="platform_field"),
+        "OPT", SOME, "full_time",
+    )
+    assert from_model.verdict == OPEN
+    assert from_model.evidence_source == "platform_field"
+    assert "Handshake badge" in from_model.note
+    contradicted = combine(
+        rule("no_sponsorship_offered"),
+        llm("explicitly_welcomes", source="platform_field"),
+        "OPT", SOME, "full_time",
+    )
+    assert contradicted.verdict == UNCLEAR
+    assert contradicted.reason == "rule_llm_disagree"
 
 
 def test_preferred_clearance_from_the_model_is_not_mentioned():

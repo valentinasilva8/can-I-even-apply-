@@ -195,8 +195,13 @@ def sentences(text: str):
     return out
 
 
+def is_eeo_sentence(sent: str) -> bool:
+    """Equal-opportunity boilerplate. Naming citizenship or immigration status does not change that."""
+    return bool(_EEO.search(sent or ""))
+
+
 def _is_eeo(sent: str) -> bool:
-    return bool(_EEO.search(sent))
+    return is_eeo_sentence(sent)
 
 
 def _names_f1_opt_cpt(sent: str) -> bool:
@@ -252,8 +257,10 @@ def _classify_sentence(sent: str):
     return None
 
 
-# Lower rank wins. Employer text beats a platform field. A platform welcome cannot override
-# employer text that only asks for authorization.
+# Lower rank wins. A restriction that contradicts a welcome beats the welcome.
+# Work authorization does not contradict a sponsorship badge, so a welcome,
+# including a platform badge, beats authorized_to_work_only (D-081).
+# Only employer text can close (D-069).
 _RANK = {
     ("citizenship_or_clearance_required", "employer_text"): 0,
     ("citizenship_or_clearance_required", "platform_field"): 1,
@@ -261,9 +268,9 @@ _RANK = {
     ("excludes_f1_students", "platform_field"): 3,
     ("no_sponsorship_offered", "employer_text"): 4,
     ("no_sponsorship_offered", "platform_field"): 5,
-    ("authorized_to_work_only", "employer_text"): 6,
-    ("explicitly_welcomes", "employer_text"): 7,
-    ("explicitly_welcomes", "platform_field"): 8,
+    ("explicitly_welcomes", "employer_text"): 6,
+    ("explicitly_welcomes", "platform_field"): 7,
+    ("authorized_to_work_only", "employer_text"): 8,
     ("authorized_to_work_only", "platform_field"): 9,
 }
 _EXPLICIT = {
