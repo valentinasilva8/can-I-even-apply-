@@ -1,0 +1,196 @@
+{
+  "fetch_date": "2026-12-04",
+  "saved": [
+    {
+      "id": "uscis-opt",
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "title": "Optional Practical Training (OPT) for F-1 Students | USCIS",
+      "fetch_date": "2026-12-04",
+      "chars": 8621,
+      "truncated": false
+    },
+    {
+      "id": "uscis-stem-opt",
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt",
+      "title": "Optional Practical Training Extension for STEM Students (STEM OPT) | USCIS",
+      "fetch_date": "2026-12-04",
+      "chars": 12229,
+      "truncated": false
+    },
+    {
+      "id": "uscis-h1b",
+      "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+      "title": "H-1B Specialty Occupations | USCIS",
+      "fetch_date": "2026-12-04",
+      "chars": 23857,
+      "truncated": true
+    },
+    {
+      "id": "uscis-h1b-cap",
+      "url": "https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/h-1b-cap-season",
+      "title": "H-1B Cap Season | USCIS",
+      "fetch_date": "2026-12-04",
+      "chars": 23896,
+      "truncated": true
+    },
+    {
+      "id": "uscis-h1b-faq",
+      "url": "https://www.uscis.gov/newsroom/alerts/h-1b-faq",
+      "title": "H-1B FAQ | USCIS",
+      "fetch_date": "2026-12-04",
+      "chars": 3673,
+      "truncated": false
+    },
+    {
+      "id": "uscis-proclamation",
+      "url": "https://www.uscis.gov/newsroom/alerts/presidential-proclamation-on-restriction-on-entry-of-certain-nonimmigrant-workers",
+      "title": "Presidential Proclamation on Restriction on Entry of Certain Nonimmigrant Workers | USCIS",
+      "fetch_date": "2026-12-04",
+      "chars": 2483,
+      "truncated": false
+    },
+    {
+      "id": "uscis-weighted-selection",
+      "url": "https://www.uscis.gov/newsroom/news-releases/dhs-changes-process-for-awarding-h-1b-work-visas-to-better-protect-american-workers",
+      "title": "DHS Changes Process for Awarding H-1B Work Visas to Better Protect American Workers | USCIS",
+      "fetch_date": "2026-12-04",
+      "chars": 3253,
+      "truncated": false
+    },
+    {
+      "id": "sits-cpt",
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
+      "title": "F-1 Curricular Practical Training (CPT) | Study in the States",
+      "fetch_date": "2026-12-04",
+      "chars": 13775,
+      "truncated": false
+    },
+    {
+      "id": "sits-opt",
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-optional-practical-training-opt",
+      "title": "F-1 Optional Practical Training (OPT) | Study in the States",
+      "fetch_date": "2026-12-04",
+      "chars": 21351,
+      "truncated": false
+    },
+    {
+      "id": "sits-training",
+      "url": "https://studyinthestates.dhs.gov/students/training-opportunities-in-the-united-states",
+      "title": "Training Opportunities in the United States | Study in the States",
+      "fetch_date": "2026-12-04",
+      "chars": 5856,
+      "truncated": false
+    },
+    {
+      "id": "sits-apply",
+      "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+      "title": "Applying for Practical Training | Study in the States",
+      "fetch_date": "2026-12-04",
+      "chars": 14491,
+      "truncated": false
+    },
+    {
+      "id": "sits-stem-eligibility",
+      "url": "https://studyinthestates.dhs.gov/stem-opt-hub/for-students/students-determining-stem-opt-extension-eligibility",
+      "title": "Students: Determining STEM OPT Extension Eligibility | Study in the States",
+      "fetch_date": "2026-12-04",
+      "chars": 4158,
+      "truncated": false
+    },
+    {
+      "id": "sits-i983",
+      "url": "https://studyinthestates.dhs.gov/stem-opt-hub/for-students/students-and-the-form-i-983",
+      "title": "Students and the Form I-983 | Study in the States",
+      "fetch_date": "2026-12-04",
+      "chars": 8198,
+      "truncated": false
+    },
+    {
+      "id": "sits-stem-hub",
+      "url": "https://studyinthestates.dhs.gov/stem-opt-hub",
+      "title": "STEM OPT Hub | Study in the States",
+      "fetch_date": "2026-12-04",
+      "chars": 2577,
+      "truncated": false
+    },
+    {
+      "id": "ice-practical-training",
+      "url": "https://www.ice.gov/sevis/practical-training",
+      "title": "Practical Training | ICE",
+      "fetch_date": "2026-12-04",
+      "chars": 5631,
+      "truncated": false
+    },
+    {
+      "id": "ice-sevis",
+      "url": "https://www.ice.gov/sevis",
+      "title": "Student and Exchange Visitor Program | ICE",
+      "fetch_date": "2026-12-04",
+      "chars": 6093,
+      "truncated": false
+    },
+    {
+      "id": "dol-wages",
+      "url": "https://www.dol.gov/agencies/eta/foreign-labor/wages",
+      "title": "Prevailing Wage Information and Resources | U.S. Department of Labor",
+      "fetch_date": "2026-12-04",
+      "chars": 9628,
+      "truncated": false
+    },
+    {
+      "id": "dol-h1b",
+      "url": "https://www.dol.gov/agencies/eta/foreign-labor/programs/h-1b",
+      "title": "H-1B, H-1B1 and E-3 Specialty (Professional) Workers | U.S. Department of Labor",
+      "fetch_date": "2026-12-04",
+      "chars": 8017,
+      "truncated": false
+    },
+    {
+      "id": "dol-prevailing-wage",
+      "url": "https://flag.dol.gov/programs/prevailingwages",
+      "title": "Prevailing Wages | Flag.dol.gov",
+      "fetch_date": "2026-12-04",
+      "chars": 4554,
+      "truncated": false
+    },
+    {
+      "id": "fr-proclamation-11069",
+      "url": "https://www.federalregister.gov/documents/full_text/html/2026/09/23/2026-19554.html",
+      "title": "Restriction on Entry of Certain Nonimmigrant Workers",
+      "fetch_date": "2026-12-04",
+      "chars": 12520,
+      "truncated": false
+    },
+    {
+      "id": "fr-h1b-fee-proposed",
+      "url": "https://www.federalregister.gov/documents/full_text/html/2026/08/25/2026-17324.html",
+      "title": "Fee for Certain H-1B Petitions",
+      "fetch_date": "2026-12-04",
+      "chars": 23176,
+      "truncated": true
+    }
+  ],
+  "skipped": [
+    {
+      "id": "isso-cpt",
+      "url": "https://isso.columbia.edu/content/f-1-cpt-curricular-practical-training",
+      "reason": "HTTP 403"
+    },
+    {
+      "id": "isso-opt-post",
+      "url": "https://isso.columbia.edu/content/f-1-opt-optional-practical-training-after-your-degree-program",
+      "reason": "HTTP 403"
+    },
+    {
+      "id": "isso-opt-pre",
+      "url": "https://isso.columbia.edu/content/f-1-opt-optional-practical-training-during-your-degree-program",
+      "reason": "HTTP 403"
+    },
+    {
+      "id": "isso-stem",
+      "url": "https://isso.columbia.edu/content/f-1-stem-opt-extension",
+      "reason": "HTTP 403"
+    }
+  ],
+  "pages": 21
+}

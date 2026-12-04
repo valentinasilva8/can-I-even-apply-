@@ -1,0 +1,307 @@
+{
+  "spots": [
+    {
+      "situation": "CPT",
+      "role_type": "internship",
+      "category": "authorized_to_work_only",
+      "query": "Official guidance for an F-1 student. Situation: CPT. Role type: internship. Posting category: authorized_to_work_only. OPT and CPT are permission to work in the United States. H-1B sponsorship is a separate later step.",
+      "fee_query": "H-1B $100,000 payment, whether it applies to a change of status inside the United States, the proposed additional cap-subject fee, and wage level I in the weighted H-1B selection.",
+      "cost_usd": 2e-05,
+      "input_tokens": 100,
+      "hits": [
+        {
+          "id": "sits-cpt-000",
+          "title": "F-1 Curricular Practical Training (CPT) | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
+          "fetch_date": "2026-12-04",
+          "score": 0.7753
+        },
+        {
+          "id": "ice-practical-training-001",
+          "title": "Practical Training | ICE",
+          "url": "https://www.ice.gov/sevis/practical-training",
+          "fetch_date": "2026-12-04",
+          "score": 0.7734
+        },
+        {
+          "id": "sits-apply-002",
+          "title": "Applying for Practical Training | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+          "fetch_date": "2026-12-04",
+          "score": 0.7722
+        },
+        {
+          "id": "uscis-opt-000",
+          "title": "Optional Practical Training (OPT) for F-1 Students | USCIS",
+          "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+          "fetch_date": "2026-12-04",
+          "score": 0.7621
+        },
+        {
+          "id": "sits-cpt-002",
+          "title": "F-1 Curricular Practical Training (CPT) | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
+          "fetch_date": "2026-12-04",
+          "score": 0.7543
+        },
+        {
+          "id": "uscis-h1b-faq-000",
+          "title": "H-1B FAQ | USCIS",
+          "url": "https://www.uscis.gov/newsroom/alerts/h-1b-faq",
+          "fetch_date": "2026-12-04",
+          "score": 0.8135
+        },
+        {
+          "id": "uscis-h1b-faq-001",
+          "title": "H-1B FAQ | USCIS",
+          "url": "https://www.uscis.gov/newsroom/alerts/h-1b-faq",
+          "fetch_date": "2026-12-04",
+          "score": 0.8109
+        },
+        {
+          "id": "uscis-h1b-000",
+          "title": "H-1B Specialty Occupations | USCIS",
+          "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+          "fetch_date": "2026-12-04",
+          "score": 0.8092
+        }
+      ]
+    },
+    {
+      "situation": "STEM OPT",
+      "role_type": "full_time",
+      "category": "explicitly_welcomes",
+      "query": "Official guidance for an F-1 student. Situation: STEM OPT. Role type: full_time. Posting category: explicitly_welcomes. OPT, CPT, STEM OPT, the Form I-983, and E-Verify when an employer offers training or sponsorship.",
+      "fee_query": "H-1B $100,000 payment, whether it applies to a change of status inside the United States, the proposed additional cap-subject fee, and wage level I in the weighted H-1B selection.",
+      "cost_usd": 2.0800000000000004e-05,
+      "input_tokens": 104,
+      "hits": [
+        {
+          "id": "uscis-stem-opt-008",
+          "title": "Optional Practical Training Extension for STEM Students (STEM OPT) | USCIS",
+          "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt",
+          "fetch_date": "2026-12-04",
+          "score": 0.7832
+        },
+        {
+          "id": "sits-stem-hub-000",
+          "title": "STEM OPT Hub | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/stem-opt-hub",
+          "fetch_date": "2026-12-04",
+          "score": 0.775
+        },
+        {
+          "id": "uscis-stem-opt-009",
+          "title": "Optional Practical Training Extension for STEM Students (STEM OPT) | USCIS",
+          "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt",
+          "fetch_date": "2026-12-04",
+          "score": 0.7708
+        },
+        {
+          "id": "uscis-stem-opt-005",
+          "title": "Optional Practical Training Extension for STEM Students (STEM OPT) | USCIS",
+          "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt",
+          "fetch_date": "2026-12-04",
+          "score": 0.769
+        },
+        {
+          "id": "sits-opt-000",
+          "title": "F-1 Optional Practical Training (OPT) | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-optional-practical-training-opt",
+          "fetch_date": "2026-12-04",
+          "score": 0.7681
+        },
+        {
+          "id": "uscis-h1b-faq-000",
+          "title": "H-1B FAQ | USCIS",
+          "url": "https://www.uscis.gov/newsroom/alerts/h-1b-faq",
+          "fetch_date": "2026-12-04",
+          "score": 0.8135
+        },
+        {
+          "id": "uscis-h1b-faq-001",
+          "title": "H-1B FAQ | USCIS",
+          "url": "https://www.uscis.gov/newsroom/alerts/h-1b-faq",
+          "fetch_date": "2026-12-04",
+          "score": 0.8109
+        },
+        {
+          "id": "uscis-h1b-000",
+          "title": "H-1B Specialty Occupations | USCIS",
+          "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+          "fetch_date": "2026-12-04",
+          "score": 0.8092
+        }
+      ]
+    },
+    {
+      "situation": "OPT",
+      "role_type": "full_time",
+      "category": "no_sponsorship_offered",
+      "query": "Official guidance for an F-1 student. Situation: OPT. Role type: full_time. Posting category: no_sponsorship_offered. Working on OPT or CPT when an employer will not file an H-1B, and what happens when OPT ends.",
+      "fee_query": "H-1B $100,000 payment, whether it applies to a change of status inside the United States, the proposed additional cap-subject fee, and wage level I in the weighted H-1B selection.",
+      "cost_usd": 2.0600000000000003e-05,
+      "input_tokens": 103,
+      "hits": [
+        {
+          "id": "uscis-opt-000",
+          "title": "Optional Practical Training (OPT) for F-1 Students | USCIS",
+          "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+          "fetch_date": "2026-12-04",
+          "score": 0.7747
+        },
+        {
+          "id": "sits-opt-000",
+          "title": "F-1 Optional Practical Training (OPT) | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-optional-practical-training-opt",
+          "fetch_date": "2026-12-04",
+          "score": 0.7687
+        },
+        {
+          "id": "ice-practical-training-001",
+          "title": "Practical Training | ICE",
+          "url": "https://www.ice.gov/sevis/practical-training",
+          "fetch_date": "2026-12-04",
+          "score": 0.7632
+        },
+        {
+          "id": "sits-apply-005",
+          "title": "Applying for Practical Training | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+          "fetch_date": "2026-12-04",
+          "score": 0.7499
+        },
+        {
+          "id": "uscis-opt-002",
+          "title": "Optional Practical Training (OPT) for F-1 Students | USCIS",
+          "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+          "fetch_date": "2026-12-04",
+          "score": 0.7465
+        },
+        {
+          "id": "uscis-h1b-faq-000",
+          "title": "H-1B FAQ | USCIS",
+          "url": "https://www.uscis.gov/newsroom/alerts/h-1b-faq",
+          "fetch_date": "2026-12-04",
+          "score": 0.8135
+        },
+        {
+          "id": "uscis-h1b-faq-001",
+          "title": "H-1B FAQ | USCIS",
+          "url": "https://www.uscis.gov/newsroom/alerts/h-1b-faq",
+          "fetch_date": "2026-12-04",
+          "score": 0.8109
+        },
+        {
+          "id": "uscis-h1b-000",
+          "title": "H-1B Specialty Occupations | USCIS",
+          "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+          "fetch_date": "2026-12-04",
+          "score": 0.8092
+        }
+      ]
+    },
+    {
+      "situation": "OPT",
+      "role_type": "full_time",
+      "category": "citizenship_or_clearance_required",
+      "query": "Official guidance for an F-1 student. Situation: OPT. Role type: full_time. Posting category: citizenship_or_clearance_required. F-1 practical training is permission to work. A job that requires citizenship or a security clearance follows a different rule.",
+      "fee_query": null,
+      "cost_usd": 1.1000000000000001e-05,
+      "input_tokens": 55,
+      "hits": [
+        {
+          "id": "ice-practical-training-001",
+          "title": "Practical Training | ICE",
+          "url": "https://www.ice.gov/sevis/practical-training",
+          "fetch_date": "2026-12-04",
+          "score": 0.7908
+        },
+        {
+          "id": "uscis-opt-000",
+          "title": "Optional Practical Training (OPT) for F-1 Students | USCIS",
+          "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+          "fetch_date": "2026-12-04",
+          "score": 0.7848
+        },
+        {
+          "id": "sits-opt-000",
+          "title": "F-1 Optional Practical Training (OPT) | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-optional-practical-training-opt",
+          "fetch_date": "2026-12-04",
+          "score": 0.7725
+        },
+        {
+          "id": "sits-apply-000",
+          "title": "Applying for Practical Training | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+          "fetch_date": "2026-12-04",
+          "score": 0.7643
+        },
+        {
+          "id": "sits-training-001",
+          "title": "Training Opportunities in the United States | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/students/training-opportunities-in-the-united-states",
+          "fetch_date": "2026-12-04",
+          "score": 0.7568
+        },
+        {
+          "id": "ice-practical-training-000",
+          "title": "Practical Training | ICE",
+          "url": "https://www.ice.gov/sevis/practical-training",
+          "fetch_date": "2026-12-04",
+          "score": 0.7552
+        },
+        {
+          "id": "sits-apply-001",
+          "title": "Applying for Practical Training | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+          "fetch_date": "2026-12-04",
+          "score": 0.7521
+        },
+        {
+          "id": "sits-training-000",
+          "title": "Training Opportunities in the United States | Study in the States",
+          "url": "https://studyinthestates.dhs.gov/students/training-opportunities-in-the-united-states",
+          "fetch_date": "2026-12-04",
+          "score": 0.7521
+        }
+      ]
+    }
+  ],
+  "guidance": {
+    "situation": "OPT",
+    "category": "no_sponsorship_offered",
+    "role_type": "full_time",
+    "prompt": "app/rag/prompts.py GUIDANCE_SYSTEM after the fee-claim sentence",
+    "ok": true,
+    "parse_error": null,
+    "cost_usd": 0.0068565,
+    "input_tokens": 3591,
+    "output_tokens": 196,
+    "claims": [
+      {
+        "text": "Optional practical training is temporary employment that must directly relate to an F-1 student's major area of study.",
+        "chunk_id": "uscis-opt-000",
+        "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+        "title": "Optional Practical Training (OPT) for F-1 Students | USCIS",
+        "fetch_date": "2026-12-04"
+      },
+      {
+        "text": "For post-completion OPT, you must file Form I-765 with USCIS within 30 days after your DSO enters the recommendation into SEVIS.",
+        "chunk_id": "sits-apply-005",
+        "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+        "title": "Applying for Practical Training | Study in the States",
+        "fetch_date": "2026-12-04"
+      },
+      {
+        "text": "DHS will comply with a court order that vacated guidance implementing the $100,000 payment requirement for certain H-1B petitions while it considers next steps.",
+        "chunk_id": "uscis-h1b-faq-000",
+        "url": "https://www.uscis.gov/newsroom/alerts/h-1b-faq",
+        "title": "H-1B FAQ | USCIS",
+        "fetch_date": "2026-12-04"
+      }
+    ],
+    "rejected": []
+  }
+}

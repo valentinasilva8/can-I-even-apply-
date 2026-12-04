@@ -1,0 +1,86 @@
+"""Offline corpus text: allowlist, HTML extraction, chunk metadata. No network."""
+from offline.corpus_text import chunk_page, extract_html, read_page, render_page
+from offline.sources import PAGES, SourceRejected, assert_allowed
+
+
+def test_allowlist_accepts_official_hosts_and_rejects_others():
+    assert assert_allowed("https://www.uscis.gov/opt") == "www.uscis.gov"
+    assert assert_allowed("https://studyinthestates.dhs.gov/students") == "studyinthestates.dhs.gov"
+    assert assert_allowed("https://isso.columbia.edu/content/f-1-stem-opt-extension") == "isso.columbia.edu"
+    assert assert_allowed("https://www.federalregister.gov/documents/x") == "www.federalregister.gov"
+    for url in ("https://example.com/uscis.gov", "https://uscis.gov.evil.test/opt", "notaurl", "file:///tmp/x"):
+        try:
+            assert_allowed(url)
+        except SourceRejected:
+            continue
+        raise AssertionError(f"allowed a non-corpus URL: {url}")
+
+
+def test_every_listed_page_is_on_the_allowlist():
+    assert len(PAGES) >= 15
+    ids = [p["id"] for p in PAGES]
+    assert len(ids) == len(set(ids))
+    for page in PAGES:
+        assert_allowed(page["url"])
+
+
+def test_extract_html_drops_nav_script_and_site_banner():
+    html = """
+    <html><head><title>OPT for F-1 Students | USCIS</title>
+    <script>secret tracker</script></head>
+    <body><nav>Home Jobs</nav>
+    <p>Skip to main content</p>
+    <p>An official website of the United States government</p>
+    <h1>Optional Practical Training</h1>
+    <p>OPT is permission to work in a job related to the student's major.</p>
+    <footer>Contact us</footer></body></html>
+    """
+    extracted = extract_html(html)
+    assert extracted["title"] == "OPT for F-1 Students | USCIS"
+    assert "permission to work" in extracted["text"]
+    assert "secret tracker" not in extracted["text"]
+    assert "Skip to main content" not in extracted["text"]
+    assert "official website of the United States government" not in extracted["text"]
+    assert "Home Jobs" not in extracted["text"]
+    assert "Contact us" not in extracted["text"]
+
+
+def test_page_roundtrip_keeps_url_title_and_fetch_date():
+    page = {
+        "id": "uscis-opt",
+        "source": "uscis",
+        "url": "https://www.uscis.gov/opt",
+        "title": 'OPT "F-1"',
+        "fetch_date": "2026-12-04",
+        "text": "A" * 400,
+        "truncated": False,
+    }
+    loaded = read_page(render_page(page))
+    assert loaded["url"] == page["url"]
+    assert loaded["title"] == page["title"]
+    assert loaded["fetch_date"] == "2026-12-04"
+    assert loaded["text"] == page["text"]
+    chunks = chunk_page(loaded)
+    assert len(chunks) == 1
+    assert chunks[0]["id"] == "uscis-opt-000"
+    assert chunks[0]["url"] == page["url"]
+    assert chunks[0]["title"] == page["title"]
+    assert chunks[0]["fetch_date"] == "2026-12-04"
+
+
+def test_long_page_splits_and_each_chunk_cites_the_page():
+    paragraph = "Students on F-1 status may work only with the right authorization. " * 40
+    page = {
+        "id": "sits-opt",
+        "url": "https://studyinthestates.dhs.gov/opt",
+        "title": "OPT",
+        "fetch_date": "2026-12-04",
+        "text": "\n\n".join([paragraph, paragraph, paragraph]),
+    }
+    chunks = chunk_page(page)
+    assert len(chunks) >= 2
+    assert [c["id"] for c in chunks] == [f"sits-opt-{i:03d}" for i in range(len(chunks))]
+    for chunk in chunks:
+        assert chunk["url"] == page["url"]
+        assert chunk["fetch_date"] == page["fetch_date"]
+        assert len(chunk["text"]) >= 280
