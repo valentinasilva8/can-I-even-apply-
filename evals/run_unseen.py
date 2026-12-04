@@ -11,6 +11,7 @@ The manifest uses the same columns as data/examples/postings/MANIFEST.csv.
 """
 import argparse
 import csv
+import json
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -120,6 +121,32 @@ def _view(result, pred_label, pred_verdict, pred_source):
         "pred_label": pred_label,
         "pred_verdict": pred_verdict,
         "pred_evidence_source": pred_source,
+    }
+
+
+def row_record(result: dict) -> dict:
+    """One posting, gold versus each method. No posting text and no API key."""
+    llm = result.get("llm") or {}
+    keywords = result["keywords"]
+    return {
+        "id": result["id"],
+        "gold_label": result["gold_label"],
+        "gold_verdict": result["gold_verdict"],
+        "gold_evidence_source": result["gold_evidence_source"],
+        "keywords_label": keywords["pred_label"],
+        "keywords_verdict": keywords["pred_verdict"],
+        "llm_label": llm.get("pred_label"),
+        "llm_only_verdict": llm.get("llm_only_verdict"),
+        "llm_plus_rules_verdict": llm.get("llm_plus_rules_verdict"),
+        "llm_evidence_source": llm.get("pred_evidence_source"),
+        "evidence_quote": llm.get("evidence_quote"),
+        "cost_usd": llm.get("cost_usd"),
+        "latency_s": llm.get("latency_s"),
+        "input_tokens": llm.get("input_tokens"),
+        "output_tokens": llm.get("output_tokens"),
+        "model": llm.get("model"),
+        "reasoning_effort": llm.get("reasoning_effort"),
+        "parse_error": llm.get("parse_error"),
     }
 
 
@@ -240,6 +267,9 @@ def main(argv=None):
     out_dir = args.out_root / summary["run_id"]
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "report.md").write_text(text, encoding="utf-8")
+    with (out_dir / "rows.jsonl").open("w", encoding="utf-8") as handle:
+        for result in summary["results"]:
+            handle.write(json.dumps(row_record(result), ensure_ascii=False) + "\n")
     previous = args.results.read_text(encoding="utf-8") if args.results.exists() else "# Unseen postings\n\n"
     if not previous.endswith("\n"):
         previous += "\n"
