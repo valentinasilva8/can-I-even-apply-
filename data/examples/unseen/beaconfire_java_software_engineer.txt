@@ -1,0 +1,42 @@
+BeaconFire
+Information Technology
+Java Software Engineer
+Posted 5 hours ago∙Apply by December 24, 2026 at 11:59 PM
+Save
+Share
+Quick apply
+At a glance
+$65 - 80K/yr
+Medical, dental, vision
+Onsite∙Jersey City, NJ
+Job
+Full-time
+US work authorization required
+Eligible for visa sponsorship and open to candidates with OPT/CPT
+Job description
+Beaconfire is hiring a Java Software Engineer to build applications and write scalable, secure, maintainable code. You'll use Java/JEE, Angular 2+, React.js, SQL, Spring, TypeScript, MongoDB, and Express.js. Ideal for candidates with a Master's in CS and 0 - 1 years of Java experience.
+About the Company
+Beaconfire is based in Central NJ, specializing in Software Development, Web Development, and Business Intelligence. The company is looking for candidates with a strong background in Software Engineering or Computer Science for a Java / Software Developer position.
+About the Role
+The Java / Software / MERN / MEAN Engineer will be responsible for developing applications and writing scalable, secure, maintainable code that powers clients’ platforms.
+Responsibilities
+Develop applications using Java/JEE (and higher), Angular 2+, React.js, SQL, Spring, HTML5, CSS, JavaScript, TypeScript, MongoDB, Express.js, among other tools.
+Write scalable, secure, maintainable code that powers clients’ platforms.
+Create, deploy, and maintain automated system tests.
+Work with Testers to understand defects opened and resolve them in a timely manner.
+Support continuous improvement by investigating alternatives and technologies and presenting these for architectural review.
+Collaborate effectively with other team members to accomplish shared user story and sprint goals.
+Qualifications
+Experience in programming languages: Java, JavaScript, and Python.
+Decent understanding of the software development life cycle (SDLC).
+Basic programming skills using object-oriented programming (OOP) languages with in-depth knowledge of common APIs and data structures like Collections, Maps, Lists, Sets, etc.
+Knowledge of relational databases (e.g., SQL Server, Oracle) and basic SQL query language skills.
+Required Skills
+Master’s Degree in Computer Science (CS).
+0 - 1 year of practical experience in Java coding.
+Experience using Spring, Maven, and Angular frameworks, HTML, CSS.
+Knowledge of other contemporary Java technologies (e.g., WebLogic, RabbitMQ, Tomcat, etc.).
+Knowledge of JSP, J2EE, and JDBC.
+Location: Remote to start
+Salary: $65,000.00 to $80,000.00 /year
+BeaconFire is an e-verified company, and we provide H1B visa sponsorship to all qualified international candidates.

@@ -1,0 +1,37 @@
+Samsung Research America
+Electronic & Computer Hardware
+(#8969975002) 2027 Summer Intern, AI Wireless Research
+Posted 1 hour ago∙Apply by January 3, 2027 at 2:59 AM
+Save
+Share
+Apply
+At a glance
+$48 - 63/yr
+Medical, dental, vision
+Onsite∙Berkeley Heights, NJ
+Internship
+Full-time∙May 3, 2027  -  September 24, 2027
+US work authorization required
+Eligible for visa sponsorship and open to candidates with OPT/CPT
+Job description
+Lab Summary: The Standards & Mobility Innovation team is committed to developing technologies that enable ubiquitous access to information and provide immersive multimedia experiences for mobility users.
+Our research focuses on the following areas:
+Wireless standards and emerging technologies including 5G/6G, Wi-Fi, FiRa/UWB, MPEG, AOM, CSA Matter, CSA ACWG, CCC, etc.
+RF & fast prototyping of 5G and IEEE 802 wireless systems and/or use cases.
+Multimedia standards and technology including VR, HDR, All-IP delivery.
+IoT standards and Smart Home connectivity/sensing technologies.
+Position Summary:  Join the SMI lab of Samsung Research America to contribute to the development of Samsung's vision of next generation of wireless communication technologies. The successful candidate will conduct cutting-edge research at the intersection of artificial intelligence, machine learning, wireless communications, and networks, with a particular focus on AI-driven network automation.
+Position Responsibilities
+Conduct research on applying AI/ML techniques to Radio Access Network (RAN) optimization.   
+Design, develop, and implement AI/ML-based algorithms for key AI-RAN use cases including channel estimation, channel prediction, resource allocation and etc.  
+Collaborate with cross-functional teams to integrate AI/ML solutions into wireless systems, and evaluate end-to-end performance with AI-in-the-loop simulations or prototyping.
+Prepare technical reports, and presentations on research findings.  
+Required Skills
+Currently pursuing Ph.D. in Electrical Engineering, Computer Science or a related discipline
+Deep understanding of AI/ML algorithms (e.g. MLP, CNN, RNN, Transformer, World Models), as well as statistical learning methods (e.g. XGBoost, RF, SVM etc.).
+Excellent working knowledge using Python and Python based ML modules such as Scikit-learn, TensorFlow, PyTorch and Pandas libraries.
+Have prior experience developing AI/ML algorithms for solving challenging problems preferably in wireless communication system design.
+Hands-on experience with RAN simulation tools or platform such as NVIDIA AODT, Sionna/ PyAerial.
+Strong technical foundation in wireless communication systems and RAN technologies including LTE, 5G NR, MIMO, and OFDM.
+Outstanding verbal and written communication skills.
+This position is open to candidates who are legally authorized to work in the United States.
