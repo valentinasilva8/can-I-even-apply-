@@ -2,6 +2,10 @@
 # Settings live in this file only, never in environment variables.
 # Production does not use this file: it uses config.prod.yaml inside the image (D-045).
 
+# local or dev: GET /fixtures/cards/{name} is registered for UI work.
+# config.prod.yaml does not set this, and an in-image config never registers the route.
+env: local
+
 llm:
   # gemini: Gemini API key below (dev and evals). vertex_ai: Vertex with your gcloud ADC login.
   route: gemini

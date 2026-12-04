@@ -1,0 +1,273 @@
+{
+  "verdict": "OPEN WITH RISK",
+  "note": "You likely qualify for the internship on CPT, because CPT is work authorization. The posting does not say whether a return offer would include H-1B sponsorship.",
+  "evidence": {
+    "quote": "US work authorization required",
+    "source": "platform_field"
+  },
+  "platform_only_note": "This line is a Handshake summary, not the employer's own words. The job description does not mention sponsorship, OPT, or CPT, so this is not a hard block.",
+  "situation": "CPT",
+  "situation_warnings": [
+    {
+      "text": "CPT and OPT are work authorization, so you likely qualify for this internship. The posting does not say whether a later return offer would include sponsorship."
+    },
+    {
+      "text": "This internship can be CPT. A return offer after graduation is a separate question, and it may need OPT and then an H-1B."
+    }
+  ],
+  "role_title": "Data Science Intern",
+  "employer_name": "Grainger",
+  "history_purpose": "explains_wording",
+  "history_strength": "strong entry-level history",
+  "history_strength_line": "History strength: strong entry-level history. 26 filings at the entry-level wage tier (Level I) in FY2025 to FY2026, 13 of them for new employment.",
+  "history": {
+    "family_name": "Grainger",
+    "legal_names": [
+      "W.W. Grainger, Inc."
+    ],
+    "found": true,
+    "role_family": "Data Scientists",
+    "soc_codes": [
+      "15-2051"
+    ],
+    "state": "IL",
+    "state_name": "Illinois",
+    "by_year": [
+      {
+        "fiscal_year": 2023,
+        "filings": 48,
+        "level_i": 9,
+        "new_employment": 20,
+        "level_i_new_employment": 4,
+        "worker_positions": 55
+      },
+      {
+        "fiscal_year": 2024,
+        "filings": 55,
+        "level_i": 11,
+        "new_employment": 24,
+        "level_i_new_employment": 5,
+        "worker_positions": 64
+      },
+      {
+        "fiscal_year": 2025,
+        "filings": 62,
+        "level_i": 14,
+        "new_employment": 28,
+        "level_i_new_employment": 7,
+        "worker_positions": 70
+      },
+      {
+        "fiscal_year": 2026,
+        "filings": 58,
+        "level_i": 12,
+        "new_employment": 26,
+        "level_i_new_employment": 6,
+        "worker_positions": 66
+      }
+    ],
+    "wage_levels": [
+      {
+        "level": "I",
+        "filings": 24
+      },
+      {
+        "level": "II",
+        "filings": 19
+      },
+      {
+        "level": "III",
+        "filings": 11
+      },
+      {
+        "level": "IV",
+        "filings": 4
+      }
+    ],
+    "wage_scope": "role family",
+    "role_family_filings": 58,
+    "role_family_state_level_i": 13,
+    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "charts": {
+    "trend": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs for Grainger, all roles and all states, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs for this employer, all roles and all states, FY2023 to FY2026. Level I is its own series. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+        "data": {
+          "values": [
+            {
+              "fiscal_year": "FY2023",
+              "series": "All certified",
+              "filings": 48
+            },
+            {
+              "fiscal_year": "FY2023",
+              "series": "Level I",
+              "filings": 9
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "All certified",
+              "filings": 55
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "Level I",
+              "filings": 11
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "All certified",
+              "filings": 62
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "Level I",
+              "filings": 14
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "All certified",
+              "filings": 58
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "Level I",
+              "filings": 12
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "fiscal_year",
+            "type": "ordinal",
+            "title": "Fiscal year",
+            "sort": [
+              "FY2023",
+              "FY2024",
+              "FY2025",
+              "FY2026"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": "Series",
+            "scale": {
+              "domain": [
+                "All certified",
+                "Level I"
+              ]
+            }
+          },
+          "xOffset": {
+            "field": "series"
+          }
+        }
+      }
+    },
+    "wage_levels": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs for Data Scientists, all states, by wage level, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs by wage level, FY2023 to FY2026. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+        "data": {
+          "values": [
+            {
+              "wage_level": "Level I",
+              "filings": 24
+            },
+            {
+              "wage_level": "Level II",
+              "filings": 19
+            },
+            {
+              "wage_level": "Level III",
+              "filings": 11
+            },
+            {
+              "wage_level": "Level IV",
+              "filings": 4
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "wage_level",
+            "type": "ordinal",
+            "title": "Wage level",
+            "sort": [
+              "Level I",
+              "Level II",
+              "Level III",
+              "Level IV"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          }
+        }
+      }
+    },
+    "context_line": "Grainger filed 13 entry-level (Level I) H-1Bs for Data Scientists in Illinois in FY2023 to FY2026.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "alternatives": [],
+  "alternatives_chart": null,
+  "guidance_summary": "A platform line that only says U.S. work authorization is required does not close the role. CPT can cover the internship. Sponsorship for a later H-1B is a separate question, and entry-level filings are not a promise about the lottery.",
+  "guidance": [
+    {
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
+      "page_title": "F-1 Curricular Practical Training (CPT)",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "There are two types of F-1 practical training: curricular practical training (CPT) and optional practical training (OPT).",
+      "chunk_id": "studyinthestates-cpt-f1"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "page_title": "Optional Practical Training (OPT) for F-1 Students",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-f1"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+      "page_title": "H-1B Specialty Occupations",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "This nonimmigrant classification applies to people who wish to perform services in a specialty occupation, services of exceptional merit and ability relating to a Department of Defense (DOD) cooperative research and development project, or services as a fashion model of distinguished merit or ability.",
+      "chunk_id": "uscis-h1b-specialty"
+    }
+  ],
+  "ask_recruiter": "Ask the recruiter whether a return offer would include H-1B sponsorship.",
+  "reasoning_effort": "high",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "authorized_to_work_only",
+      "authorized_to_work_only",
+      "authorized_to_work_only"
+    ]
+  },
+  "cost_usd": 0.008,
+  "latency_ms": 2310,
+  "input_tokens": 6200,
+  "output_tokens": 880,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

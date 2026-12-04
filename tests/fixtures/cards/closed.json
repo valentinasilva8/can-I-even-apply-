@@ -1,0 +1,53 @@
+{
+  "verdict": "CLOSED",
+  "note": "",
+  "evidence": {
+    "quote": "Must be a U.S. citizen with the ability to obtain and maintain a U.S. Government security clearance",
+    "source": "employer_text"
+  },
+  "platform_only_note": "",
+  "situation": "CPT",
+  "situation_warnings": [],
+  "role_title": "Machine Learning Intern",
+  "employer_name": "Space Dynamics Laboratory",
+  "history_purpose": "skipped",
+  "history_strength": "",
+  "history_strength_line": "",
+  "history": null,
+  "charts": null,
+  "alternatives": [],
+  "alternatives_chart": null,
+  "guidance_summary": "The employer requires U.S. citizenship and a security clearance. That is a hard block for a student on CPT, OPT, or STEM OPT.",
+  "guidance": [
+    {
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
+      "page_title": "F-1 Curricular Practical Training (CPT)",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "There are two types of F-1 practical training: curricular practical training (CPT) and optional practical training (OPT).",
+      "chunk_id": "studyinthestates-cpt-f1"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "page_title": "Optional Practical Training (OPT) for F-1 Students",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-f1"
+    }
+  ],
+  "ask_recruiter": "This posting is closed for F-1 students. Confirm that with your DSO before you spend time on an application.",
+  "reasoning_effort": "low",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "citizenship_or_clearance_required",
+      "citizenship_or_clearance_required",
+      "citizenship_or_clearance_required"
+    ]
+  },
+  "cost_usd": 0.001,
+  "latency_ms": 610,
+  "input_tokens": 1500,
+  "output_tokens": 180,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

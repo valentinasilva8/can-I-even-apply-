@@ -1,0 +1,259 @@
+{
+  "verdict": "NOT MENTIONED",
+  "note": "This posting doesn't mention sponsorship, OPT, or CPT. For context, this company filed 19 entry-level (Level I) H-1Bs for Data Scientists in California in FY2023 to FY2026.",
+  "evidence": {
+    "quote": "",
+    "source": "none"
+  },
+  "platform_only_note": "",
+  "situation": "OPT",
+  "situation_warnings": [],
+  "role_title": "Data Scientist",
+  "employer_name": "Adobe",
+  "history_purpose": "context",
+  "history_strength": "strong entry-level history",
+  "history_strength_line": "History strength: strong entry-level history. 175 filings at the entry-level wage tier (Level I) in FY2025 to FY2026, 98 of them for new employment.",
+  "history": {
+    "family_name": "Adobe",
+    "legal_names": [
+      "Adobe Inc."
+    ],
+    "found": true,
+    "role_family": "Data Scientists",
+    "soc_codes": [
+      "15-2051"
+    ],
+    "state": "CA",
+    "state_name": "California",
+    "by_year": [
+      {
+        "fiscal_year": 2023,
+        "filings": 486,
+        "level_i": 72,
+        "new_employment": 210,
+        "level_i_new_employment": 40,
+        "worker_positions": 520
+      },
+      {
+        "fiscal_year": 2024,
+        "filings": 512,
+        "level_i": 80,
+        "new_employment": 230,
+        "level_i_new_employment": 44,
+        "worker_positions": 560
+      },
+      {
+        "fiscal_year": 2025,
+        "filings": 548,
+        "level_i": 91,
+        "new_employment": 250,
+        "level_i_new_employment": 51,
+        "worker_positions": 600
+      },
+      {
+        "fiscal_year": 2026,
+        "filings": 503,
+        "level_i": 84,
+        "new_employment": 228,
+        "level_i_new_employment": 47,
+        "worker_positions": 540
+      }
+    ],
+    "wage_levels": [
+      {
+        "level": "I",
+        "filings": 22
+      },
+      {
+        "level": "II",
+        "filings": 31
+      },
+      {
+        "level": "III",
+        "filings": 24
+      },
+      {
+        "level": "IV",
+        "filings": 9
+      }
+    ],
+    "wage_scope": "role family",
+    "role_family_filings": 86,
+    "role_family_state_level_i": 19,
+    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "charts": {
+    "trend": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs for Adobe, all roles and all states, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs for this employer, all roles and all states, FY2023 to FY2026. Level I is its own series. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+        "data": {
+          "values": [
+            {
+              "fiscal_year": "FY2023",
+              "series": "All certified",
+              "filings": 486
+            },
+            {
+              "fiscal_year": "FY2023",
+              "series": "Level I",
+              "filings": 72
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "All certified",
+              "filings": 512
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "Level I",
+              "filings": 80
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "All certified",
+              "filings": 548
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "Level I",
+              "filings": 91
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "All certified",
+              "filings": 503
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "Level I",
+              "filings": 84
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "fiscal_year",
+            "type": "ordinal",
+            "title": "Fiscal year",
+            "sort": [
+              "FY2023",
+              "FY2024",
+              "FY2025",
+              "FY2026"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": "Series",
+            "scale": {
+              "domain": [
+                "All certified",
+                "Level I"
+              ]
+            }
+          },
+          "xOffset": {
+            "field": "series"
+          }
+        }
+      }
+    },
+    "wage_levels": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs for Data Scientists, all states, by wage level, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs by wage level, FY2023 to FY2026. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+        "data": {
+          "values": [
+            {
+              "wage_level": "Level I",
+              "filings": 22
+            },
+            {
+              "wage_level": "Level II",
+              "filings": 31
+            },
+            {
+              "wage_level": "Level III",
+              "filings": 24
+            },
+            {
+              "wage_level": "Level IV",
+              "filings": 9
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "wage_level",
+            "type": "ordinal",
+            "title": "Wage level",
+            "sort": [
+              "Level I",
+              "Level II",
+              "Level III",
+              "Level IV"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          }
+        }
+      }
+    },
+    "context_line": "Adobe filed 19 entry-level (Level I) H-1Bs for Data Scientists in California in FY2023 to FY2026.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "alternatives": [],
+  "alternatives_chart": null,
+  "guidance_summary": "The posting never mentions sponsorship, OPT, or CPT. The charts below are context from this employer's certified H-1B LCAs. They are not the verdict.",
+  "guidance": [
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "page_title": "Optional Practical Training (OPT) for F-1 Students",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-f1"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+      "page_title": "H-1B Specialty Occupations",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "This nonimmigrant classification applies to people who wish to perform services in a specialty occupation, services of exceptional merit and ability relating to a Department of Defense (DOD) cooperative research and development project, or services as a fashion model of distinguished merit or ability.",
+      "chunk_id": "uscis-h1b-specialty"
+    }
+  ],
+  "ask_recruiter": "Ask the recruiter whether they hire students on OPT and whether they sponsor H-1B later.",
+  "reasoning_effort": "high",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "silent",
+      "silent",
+      "silent"
+    ]
+  },
+  "cost_usd": 0.008,
+  "latency_ms": 2680,
+  "input_tokens": 6500,
+  "output_tokens": 820,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

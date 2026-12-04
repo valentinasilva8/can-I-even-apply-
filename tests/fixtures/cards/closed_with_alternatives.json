@@ -1,0 +1,125 @@
+{
+  "verdict": "CLOSED",
+  "note": "This posting excludes students on F-1 visas (including OPT and CPT)",
+  "evidence": {
+    "quote": "We are unfortunately unable to offer OPT/CPT sponsorship for this internship.",
+    "source": "employer_text"
+  },
+  "platform_only_note": "",
+  "situation": "CPT",
+  "situation_warnings": [
+    {
+      "text": "This internship says it cannot offer CPT. The list below is other employers with recent entry-level H-1B filings for this role family in this state."
+    }
+  ],
+  "role_title": "Civil Engineering Intern",
+  "employer_name": "Jones Petrie Rafinski",
+  "history_purpose": "skipped",
+  "history_strength": "",
+  "history_strength_line": "",
+  "history": null,
+  "charts": null,
+  "alternatives": [
+    {
+      "employer_name": "American Structurepoint",
+      "role_family": "Civil Engineers",
+      "state": "IN",
+      "level_i_filings": 11,
+      "new_employment_filings": 7,
+      "years_label": "FY2025 to FY2026",
+      "why": "11 entry-level (Level I) H-1B filings for Civil Engineers in Indiana in FY2025 to FY2026, 7 of them new employment.",
+      "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+    },
+    {
+      "employer_name": "HNTB",
+      "role_family": "Civil Engineers",
+      "state": "IN",
+      "level_i_filings": 18,
+      "new_employment_filings": 9,
+      "years_label": "FY2025 to FY2026",
+      "why": "18 entry-level (Level I) H-1B filings for Civil Engineers in Indiana in FY2025 to FY2026, 9 of them new employment.",
+      "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+    },
+    {
+      "employer_name": "Butler, Fairman & Seufert",
+      "role_family": "Civil Engineers",
+      "state": "IN",
+      "level_i_filings": 6,
+      "new_employment_filings": 4,
+      "years_label": "FY2025 to FY2026",
+      "why": "6 entry-level (Level I) H-1B filings for Civil Engineers in Indiana in FY2025 to FY2026, 4 of them new employment.",
+      "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+    }
+  ],
+  "alternatives_chart": {
+    "spec": {
+      "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+      "title": "Entry-level (Level I) certified H-1B filings for Civil Engineers in Indiana, FY2025 to FY2026",
+      "description": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+      "data": {
+        "values": [
+          {
+            "employer": "American Structurepoint",
+            "level_i_filings": 11
+          },
+          {
+            "employer": "HNTB",
+            "level_i_filings": 18
+          },
+          {
+            "employer": "Butler, Fairman & Seufert",
+            "level_i_filings": 6
+          }
+        ]
+      },
+      "mark": {
+        "type": "bar"
+      },
+      "encoding": {
+        "x": {
+          "field": "employer",
+          "type": "nominal",
+          "title": "Employer"
+        },
+        "y": {
+          "field": "level_i_filings",
+          "type": "quantitative",
+          "title": "Level I filings"
+        }
+      }
+    }
+  },
+  "guidance_summary": "The employer says this internship cannot offer OPT or CPT. That closes it for an F-1 student. The other employers below have recent entry-level filings in the same role family and state.",
+  "guidance": [
+    {
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
+      "page_title": "F-1 Curricular Practical Training (CPT)",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "There are two types of F-1 practical training: curricular practical training (CPT) and optional practical training (OPT).",
+      "chunk_id": "studyinthestates-cpt-f1"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "page_title": "Optional Practical Training (OPT) for F-1 Students",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-f1"
+    }
+  ],
+  "ask_recruiter": "This internship says it cannot offer OPT or CPT. Ask one of the other employers whether they hire civil engineering interns on CPT.",
+  "reasoning_effort": "low",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "excludes_f1_students",
+      "excludes_f1_students",
+      "excludes_f1_students"
+    ]
+  },
+  "cost_usd": 0.003,
+  "latency_ms": 980,
+  "input_tokens": 2400,
+  "output_tokens": 410,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

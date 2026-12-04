@@ -6,11 +6,14 @@ GET /health proves the deploy path: the baked-in DB opens read-only, the config 
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 from app import smoke
 from app.config import ROOT, config_source_label, load_config
 from app.data.db import ReadOnlyDB
+from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
+
+FIXTURE_ROUTE = "/fixtures/cards/{name}"
 
 
 def read_db_version(path):
@@ -28,9 +31,32 @@ def read_db_version(path):
 STATE = {}
 
 
+def fixture_cards_enabled(cfg, source) -> bool:
+    """The example-card route is for local UI work. Cloud Run uses the in-image config and does not mount it."""
+    if config_source_label(source) != "local":
+        return False
+    env = str((cfg or {}).get("env") or "").strip().lower()
+    return env in ("local", "dev")
+
+
+def set_fixture_route(app, enabled):
+    app.router.routes = [route for route in app.router.routes if getattr(route, "path", None) != FIXTURE_ROUTE]
+    if enabled:
+        app.add_api_route(FIXTURE_ROUTE, card_fixture, methods=["GET"], response_model=Card, name="card_fixture")
+
+
+def card_fixture(name: str):
+    """One example card for the UI. No model call and no database read."""
+    try:
+        return load_card_fixture(name)
+    except UnknownCardFixture:
+        raise HTTPException(status_code=404, detail="No card fixture with that name.") from None
+
+
 @asynccontextmanager
 async def lifespan(app):
     cfg, src = load_config()
+    set_fixture_route(app, fixture_cards_enabled(cfg, src))
     data = cfg.get("data") or {}
     STATE["config_source"] = config_source_label(src)
     STATE["db"] = ReadOnlyDB(ROOT / data.get("db_path", "data/lca.db"), max_rows=data.get("max_rows", 1000))

@@ -1,0 +1,270 @@
+{
+  "verdict": "UNCLEAR",
+  "note": "The three runs did not agree, so this card says UNCLEAR.",
+  "evidence": {
+    "quote": "",
+    "source": "none"
+  },
+  "platform_only_note": "",
+  "situation": "STEM OPT",
+  "situation_warnings": [
+    {
+      "text": "STEM OPT has extra rules, including an E-Verify employer and a training plan. Confirm those with your DSO."
+    }
+  ],
+  "role_title": "Analytics Lead",
+  "employer_name": "Lyft",
+  "history_purpose": "context",
+  "history_strength": "strong entry-level history",
+  "history_strength_line": "History strength: strong entry-level history. 31 filings at the entry-level wage tier (Level I) in FY2025 to FY2026, 11 of them for new employment.",
+  "history": {
+    "family_name": "Lyft",
+    "legal_names": [
+      "Lyft, Inc."
+    ],
+    "found": true,
+    "role_family": "Data Scientists",
+    "soc_codes": [
+      "15-2051"
+    ],
+    "state": "CA",
+    "state_name": "California",
+    "by_year": [
+      {
+        "fiscal_year": 2023,
+        "filings": 80,
+        "level_i": 12,
+        "new_employment": 30,
+        "level_i_new_employment": 4,
+        "worker_positions": 90
+      },
+      {
+        "fiscal_year": 2024,
+        "filings": 88,
+        "level_i": 14,
+        "new_employment": 34,
+        "level_i_new_employment": 5,
+        "worker_positions": 100
+      },
+      {
+        "fiscal_year": 2025,
+        "filings": 96,
+        "level_i": 16,
+        "new_employment": 38,
+        "level_i_new_employment": 6,
+        "worker_positions": 110
+      },
+      {
+        "fiscal_year": 2026,
+        "filings": 90,
+        "level_i": 15,
+        "new_employment": 36,
+        "level_i_new_employment": 5,
+        "worker_positions": 104
+      }
+    ],
+    "wage_levels": [
+      {
+        "level": "I",
+        "filings": 20
+      },
+      {
+        "level": "II",
+        "filings": 28
+      },
+      {
+        "level": "III",
+        "filings": 16
+      },
+      {
+        "level": "IV",
+        "filings": 6
+      }
+    ],
+    "wage_scope": "role family",
+    "role_family_filings": 70,
+    "role_family_state_level_i": 11,
+    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "charts": {
+    "trend": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs for Lyft, all roles and all states, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs for this employer, all roles and all states, FY2023 to FY2026. Level I is its own series. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+        "data": {
+          "values": [
+            {
+              "fiscal_year": "FY2023",
+              "series": "All certified",
+              "filings": 80
+            },
+            {
+              "fiscal_year": "FY2023",
+              "series": "Level I",
+              "filings": 12
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "All certified",
+              "filings": 88
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "Level I",
+              "filings": 14
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "All certified",
+              "filings": 96
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "Level I",
+              "filings": 16
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "All certified",
+              "filings": 90
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "Level I",
+              "filings": 15
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "fiscal_year",
+            "type": "ordinal",
+            "title": "Fiscal year",
+            "sort": [
+              "FY2023",
+              "FY2024",
+              "FY2025",
+              "FY2026"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": "Series",
+            "scale": {
+              "domain": [
+                "All certified",
+                "Level I"
+              ]
+            }
+          },
+          "xOffset": {
+            "field": "series"
+          }
+        }
+      }
+    },
+    "wage_levels": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs for Data Scientists, all states, by wage level, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs by wage level, FY2023 to FY2026. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+        "data": {
+          "values": [
+            {
+              "wage_level": "Level I",
+              "filings": 20
+            },
+            {
+              "wage_level": "Level II",
+              "filings": 28
+            },
+            {
+              "wage_level": "Level III",
+              "filings": 16
+            },
+            {
+              "wage_level": "Level IV",
+              "filings": 6
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "wage_level",
+            "type": "ordinal",
+            "title": "Wage level",
+            "sort": [
+              "Level I",
+              "Level II",
+              "Level III",
+              "Level IV"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          }
+        }
+      }
+    },
+    "context_line": "Lyft filed 11 entry-level (Level I) H-1Bs for Data Scientists in California in FY2023 to FY2026.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "alternatives": [],
+  "alternatives_chart": null,
+  "guidance_summary": "The three reads of this posting did not land on the same category, so the card will not pick OPEN. Use the quoted guidance below, and ask the recruiter before you apply.",
+  "guidance": [
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt",
+      "page_title": "Optional Practical Training Extension for STEM Students (STEM OPT)",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Certain F-1 students who receive science, technology, engineering, and mathematics (STEM) degrees may apply for a 24-month extension of their post-completion optional practical training (OPT).",
+      "chunk_id": "uscis-stem-opt"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "page_title": "Optional Practical Training (OPT) for F-1 Students",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-f1"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+      "page_title": "H-1B Specialty Occupations",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "This nonimmigrant classification applies to people who wish to perform services in a specialty occupation, services of exceptional merit and ability relating to a Department of Defense (DOD) cooperative research and development project, or services as a fashion model of distinguished merit or ability.",
+      "chunk_id": "uscis-h1b-specialty"
+    }
+  ],
+  "ask_recruiter": "Ask the recruiter whether this role is open to students on STEM OPT, and whether they sponsor H-1B.",
+  "reasoning_effort": "high",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": false,
+    "categories": [
+      "silent",
+      "authorized_to_work_only",
+      "no_sponsorship_offered"
+    ]
+  },
+  "cost_usd": 0.009,
+  "latency_ms": 3120,
+  "input_tokens": 7100,
+  "output_tokens": 1040,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}
