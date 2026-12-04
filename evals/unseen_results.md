@@ -1,9 +1,8 @@
 # Unseen postings
 
+## 20261204T225437Z-unseen
 
-## 20261204T225145Z-unseen
-
-- When: 2026-12-04 05:51 PM ET
+- When: 2026-12-04 05:54 PM ET
 - Set: unseen. This is not the Phase 2 eval and it does not use the few-shot split.
 - Rows: 3
 - LLM: called
@@ -59,6 +58,6 @@ False CLOSED: 0/3 (0%)
 UNCLEAR: 0/3 (0%)
 NOT MENTIONED: 0/0 gold rows
 
-Latency per item is model time only. Mean 3.94s, max 6.99s.
-Cost per item, December 2026 price: mean $0.0032, max $0.0045.
-Cost per item, January 2027 price: mean $0.0065, max $0.0089.
+Latency per item is model time only. Mean 5.57s, max 11.70s.
+Cost per item, December 2026 price: mean $0.0036, max $0.0056.
+Cost per item, January 2027 price: mean $0.0073, max $0.0113.
