@@ -1,1 +1,1 @@
-"""Request pipeline. Phase 2 adds the pre-scan, the classifier, and the verdict combiner."""
+"""Request pipeline. Phase 4 adds the router, the hybrid orchestrator, and the history card."""

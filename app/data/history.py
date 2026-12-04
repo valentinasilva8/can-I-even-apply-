@@ -10,6 +10,11 @@ family list is the only thing that varies.
 NO_RECORD_NOTE = ("No H-1B record does not mean this employer does not hire international students. "
                   "OPT and CPT hires leave no trace in this data.")
 ENTRY_LEVEL_LABEL = "entry-level wage tier (Level I)"
+# Shown wherever the card or a chart shows entry-level (Level I) filings (D-041, D-089).
+LOTTERY_NOTE = (
+    "Entry-level filings do not mean good lottery odds for an entry-level candidate. "
+    "The lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+)
 
 # History strength thresholds (D-049, PROPOSED). "Recent" means the last RECENT_YEARS fiscal years in the DB.
 RECENT_YEARS = 2
@@ -74,6 +79,26 @@ def strength(slice_, years):
 def _span(years):
     years = sorted(years)
     return f"FY{years[0]}" + (f" to FY{years[-1]}" if len(years) > 1 else "")
+
+
+def format_years(years):
+    years = [y for y in years if y is not None]
+    if not years:
+        return "no fiscal years in this database"
+    return _span(years)
+
+
+def recent_year_list(years):
+    years = [y for y in years if y is not None]
+    return years[-RECENT_YEARS:]
+
+
+def recent_level_i(slice_, years):
+    """Level I filings in the last RECENT_YEARS fiscal years. This is the D-077 context number."""
+    if not slice_:
+        return 0
+    recent = set(recent_year_list(years))
+    return sum(s["level_i"] for s in slice_["by_year"] if s["fiscal_year"] in recent)
 
 
 def company_history(db, family_id, role_soc6=None, state=None, years=None):
