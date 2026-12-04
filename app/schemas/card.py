@@ -18,6 +18,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.notes import LOTTERY_NOTE, NO_RECORD_NOTE
+
 VERDICTS = ("OPEN", "OPEN WITH RISK", "CLOSED", "NOT MENTIONED", "UNCLEAR")
 VerdictLabel = Literal["OPEN", "OPEN WITH RISK", "CLOSED", "NOT MENTIONED", "UNCLEAR"]
 EvidenceSource = Literal["employer_text", "platform_field", "none"]
@@ -33,18 +35,11 @@ SERIES_LEVEL_I = "Level I"
 WAGE_LABELS = ("Level I", "Level II", "Level III", "Level IV")
 FISCAL_YEARS = (2023, 2024, 2025, 2026)
 WAGE_ROLE_FAMILY_MIN = 10
-
-# Same sentence as app.data.history.NO_RECORD_NOTE. Tests keep the two copies in step.
-NO_RECORD_NOTE = (
-    "No H-1B record does not mean this employer does not hire international students. "
-    "OPT and CPT hires leave no trace in this data."
-)
-# D-041. Shown wherever the card displays entry-level (Level I) filings.
-LOTTERY_NOTE = (
-    "Entry-level filings do not mean good lottery odds for an entry-level candidate. "
-    "The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
-)
 DISCLAIMER = "Not legal advice. Confirm with your DSO."
+NO_ROLE_STATE_LINE = (
+    "No single role family or state was found in this posting, "
+    "so the charts cover all roles and all states."
+)
 
 _FEIN_KEY = re.compile(r"fein", re.I)
 _NAME = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -156,18 +151,29 @@ class HistoryNumbers(_Strict):
             return self
         if not self.legal_names or any(not name.strip() for name in self.legal_names):
             raise ValueError("A matched employer lists the legal names.")
-        if not self.role_family.strip():
-            raise ValueError("A matched employer names the role family.")
-        if not self.soc_codes or any(not re.fullmatch(r"\d{2}-\d{4}", code) for code in self.soc_codes):
-            raise ValueError("SOC codes must look like 15-2051.")
-        if not re.fullmatch(r"[A-Z]{2}", self.state) or not self.state_name.strip():
-            raise ValueError("A matched employer names the state.")
+        has_role = bool(self.role_family.strip())
+        has_state = bool(self.state.strip() or self.state_name.strip())
+        if has_role:
+            if not self.soc_codes or any(not re.fullmatch(r"\d{2}-\d{4}", code) for code in self.soc_codes):
+                raise ValueError("SOC codes must look like 15-2051.")
+        elif self.soc_codes:
+            raise ValueError("SOC codes need a role family.")
+        if has_state:
+            if not re.fullmatch(r"[A-Z]{2}", self.state) or not self.state_name.strip():
+                raise ValueError("A state needs a 2-letter code and a name.")
         if [row.fiscal_year for row in self.by_year] != list(FISCAL_YEARS):
             raise ValueError("History years must be FY2023, FY2024, FY2025, FY2026 in that order.")
         if [row.level for row in self.wage_levels] != ["I", "II", "III", "IV"]:
             raise ValueError("Wage levels must be I, II, III, IV in that order.")
-        if self.wage_scope is None or self.role_family_filings is None or self.role_family_state_level_i is None:
-            raise ValueError("A matched employer includes the wage scope and the role-family counts.")
+        if self.wage_scope is None or self.role_family_filings is None:
+            raise ValueError("A matched employer includes the wage scope and the role-family total.")
+        if has_role and has_state:
+            if self.role_family_state_level_i is None:
+                raise ValueError("The role-family and state count is required when both are known.")
+        elif self.role_family_state_level_i is not None:
+            raise ValueError("The role-family and state count needs both a role family and a state.")
+        if not has_role and self.role_family_filings != 0:
+            raise ValueError("Without a role family, the role-family total is 0.")
         if self.lottery_note != LOTTERY_NOTE:
             raise ValueError("History that shows Level I filings must include the lottery note.")
         if self.role_family_filings < WAGE_ROLE_FAMILY_MIN and self.wage_scope != "all roles":
@@ -180,9 +186,10 @@ class HistoryNumbers(_Strict):
         employer_total = sum(row.filings for row in self.by_year)
         if self.wage_scope == "all roles" and wage_total > employer_total:
             raise ValueError("All-roles wage levels cannot exceed the employer total.")
-        employer_level_i = sum(row.level_i for row in self.by_year)
-        if self.role_family_state_level_i > employer_level_i:
-            raise ValueError("The role-family and state Level I count cannot exceed the employer total.")
+        if self.role_family_state_level_i is not None:
+            employer_level_i = sum(row.level_i for row in self.by_year)
+            if self.role_family_state_level_i > employer_level_i:
+                raise ValueError("The role-family and state Level I count cannot exceed the employer total.")
         return self
 
 
@@ -376,8 +383,10 @@ def wage_title(employer: str, role_family: str, scope: str) -> str:
     return f"Certified H-1B LCAs for {who}, by wage level, FY2023 to FY2026"
 
 
-def chart_context_line(employer: str, count: int, role_family: str, state_name: str, years_label: str) -> str:
-    """One sentence: role family and state Level I count."""
+def chart_context_line(employer: str, count, role_family: str, state_name: str, years_label: str) -> str:
+    """Role family and state Level I count, or what the trend covers when either is missing."""
+    if not (role_family or "").strip() or not (state_name or "").strip():
+        return NO_ROLE_STATE_LINE
     return (
         f"{employer} filed {count} entry-level (Level I) H-1Bs "
         f"for {role_family} in {state_name} in {years_label}."
@@ -465,19 +474,26 @@ class Card(_Strict):
                 raise ValueError("No charts when the employer is not found.")
             return
         if self.charts is None:
-            raise ValueError("A matched employer includes the trend and wage charts.")
+            raise ValueError(
+                "A matched employer includes the trend and wage charts on every non-CLOSED card, "
+                "including OPEN, OPEN WITH RISK, and UNCLEAR."
+            )
         self._charts_match_history()
 
     def _charts_match_history(self):
         history = self.history
         charts = self.charts
         line = charts.context_line.strip()
-        if line.count(".") != 1 or not line.endswith("."):
-            raise ValueError("The chart context line is one sentence with the role family and state count.")
-        if history.role_family not in line or history.state_name not in line:
-            raise ValueError("The chart context line must name the role family and the state.")
-        if f" {history.role_family_state_level_i} " not in f" {line} ":
-            raise ValueError("The chart context line must include the role-family and state count.")
+        has_role_state = bool(history.role_family.strip()) and bool(history.state_name.strip())
+        if has_role_state:
+            if history.role_family not in line or history.state_name not in line:
+                raise ValueError("The chart context line must name the role family and the state.")
+            if f" {history.role_family_state_level_i} " not in f" {line} ":
+                raise ValueError("The chart context line must include the role-family and state count.")
+        elif line != NO_ROLE_STATE_LINE:
+            raise ValueError(
+                "When role family or state is missing, the context line says the charts cover all roles and all states."
+            )
         trend_title = charts.trend.spec["title"]
         for bit in (history.family_name, "all roles", "all states", "FY2023", "FY2026"):
             if bit not in trend_title:

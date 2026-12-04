@@ -7,11 +7,12 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 import app.main as M
-from app.data.history import NO_RECORD_NOTE, SOME, STRONG, WEAK
+from app.data.history import SOME, STRONG, WEAK
+from app.notes import LOTTERY_NOTE, NO_RECORD_NOTE
 from app.pipeline.verdict import EXCLUDES_NOTE, NOT_MENTIONED_LEAD, PLATFORM_WELCOME_NOTE
 from app.schemas.card import (
     DISCLAIMER,
-    LOTTERY_NOTE,
+    NO_ROLE_STATE_LINE,
     VERDICTS,
     Card,
     UnknownCardFixture,
@@ -29,6 +30,7 @@ FIXTURE_NAMES = (
     "closed_with_alternatives",
     "not_found",
     "large_employer",
+    "no_role_or_state",
 )
 OFFICIAL_PREFIXES = (
     "https://www.uscis.gov/",
@@ -46,7 +48,13 @@ def _raw(name):
 
 
 def test_wording_matches_the_history_module():
-    assert card_schema.NO_RECORD_NOTE == NO_RECORD_NOTE
+    import app.data.history as H
+
+    assert H.NO_RECORD_NOTE is NO_RECORD_NOTE
+    assert H.LOTTERY_NOTE is LOTTERY_NOTE
+    assert card_schema.NO_RECORD_NOTE is NO_RECORD_NOTE
+    assert card_schema.LOTTERY_NOTE is LOTTERY_NOTE
+    assert "17.8%" in LOTTERY_NOTE
     assert {STRONG, SOME, WEAK} == {
         "strong entry-level history",
         "some history",
@@ -82,9 +90,11 @@ def test_every_fixture_is_a_card_and_round_trips():
             assert "all states" in card.charts.trend.spec["title"]
             levels = [row["wage_level"] for row in card.charts.wage_levels.spec["data"]["values"]]
             assert levels == ["Level I", "Level II", "Level III", "Level IV"]
-            assert card.charts.context_line.count(".") == 1
-            assert card.history.role_family in card.charts.context_line
-            assert card.history.state_name in card.charts.context_line
+            if card.history.role_family and card.history.state_name:
+                assert card.history.role_family in card.charts.context_line
+                assert card.history.state_name in card.charts.context_line
+            else:
+                assert card.charts.context_line == NO_ROLE_STATE_LINE
         if len(card.alternatives) >= 2:
             assert card.alternatives_chart is not None
             assert LOTTERY_NOTE in card.alternatives_chart.spec["description"]
@@ -161,6 +171,15 @@ def test_fixture_stories_the_ui_needs():
     assert large.employer_name == "Adobe"
     assert max(row.filings for row in large.history.by_year) >= 400
     assert "FY2023" in large.charts.trend.spec["title"] and "FY2026" in large.charts.trend.spec["title"]
+
+    broad = cards["no_role_or_state"]
+    assert broad.verdict == "NOT MENTIONED"
+    assert broad.history.found is True
+    assert broad.history.role_family == "" and broad.history.state == ""
+    assert broad.charts is not None
+    assert broad.charts.context_line == NO_ROLE_STATE_LINE
+    assert "U.S. Foods, Inc." in broad.charts.trend.spec["title"]
+    assert broad.history.wage_scope == "all roles"
 
 
 def test_model_rejects_fein_disagreement_and_a_platform_close():
@@ -245,6 +264,33 @@ def test_two_alternatives_require_a_level_i_chart():
     raw["alternatives_chart"] = _raw("closed_with_alternatives")["alternatives_chart"]
     with pytest.raises(ValidationError):
         Card.model_validate(raw)
+
+
+def test_context_line_allows_inc_and_us_in_the_name():
+    raw = _raw("open")
+    name = "U.S. Foods, Inc."
+    raw["employer_name"] = name
+    raw["history"]["family_name"] = name
+    raw["history"]["legal_names"] = [name]
+    raw["history"]["state"] = "US"
+    raw["history"]["state_name"] = "U.S."
+    raw["charts"]["trend"]["spec"]["title"] = raw["charts"]["trend"]["spec"]["title"].replace("Bridge Legal", name)
+    raw["charts"]["context_line"] = (
+        "U.S. Foods, Inc. filed 6 entry-level (Level I) H-1Bs "
+        "for Software Developers in the U.S. in FY2023 to FY2026."
+    )
+    card = Card.model_validate(raw)
+    assert "Inc." in card.employer_name and "U.S." in card.employer_name
+    assert card.charts.context_line.count(".") > 1
+
+
+def test_found_employer_keeps_charts_on_open_risk_and_unclear():
+    for name in ("open", "open_with_risk", "unclear"):
+        raw = _raw(name)
+        assert raw["history"]["found"] is True
+        raw["charts"] = None
+        with pytest.raises(ValidationError):
+            Card.model_validate(raw)
 
 
 def test_citation_needs_a_chunk_id():

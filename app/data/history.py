@@ -7,8 +7,8 @@ never "new grad". A role family is a list of 6-digit SOC codes (soc6).
 The SQL below is fixed text. Only values are passed as parameters; the number of "?" for a role
 family list is the only thing that varies.
 """
-NO_RECORD_NOTE = ("No H-1B record does not mean this employer does not hire international students. "
-                  "OPT and CPT hires leave no trace in this data.")
+from app.notes import LOTTERY_NOTE, NO_RECORD_NOTE
+
 ENTRY_LEVEL_LABEL = "entry-level wage tier (Level I)"
 
 # History strength thresholds (D-049, PROPOSED). "Recent" means the last RECENT_YEARS fiscal years in the DB.
