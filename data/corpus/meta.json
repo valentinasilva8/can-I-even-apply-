@@ -1,0 +1,42 @@
+{
+  "fetch_date": "2026-12-04",
+  "embed_model": "gemini-embedding-2",
+  "embed_route": "gemini",
+  "pages": 21,
+  "page_ids": [
+    "dol-h1b",
+    "dol-prevailing-wage",
+    "dol-wages",
+    "fr-h1b-fee-proposed",
+    "fr-proclamation-11069",
+    "ice-practical-training",
+    "ice-sevis",
+    "sits-apply",
+    "sits-cpt",
+    "sits-i983",
+    "sits-opt",
+    "sits-stem-eligibility",
+    "sits-stem-hub",
+    "sits-training",
+    "uscis-h1b",
+    "uscis-h1b-cap",
+    "uscis-h1b-faq",
+    "uscis-opt",
+    "uscis-proclamation",
+    "uscis-stem-opt",
+    "uscis-weighted-selection"
+  ],
+  "chunks": 174,
+  "embed_tokens": 54785,
+  "embed_tokens_from_api": true,
+  "embed_cost_usd": 0.010957,
+  "estimated_tokens": 60975,
+  "estimated_cost_usd": 0.012195,
+  "char_count": 244153,
+  "dimensions": 3072,
+  "truncated_pages": [
+    "fr-h1b-fee-proposed",
+    "uscis-h1b",
+    "uscis-h1b-cap"
+  ]
+}
