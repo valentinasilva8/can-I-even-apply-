@@ -296,14 +296,28 @@ def _with_usage(parsed: Classification, call: dict, effort: str) -> Classificati
     )
 
 
-def classify(cfg, posting: str, run_index: int = 0, rule=None, complete_fn=None) -> Classification:
+def classify(cfg, posting: str, run_index: int = 0, rule=None, complete_fn=None,
+             effort_override: str | None = None, skip_pace: bool = False) -> Classification:
     """One classifier call. Invalid JSON is retried once, then parse_error is set and the combiner
-    returns UNCLEAR."""
+    returns UNCLEAR.
+
+    effort_override is "low" or "high" for the Phase 3 comparison. None keeps D-024.
+    """
     if rule is None:
         rule = prescan(posting)
-    effort = reasoning_effort(rule)
+    if effort_override in ("low", "high"):
+        effort = effort_override
+    else:
+        effort = reasoning_effort(rule)
     messages = build_messages(posting, run_index)
-    fn = complete_fn or _default_complete
+    if complete_fn is None:
+        def fn(cfg, step, messages, reasoning_effort="", response_schema=None):
+            return _default_complete(
+                cfg, step, messages, reasoning_effort=reasoning_effort,
+                response_schema=response_schema, skip_pace=skip_pace,
+            )
+    else:
+        fn = complete_fn
     calls = []
     first = fn(cfg, "classifier", messages, reasoning_effort=effort, response_schema=SCHEMA)
     calls.append(first)
@@ -331,6 +345,9 @@ def classify(cfg, posting: str, run_index: int = 0, rule=None, complete_fn=None)
     return neutralize_eeo(parsed, posting)
 
 
-def _default_complete(cfg, step, messages, reasoning_effort="", response_schema=None):
+def _default_complete(cfg, step, messages, reasoning_effort="", response_schema=None, skip_pace=False):
     from app.llm import complete
-    return complete(cfg, step, messages, reasoning_effort=reasoning_effort, response_schema=response_schema)
+    return complete(
+        cfg, step, messages, reasoning_effort=reasoning_effort,
+        response_schema=response_schema, skip_pace=skip_pace,
+    )

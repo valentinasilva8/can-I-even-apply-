@@ -1,61 +1,63 @@
 {
   "status": "PROPOSED",
-  "decision": "D-080",
-  "note": "PROPOSED (D-080). About two real sentences per label, seed 43. Sentences from the same posting stay on the pool side, so a sibling of a few-shot example is not in the sentence eval set. Full postings are eval only. feasibility/planted.csv is a separate planted set and is not in this pool.",
+  "decision": "D-086",
+  "seed": 43,
+  "subset_size": 8,
+  "note": "PROPOSED (D-086). Each run uses 8 of the 12 pool sentences, not the same 12 reordered. Seed 43. Every run keeps the first pool sentence of every label, plus both sentences for two labels. Those extra labels rotate, so each label is doubled in exactly one run.",
   "pool_file": "evals/datasets/fewshot_pool.proposed.json",
   "runs": [
     {
       "run_index": 0,
-      "order": "file order",
+      "order": "stratified subset, extras: silent, excludes_f1_students",
+      "extra_labels": [
+        "silent",
+        "excludes_f1_students"
+      ],
       "pool_ids": [
         "c043",
         "w009",
         "w007",
         "w014",
-        "w013",
         "r021",
         "r020",
         "c057",
-        "c028",
-        "r001",
+        "r002"
+      ]
+    },
+    {
+      "run_index": 1,
+      "order": "stratified subset, extras: explicitly_welcomes, no_sponsorship_offered",
+      "extra_labels": [
+        "explicitly_welcomes",
+        "no_sponsorship_offered"
+      ],
+      "pool_ids": [
+        "c043",
+        "w007",
+        "w014",
+        "w013",
+        "r020",
+        "c057",
         "r002",
         "r003"
       ]
     },
     {
-      "run_index": 1,
-      "order": "reversed",
-      "pool_ids": [
-        "r003",
-        "r002",
-        "r001",
-        "c028",
-        "c057",
-        "r020",
-        "r021",
-        "w013",
-        "w014",
-        "w007",
-        "w009",
-        "c043"
-      ]
-    },
-    {
       "run_index": 2,
-      "order": "rotated by 3",
+      "order": "stratified subset, extras: authorized_to_work_only, citizenship_or_clearance_required",
+      "extra_labels": [
+        "authorized_to_work_only",
+        "citizenship_or_clearance_required"
+      ],
       "pool_ids": [
+        "c043",
+        "w007",
         "w014",
-        "w013",
-        "r021",
         "r020",
         "c057",
         "c028",
         "r001",
-        "r002",
-        "r003",
-        "c043",
-        "w009",
-        "w007"
+        "r002"
       ]
     }
   ]
