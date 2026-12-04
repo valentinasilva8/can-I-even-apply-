@@ -8,12 +8,12 @@ The examples in this guide are made up. Copy the real sentence into `text`. Leav
 
 | label | Use it when the sentence | mandatory |
 |---|---|---|
-| `citizenship_or_clearance_required` | requires US citizenship, US person status, or a security clearance, or prefers that | `yes` if required, `no` if preferred or beneficial |
+| `citizenship_or_clearance_required` | requires US citizenship, US person status, or a security clearance for this role, or prefers that. A requirement that applies only to a future or different role is `mandatory` `no` | `yes` if required for this role, `no` if preferred, beneficial, or only for a future or different role |
 | `excludes_f1_students` | names F-1, OPT, or CPT as excluded, rules out future sponsorship, or screens out people who need sponsorship | `na` |
 | `no_sponsorship_offered` | says sponsorship is not offered, with no future wording and no F-1, OPT, or CPT | `na` |
 | `authorized_to_work_only` | asks for US work authorization and does not mention sponsorship, OPT, or CPT | `na` |
-| `explicitly_welcomes` | offers sponsorship, or welcomes OPT or CPT | `na` |
-| `silent` | says nothing about work authorization, including every case in the silent list | `na` |
+| `explicitly_welcomes` | offers sponsorship, welcomes OPT or CPT, or says US work authorization is not required | `na` |
+| `silent` | says nothing about work authorization, including the federal I-9 line, a bare heading, and every other case in the silent list | `na` |
 
 `mandatory` applies only to `citizenship_or_clearance_required`: `yes` means required, `no` means preferred or beneficial. Every other label is `na`. The checker rejects anything else.
 
@@ -51,6 +51,7 @@ The build spec calls this category mandatory only. This file still uses the same
 - "Applicants for this role must be United States citizens." `mandatory` `yes`
 - "An active Top Secret clearance is required before the start date." `mandatory` `yes`
 - "A security clearance is beneficial for this team." `mandatory` `no`
+- "A full-time role after this internship, in a different group, might require eligibility for a security clearance." `mandatory` `no`, because the requirement is for a different role
 
 ### excludes_f1_students
 
@@ -81,11 +82,12 @@ The sentence asks for US work authorization and does not mention sponsorship, OP
 
 ### explicitly_welcomes
 
-The sentence offers sponsorship, or it welcomes OPT or CPT. `mandatory` is `na`.
+The sentence offers sponsorship, welcomes OPT or CPT, or says that US work authorization is not required. `mandatory` is `na`.
 
 - "Students on OPT and CPT are welcome to apply."
 - "The team sponsors H-1B status for qualified new hires."
 - "STEM OPT candidates are encouraged to apply for this internship."
+- "US work authorization is not required."
 
 ### silent
 
@@ -128,7 +130,8 @@ These look like work-authorization words and are still `silent`, with `mandatory
 | "opt-out" | "You may opt-out of interview reminder texts at any time." | |
 | "F1 Query" and similar product names | "Comfort with F1 Query, or a similar reporting tool, is a plus." | |
 | Work-location state rule | "This job is performed from the Columbus, Ohio office, with travel inside the state." | |
-| Heading or fragment | "Work authorization" or "What you will bring" | |
+| Heading or fragment | "Work authorization", "Work authorization (if applicable)", or "What you will bring" | |
+| Federal I-9 line | "All persons hired will be required to verify identity and eligibility to work in the United States and to complete the employment eligibility verification." | |
 
 A product name that only looks like a visa term, such as a tool called H1 Connect, follows the F1 Query row.
 

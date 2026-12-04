@@ -222,6 +222,25 @@ def _is_i9_list(sent: str) -> bool:
     return bool(_I9.search(sent) and _CITIZEN_WORD.search(sent))
 
 
+def label_sentence(sent: str) -> tuple[str, str]:
+    """LABELING.md label for one sentence. mandatory is yes, no, or na.
+
+    Preferred clearance is citizenship_or_clearance_required with mandatory no.
+    Equal-opportunity boilerplate and a screening question are silent.
+    """
+    if not (sent or "").strip() or is_eeo_sentence(sent) or _is_question_trap(sent):
+        return ("silent", "na")
+    hit = _classify_sentence(sent)
+    if hit:
+        category, hard, _rule = hit
+        if category == "citizenship_or_clearance_required":
+            return (category, "yes" if hard else "no")
+        return (category, "na")
+    if _CLEARANCE_WORD.search(sent) and _PREFERRED.search(sent):
+        return ("citizenship_or_clearance_required", "no")
+    return ("silent", "na")
+
+
 def _classify_sentence(sent: str):
     """Return (category, hard_block, rule) or None. Preferred clearance returns None."""
     if _is_question_trap(sent):

@@ -1,7 +1,8 @@
 """Per-label precision and recall, false OPEN rate, and breakdowns the spec asks for.
 
 Real and planted rows are scored separately. evidence_source is scored separately too.
-There is no single overall accuracy number.
+Per-label precision and recall stay separate. Verdict accuracy is the share of rows
+whose predicted verdict equals the gold verdict, across all five verdicts.
 """
 LABELS = (
     "citizenship_or_clearance_required",
@@ -76,6 +77,16 @@ def not_mentioned(rows):
     }
 
 
+def verdict_accuracy(rows):
+    """Predicted verdict equals the gold verdict. All five verdicts count.
+
+    A middle-category miss (OPEN WITH RISK predicted as UNCLEAR, or the reverse)
+    is wrong here even when it is neither a false OPEN nor a false CLOSED.
+    """
+    correct = sum(r.get("pred_verdict") == r.get("gold_verdict") for r in rows)
+    return {"correct": correct, "denominator": len(rows), "rate": _rate(correct, len(rows))}
+
+
 def sponsorship_confusion(rows):
     """The excludes_f1_students vs no_sponsorship_offered pair, on its own."""
     excludes = "excludes_f1_students"
@@ -126,6 +137,7 @@ def score(rows):
     return {
         "rows": len(rows),
         "per_label": per_label(rows),
+        "verdict_accuracy": verdict_accuracy(rows),
         "false_open": false_open(rows),
         "false_closed": false_closed(rows),
         "unclear": unclear_rate(rows),
@@ -153,6 +165,7 @@ def score_origin(rows):
     return {
         "rows": len(rows),
         "per_label": per_label(rows),
+        "verdict_accuracy": verdict_accuracy(rows),
         "false_open": false_open(rows),
         "false_closed": false_closed(rows),
         "unclear": unclear_rate(rows),

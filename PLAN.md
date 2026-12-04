@@ -195,7 +195,7 @@ Honest column: "Real" means the concept changes an output or a measured result. 
 | excludes_f1_students | any | CLOSED, only from employer_text. A platform-only hit cannot close (D-069) | "This posting excludes students on F-1 visas (including OPT and CPT)", quoting the sentence | skipped |
 | no_sponsorship_offered (no future wording and no F-1, OPT, or CPT) | CPT | OPEN WITH RISK | "You can likely work here on OPT or CPT, but they will not sponsor an H-1B later." Plus the CPT return-offer warning (D-031) | light |
 | no_sponsorship_offered | OPT or STEM OPT | OPEN WITH RISK | the same card sentence, plus "short-term only": "You could start on OPT, but they say they will not sponsor, so the job would likely end when OPT ends." | light |
-| authorized_to_work_only | any | OPEN WITH RISK | none | full, decides the wording |
+| authorized_to_work_only | any | OPEN WITH RISK (D-011, D-082) | none | full, decides the wording |
 | explicitly_welcomes | any | OPEN. A platform badge can open the posting when the employer text does not contradict it (D-081). Authorization to work in the United States does not contradict a sponsorship badge. Only employer text can close (D-069). | When the welcome is only a platform field: "This welcome comes only from the Handshake badge." | light |
 | silent, including preferred clearance (D-072) | any history, including weak, missing, or not found | NOT MENTIONED (D-077). Never OPEN, and not UNCLEAR just because history is weak | "This posting doesn't mention sponsorship, OPT, or CPT." Then, as context: "For context, this company filed N entry-level (Level I) H-1Bs for [role family] in [state] in FY2025 to FY2026." Plus the history strength line. | shown as context. It does not change the verdict |
 

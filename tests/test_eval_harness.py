@@ -58,7 +58,7 @@ def test_dry_run_selection_is_capped_and_disjoint_from_the_pool():
     ids = {r["id"] for r in rows}
     assert pool_ids().isdisjoint(ids)
     assert sum(r["origin"] == "planted" for r in rows) == 9
-    assert all(r["label_status"] == "proposed_by_construction" for r in rows if r["origin"] == "planted")
+    assert all(r["label_status"] == "most_restrictive" for r in rows if r["origin"] == "planted")
     full = select_rows("full")
     from evals.fewshot import build_split
     split = build_split()
@@ -124,6 +124,14 @@ def test_fake_llm_dry_run_writes_results_and_keeps_files_untouched(tmp_path):
     assert len(cache.splitlines()) == 10
     assert "api_key" not in cache
     assert "AIza" not in cache
+
+
+def test_a_dropped_connection_is_retried_and_auth_is_not():
+    from evals.run_evals import _retryable_llm_error
+    assert _retryable_llm_error(RuntimeError(
+        "APIConnectionError: litellm.APIConnectionError: GeminiException - Server disconnected without sending a response."
+    ))
+    assert not _retryable_llm_error(RuntimeError("401 unauthenticated"))
 
 
 def test_rescore_keeps_labels_and_only_flips_the_authorized_verdict():

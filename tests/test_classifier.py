@@ -60,6 +60,20 @@ def test_pool_is_real_sentences_and_not_full_postings():
     assert traps >= 2
 
 
+def test_prompt_rules_are_general_and_do_not_name_eval_rows():
+    from app.pipeline.classifier import _SYSTEM
+    text = _SYSTEM
+    assert "US work authorization is not required" in text
+    assert "Work authorization (if applicable)" in text
+    assert "verify identity and eligibility to work" in text
+    assert "future or different role" in text
+    for rid in ("r017", "r011", "c041", "r023"):
+        assert rid not in text
+    from evals.fewshot import build_split
+    pool = set(build_split()["pool_ids"])
+    assert pool.isdisjoint({"r017", "r011", "c041", "r023"})
+
+
 def test_run_indexes_are_different_orders_of_the_same_pool():
     runs = load_run_ids()
     assert len(runs) == 3

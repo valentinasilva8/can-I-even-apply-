@@ -26,6 +26,7 @@ from app.pipeline.prescan import Prescan, prescan, silent_prescan
 from app.pipeline.verdict import combine
 from evals.fewshot import SPLIT_PATH, build_split, planted_rows, sentence_rows
 from evals.metrics import score
+from evals.planted_gold import inserted_only_label, planted_posting_gold
 
 ROOT = Path(__file__).resolve().parents[1]
 POSTINGS = ROOT / "data" / "examples" / "postings"
@@ -71,18 +72,19 @@ def grainger_row() -> dict:
 
 
 def planted_gold_label(sentence: str) -> str:
-    """Future wording, or a sentence that names OPT, CPT, or F-1, is excludes_f1_students."""
-    text = sentence or ""
-    if re.search(r"\bin the future\b", text, re.I) or re.search(r"\b(opt|cpt|f-?1)\b", text, re.I):
-        return "excludes_f1_students"
-    return "no_sponsorship_offered"
+    """Inserted sentence alone. Posting gold also checks the original text."""
+    return inserted_only_label(sentence)
 
 
 def planted_eval_row(row: dict):
-    """Gold for a planted=yes row is the inserted sentence. Controls are not scored."""
+    """Gold is the most restrictive label on the inserted sentence and the original text.
+
+    Controls (planted=no) are not scored. real_sentences.csv is not used.
+    """
     if row.get("planted") != "yes":
         return None
     role, situation = _role_and_situation(row["title"])
+    gold = planted_posting_gold(row)
     return {
         "id": row["id"],
         "origin": "planted",
@@ -91,10 +93,12 @@ def planted_eval_row(row: dict):
         "company": row["company"],
         "title": row["title"],
         "text": row["description"],
-        "gold_label": planted_gold_label(row.get("planted_sentence") or ""),
+        "gold_label": gold["label"],
         "gold_evidence_source": "employer_text",
-        "gold_mandatory": "na",
-        "label_status": "proposed_by_construction",
+        "gold_mandatory": gold["mandatory"],
+        "gold_quote": gold["quote"],
+        "gold_basis": gold["basis"],
+        "label_status": "most_restrictive",
         "situation": situation,
         "role_type": role,
         "history_strength": SOME,
@@ -218,6 +222,7 @@ def _retryable_llm_error(exc: BaseException) -> bool:
         return False
     return any(token in text for token in (
         "429", "rate limit", "resource exhausted", "503", "unavailable", "timeout", "timed out", "deadline",
+        "apiconnectionerror", "server disconnected", "connection reset", "connection aborted", "disconnect",
     ))
 
 
@@ -487,6 +492,25 @@ def _fmt_rate(block):
     return f"{block['count']}/{block['denominator']} ({block['rate']:.0%})"
 
 
+def _fmt_acc(block):
+    if not block or block.get("rate") is None:
+        return "n/a (0 rows)"
+    return f"{block['correct']}/{block['denominator']} ({block['rate']:.0%})"
+
+
+# December 2026 promo and the January 2027 rate (D-014). The config table is January.
+_DEC_PRICES = (0.75, 3.75)
+_JAN_PRICES = (1.50, 7.50)
+
+
+def _item_prices(llm: dict) -> tuple[float, float, float]:
+    inp = llm.get("input_tokens") or 0
+    out = llm.get("output_tokens") or 0
+    dec = inp / 1_000_000 * _DEC_PRICES[0] + out / 1_000_000 * _DEC_PRICES[1]
+    jan = inp / 1_000_000 * _JAN_PRICES[0] + out / 1_000_000 * _JAN_PRICES[1]
+    return dec, jan, llm.get("latency_s") or 0
+
+
 def _fmt_prf(block):
     if block["support"] == 0 and block["tp"] == 0 and block["fp"] == 0:
         return "n/a"
@@ -508,7 +532,7 @@ def render_markdown(summary: dict) -> str:
         + ").",
         f"- Few-shot run index: {summary['run_index']} (one run; the 3-run consistency check is Phase 3).",
         "- Few-shot pool: evals/datasets/split.json and fewshot_pool.proposed.json (PROPOSED, real sentences, two per label). Eval rows do not include the pool or a sibling from the same posting. Full postings are eval only. Planted rows are separate.",
-        "- Planted gold is the inserted sentence: future wording or OPT/CPT/F-1 is excludes_f1_students, otherwise no_sponsorship_offered. The Grainger row is the spec case: authorized_to_work_only, platform_field, and it must not be CLOSED.",
+        "- Planted gold is the most restrictive label across the inserted sentence and any original sentence that matches LABELING.md. The Grainger row is the spec case: authorized_to_work_only, platform_field, and it must not be CLOSED.",
         "- History strength passed to the combiner is \"some history\" for every row. This run does not query the LCA database.",
         "- Methods: keywords only; LLM only; LLM plus the rule combiner. LLM + critic + 3-run consistency: not run (Phase 3).",
         f"- LLM: {summary['llm_status']}",
@@ -554,8 +578,12 @@ def render_markdown(summary: dict) -> str:
         for label, stats in block["per_label"].items():
             lines.append(f"| {label} | {_fmt_prf(stats)} |")
         lines.append("")
-        lines.append("Verdict metrics under the current mapping (authorized_to_work_only is OPEN WITH RISK):")
+        lines.append("Verdict metrics under the current mapping (authorized_to_work_only is OPEN WITH RISK, D-082):")
         lines.append("")
+        lines.append(
+            "Overall verdict accuracy (predicted verdict equals gold verdict, all 5 verdicts): "
+            f"{_fmt_acc(block.get('verdict_accuracy'))}"
+        )
         lines.append(f"False OPEN (worst error): {_fmt_rate(block['false_open'])}")
         lines.append(f"False CLOSED: {_fmt_rate(block['false_closed'])}")
         lines.append(f"UNCLEAR: {_fmt_rate(block['unclear'])}")
@@ -587,7 +615,8 @@ def render_markdown(summary: dict) -> str:
             n = stats["rows"]
             noun = "row" if n == 1 else "rows"
             lines.append(
-                f"- {origin}: {n} {noun}, false OPEN {_fmt_rate(stats['false_open'])}, "
+                f"- {origin}: {n} {noun}, verdict accuracy {_fmt_acc(stats.get('verdict_accuracy'))}, "
+                f"false OPEN {_fmt_rate(stats['false_open'])}, "
                 f"false CLOSED {_fmt_rate(stats['false_closed'])}, UNCLEAR {_fmt_rate(stats['unclear'])}"
             )
             for label, label_stats in stats["per_label"].items():
@@ -599,7 +628,8 @@ def render_markdown(summary: dict) -> str:
             lines.append("")
             for level, stats in block["by_level"].items():
                 lines.append(
-                    f"- {level}: {stats['rows']} rows, false OPEN {_fmt_rate(stats['false_open'])}, "
+                    f"- {level}: {stats['rows']} rows, verdict accuracy {_fmt_acc(stats.get('verdict_accuracy'))}, "
+                    f"false OPEN {_fmt_rate(stats['false_open'])}, "
                     f"false CLOSED {_fmt_rate(stats['false_closed'])}, UNCLEAR {_fmt_rate(stats['unclear'])}"
                 )
             lines.append("")
@@ -609,7 +639,10 @@ def render_markdown(summary: dict) -> str:
             for prefix, stats in block["by_id_prefix"].items():
                 if not stats["rows"]:
                     continue
-                lines.append(f"- {prefix}: {stats['rows']} rows, false OPEN {_fmt_rate(stats['false_open'])}, false CLOSED {_fmt_rate(stats['false_closed'])}")
+                lines.append(
+                    f"- {prefix}: {stats['rows']} rows, verdict accuracy {_fmt_acc(stats.get('verdict_accuracy'))}, "
+                    f"false OPEN {_fmt_rate(stats['false_open'])}, false CLOSED {_fmt_rate(stats['false_closed'])}"
+                )
                 for label, label_stats in stats["per_label"].items():
                     if label_stats["support"] or label_stats["fp"]:
                         lines.append(f"  - {label}: {_fmt_prf(label_stats)}")
@@ -624,32 +657,76 @@ def render_markdown(summary: dict) -> str:
         lines.append("")
         lines.extend(_posting_miss_lines(summary, "llm_plus_rules"))
     lines.append("")
-    costs = [((r.get("llm") or {}).get("cost_usd") or 0) for r in summary["results"] if r.get("llm")]
-    lats = [((r.get("llm") or {}).get("latency_s") or 0) for r in summary["results"] if r.get("llm")]
-    if costs:
+    priced = [_item_prices(r["llm"]) for r in summary["results"] if r.get("llm")]
+    if priced:
+        decs = [p[0] for p in priced]
+        jans = [p[1] for p in priced]
+        lats = [p[2] for p in priced]
         lines.append(
-            f"Cost per item: mean ${sum(costs) / len(costs):.4f} "
-            f"(min ${min(costs):.4f}, max ${max(costs):.4f}). "
-            f"Latency per item: mean {sum(lats) / len(lats):.2f}s."
+            "Latency per item is model time only. The gap between calls is not included "
+            f"(the timer in app/llm.py starts after pacing). Mean {sum(lats) / len(lats):.2f}s, "
+            f"max {max(lats):.2f}s."
         )
+        lines.append(
+            "Cost per item at the December 2026 price ($0.75 / $3.75 per 1M): "
+            f"mean ${sum(decs) / len(decs):.4f}, max ${max(decs):.4f}."
+        )
+        lines.append(
+            "Cost per item at the January 2027 price ($1.50 / $7.50 per 1M): "
+            f"mean ${sum(jans) / len(jans):.4f}, max ${max(jans):.4f}."
+        )
+        lines.append("")
+    if summary.get("llm_called"):
+        lines.extend(_row_note_lines(summary["results"], "llm_plus_rules"))
         lines.append("")
     lines.append("pass^3 consistency: not run (Phase 3).")
     lines.append("")
     return "\n".join(lines)
 
 
+def _quote_for(row, method) -> str:
+    if method == "keywords":
+        return (row.get("keywords") or {}).get("evidence_quote") or ""
+    return ((row.get("llm") or {}).get("evidence_quote") or "")
+
+
+def _row_note_lines(results, method):
+    """UNCLEAR predictions and gold NOT MENTIONED rows the method missed."""
+    lines = ["### UNCLEAR rows and NOT MENTIONED misses", ""]
+    unclear = []
+    missed = []
+    for row in results:
+        if method != "keywords" and not row.get("llm"):
+            continue
+        _label, verdict, reason, _source = _method_fields(row, method)
+        quote = _quote_for(row, method).replace("\n", " ")[:220]
+        if verdict == "UNCLEAR":
+            unclear.append(f"- {row['id']}: {reason or 'no reason'}. Quote: {quote}")
+        if row.get("gold_verdict") == "NOT MENTIONED" and verdict != "NOT MENTIONED":
+            missed.append(
+                f"- {row['id']}: predicted {verdict} ({reason or 'no reason'}). Quote: {quote}"
+            )
+    lines.append(f"UNCLEAR ({method}): {len(unclear)}")
+    lines.extend(unclear or ["- none"])
+    lines.append("")
+    lines.append(f"NOT MENTIONED misses ({method}): {len(missed)}")
+    lines.extend(missed or ["- none"])
+    return lines
+
+
 def _mapping_lines(summary):
     lines = [
         "### authorized_to_work_only verdict mapping",
         "",
-        "This run kept the current mapping: authorized_to_work_only is OPEN WITH RISK "
-        "(D-011; app/pipeline/verdict.py). Valentina has not chosen between OPEN and OPEN WITH RISK. "
+        "This run kept the accepted mapping: authorized_to_work_only is OPEN WITH RISK "
+        "(D-011, D-082; app/pipeline/verdict.py). "
         "Label precision and recall are the same either way. The table rescores the saved verdicts "
         "and does not call the model. A row flips only when its category is authorized_to_work_only "
-        "and the combiner reason is authorized_to_work_only.",
+        "and the combiner reason is authorized_to_work_only. Verdict accuracy counts every verdict, "
+        "so a middle-category miss is visible here.",
         "",
-        "| method | mapping | false OPEN | false CLOSED | UNCLEAR | NOT MENTIONED |",
-        "|---|---|---|---|---|---|",
+        "| method | mapping | verdict accuracy | false OPEN | false CLOSED | UNCLEAR | NOT MENTIONED |",
+        "|---|---|---|---|---|---|---|",
     ]
     names = {
         "keywords": "Keywords only",
@@ -663,7 +740,8 @@ def _mapping_lines(summary):
             block = rescore_authorized(summary["results"], method, mapping)
             mentioned = block["not_mentioned"]
             lines.append(
-                f"| {title} | {label} | {_fmt_rate(block['false_open'])} | "
+                f"| {title} | {label} | {_fmt_acc(block.get('verdict_accuracy'))} | "
+                f"{_fmt_rate(block['false_open'])} | "
                 f"{_fmt_rate(block['false_closed'])} | {_fmt_rate(block['unclear'])} | "
                 f"{mentioned['correct']}/{mentioned['gold']} |"
             )
@@ -750,6 +828,116 @@ def estimate_cost(rows, cfg) -> dict:
     }
 
 
+BASELINE_RUN = "20261203T211019Z-full"
+
+
+def with_corrected_planted_gold(results: list[dict]) -> list[dict]:
+    """Replace planted gold with the current posting-level gold. Does not call the model."""
+    current = {r["id"]: r for r in select_rows("full") if r["origin"] == "planted"}
+    out = []
+    for row in results:
+        copied = json.loads(json.dumps(row))
+        gold = current.get(copied["id"])
+        if gold is None:
+            out.append(copied)
+            continue
+        copied["gold_label"] = gold["gold_label"]
+        copied["gold_mandatory"] = gold["gold_mandatory"]
+        copied["gold_evidence_source"] = gold["gold_evidence_source"]
+        copied["gold_verdict"] = gold_verdict_of(copied).verdict
+        out.append(copied)
+    return out
+
+
+def _method_snapshot(block):
+    if not block:
+        return "not run"
+    mentioned = block["not_mentioned"]
+    return (
+        f"{_fmt_acc(block.get('verdict_accuracy'))} | {_fmt_rate(block['false_open'])} | "
+        f"{_fmt_rate(block['false_closed'])} | {_fmt_rate(block['unclear'])} | "
+        f"{mentioned['correct']}/{mentioned['gold']}"
+    )
+
+
+def _price_lines(title, results):
+    priced = [_item_prices(r["llm"]) for r in results if r.get("llm")]
+    if not priced:
+        return [f"{title}: no model calls."]
+    decs = [p[0] for p in priced]
+    jans = [p[1] for p in priced]
+    lats = [p[2] for p in priced]
+    return [
+        f"{title}: model time mean {sum(lats) / len(lats):.2f}s, max {max(lats):.2f}s "
+        "(pacing excluded).",
+        f"{title}: December 2026 price mean ${sum(decs) / len(decs):.4f}, max ${max(decs):.4f}.",
+        f"{title}: January 2027 price mean ${sum(jans) / len(jans):.4f}, max ${max(jans):.4f}.",
+    ]
+
+
+def side_by_side_markdown(run2_results: list[dict], run2_id: str) -> str:
+    path = RUNS / BASELINE_RUN / "rows.jsonl"
+    if not path.exists():
+        return ""
+    run1 = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    corrected = with_corrected_planted_gold(run1)
+    recorded = score_methods(run1, llm_ran=any(r.get("llm") for r in run1))
+    fair = score_methods(corrected, llm_ran=any(r.get("llm") for r in corrected))
+    second = score_methods(run2_results, llm_ran=any(r.get("llm") for r in run2_results))
+    lines = [
+        "### Run 1 vs run 2",
+        "",
+        f"Run 1 is `{BASELINE_RUN}`. Run 2 is `{run2_id}`.",
+        "The fair columns rescore run 1 against the corrected planted gold. "
+        "Those predictions are the saved ones. No model was called for that column.",
+        "Prompt rules for a future-role clearance, a statement that US work authorization is not required, "
+        "and the federal I-9 line and bare headings were added after run 1. "
+        "Run 2 is not a clean held-out result (D-083).",
+        "",
+        "| method | run | verdict accuracy | false OPEN | false CLOSED | UNCLEAR | NOT MENTIONED |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    names = (
+        ("keywords", "Keywords only"),
+        ("llm_only", "LLM only"),
+        ("llm_plus_rules", "LLM plus rules"),
+    )
+    sets = (
+        ("Run 1 as recorded", recorded),
+        ("Run 1 corrected gold", fair),
+        ("Run 2", second),
+    )
+    for key, title in names:
+        for label, methods in sets:
+            block = methods.get(key)
+            if not block:
+                continue
+            lines.append(f"| {title} | {label} | {_method_snapshot(block)} |")
+    lines.append("")
+    fair_labels = (fair.get("llm_plus_rules") or {}).get("per_label") or {}
+    second_labels = (second.get("llm_plus_rules") or {}).get("per_label") or {}
+    if fair_labels and second_labels:
+        lines.append("LLM plus rules, label precision / recall. Run 1 uses the corrected planted gold.")
+        lines.append("")
+        lines.append("| label | run 1 corrected | run 2 |")
+        lines.append("|---|---|---|")
+        for label in fair_labels:
+            lines.append(f"| {label} | {_fmt_prf(fair_labels[label])} | {_fmt_prf(second_labels[label])} |")
+        lines.append("")
+    lines.append("### UNCLEAR and NOT MENTIONED misses, LLM plus rules")
+    lines.append("")
+    lines.append("Run 1 corrected gold:")
+    lines.extend(_row_note_lines(corrected, "llm_plus_rules")[2:])
+    lines.append("")
+    lines.append("Run 2:")
+    lines.extend(_row_note_lines(run2_results, "llm_plus_rules")[2:])
+    lines.append("")
+    lines.extend(_price_lines("Run 1", run1))
+    lines.extend(_price_lines("Run 2", run2_results))
+    lines.append("")
+    return "\n".join(lines)
+
+
 def write_run(payload, out_dir: Path, results_path: Path):
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "summary.json").write_text(json.dumps(payload["summary_json"], indent=2) + "\n")
@@ -809,6 +997,8 @@ def run(mode: str, cfg, config_path: str, out_root: Path, results_path: Path, co
         "methods": raw["methods"],
     }
     summary["markdown"] = render_markdown(summary)
+    if mode == "full":
+        summary["markdown"] += "\n" + side_by_side_markdown(raw["results"], summary["run_id"])
     # JSON summary omits nothing important but drops the duplicated markdown.
     summary_json = {k: v for k, v in summary.items() if k not in ("markdown", "results")}
     summary_json["row_ids"] = [r["id"] for r in raw["results"]]
@@ -819,22 +1009,113 @@ def run(mode: str, cfg, config_path: str, out_root: Path, results_path: Path, co
     return summary
 
 
+def resume_run(run_dir: Path, cfg, results_path: Path, budget_usd: float = 4.0):
+    """Finish a full run that stopped before every row had a model call.
+
+    Rows that already have a saved model result are kept. The remaining rows are called
+    and appended to the same response cache. No completed row is sent again.
+    """
+    run_dir = Path(run_dir)
+    saved = [json.loads(line) for line in (run_dir / "rows.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
+    by_id = {row["id"]: row for row in saved}
+    selected = select_rows("full")
+    todo = [row for row in selected if not (by_id.get(row["id"]) or {}).get("llm")]
+    if not todo:
+        print(f"{run_dir.name} already has a model result for every row.")
+        return 0
+    print(f"Resuming {run_dir.name}: {len(todo)} rows still need a model call. Completed rows are not sent again.")
+    raw = evaluate(todo, cfg, run_index=0, budget_usd=budget_usd, cache_path=run_dir / "llm_responses.jsonl")
+    fresh = {row["id"]: row for row in raw["results"]}
+    merged = []
+    for row in selected:
+        old = by_id.get(row["id"])
+        if old and old.get("llm"):
+            merged.append(old)
+            continue
+        got = fresh.get(row["id"])
+        merged.append(got if got is not None else old)
+    methods = score_methods(merged, llm_ran=any(r.get("llm") for r in merged))
+    spent = round(sum((r.get("llm") or {}).get("cost_usd") or 0 for r in merged), 6)
+    now_et = datetime.now(ZoneInfo("America/New_York"))
+    if raw["llm_stopped"]:
+        llm_status = f"stopped: {raw['llm_stopped']}"
+    elif all(r.get("llm") for r in merged):
+        llm_status = "called"
+    else:
+        llm_status = "incomplete"
+    summary = {
+        "run_id": run_dir.name,
+        "kind": "full",
+        "when_et": now_et.strftime("%Y-%m-%d %I:%M %p ET"),
+        "n_rows": len(merged),
+        "n_planted": sum(r["origin"] == "planted" for r in merged),
+        "n_real": sum(r["origin"] == "real" for r in merged),
+        "n_sentence": sum(r.get("level") == "sentence" for r in merged),
+        "n_posting": sum(r.get("level") == "posting" for r in merged),
+        "run_index": 0,
+        "llm_status": llm_status,
+        "llm_called": any(r.get("llm") for r in merged),
+        "cost_usd": spent,
+        "config_path": "config.yaml",
+        "results": merged,
+        "methods": methods,
+    }
+    summary["markdown"] = render_markdown(summary) + "\n" + side_by_side_markdown(merged, summary["run_id"])
+    summary_json = {k: v for k, v in summary.items() if k not in ("markdown", "results")}
+    summary_json["row_ids"] = [r["id"] for r in merged]
+    summary_json["llm_cache"] = "llm_responses.jsonl"
+    summary_json["resumed"] = True
+    (run_dir / "summary.json").write_text(json.dumps(summary_json, indent=2) + "\n")
+    with (run_dir / "rows.jsonl").open("w", encoding="utf-8") as handle:
+        for row in merged:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+    _replace_run_section(results_path, run_dir.name, summary["markdown"])
+    print(summary["markdown"])
+    print(f"wrote {run_dir}")
+    if not all(r.get("llm") for r in merged):
+        print(f"Still incomplete: {llm_status}")
+        return 1
+    return 0
+
+
+def _replace_run_section(results_path: Path, run_id: str, section: str):
+    marker = f"## {run_id}"
+    text = results_path.read_text(encoding="utf-8") if results_path.exists() else ""
+    start = text.find(marker)
+    if start == -1:
+        if text and not text.endswith("\n"):
+            text += "\n"
+        results_path.write_text(text + "\n" + section, encoding="utf-8")
+        return
+    nxt = text.find("\n## ", start + 1)
+    if nxt == -1:
+        text = text[:start] + section
+    else:
+        text = text[:start] + section + text[nxt:]
+    if not text.endswith("\n"):
+        text += "\n"
+    results_path.write_text(text, encoding="utf-8")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Run posting-classifier evals.")
     parser.add_argument("--dry-run", action="store_true", help="at most 10 rows, planted.csv and Grainger only")
     parser.add_argument("--full", action="store_true", help="sentence eval, full postings, and planted.csv")
     parser.add_argument("--estimate", action="store_true", help="print a cost estimate and do not call the model")
+    parser.add_argument("--resume", type=Path, help="finish a full run directory without repeating completed calls")
     parser.add_argument("--run-index", type=int, default=0, help="few-shot set index, 0, 1, or 2")
     parser.add_argument("--out-root", type=Path, default=RUNS)
     parser.add_argument("--results", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
-    if sum((args.dry_run, args.full, args.estimate)) != 1:
-        parser.error("pass exactly one of --dry-run, --estimate, or --full")
+    if sum((args.dry_run, args.full, args.estimate, bool(args.resume))) != 1:
+        parser.error("pass exactly one of --dry-run, --estimate, --full, or --resume")
     try:
         cfg, path = load_config()
     except ConfigError as exc:
         print(str(exc), file=sys.stderr)
         return 1
+    if args.resume:
+        return resume_run(args.resume, cfg, args.results)
     if args.estimate or args.full:
         est = estimate_cost(select_rows("full"), cfg)
         print(

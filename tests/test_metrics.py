@@ -58,6 +58,20 @@ def test_evidence_source_and_missed_hard_blocks_are_separate():
     assert scored["not_mentioned"]["correct"] == 0
 
 
+def test_verdict_accuracy_counts_a_middle_category_miss():
+    rows = [
+        row("real", "authorized_to_work_only", "authorized_to_work_only", "OPEN WITH RISK", "OPEN WITH RISK",
+            mandatory="na", rid="ok"),
+        row("real", "no_sponsorship_offered", "no_sponsorship_offered", "OPEN WITH RISK", "UNCLEAR",
+            mandatory="na", rid="middle"),
+    ]
+    scored = score(rows)
+    assert scored["verdict_accuracy"] == {"correct": 1, "denominator": 2, "rate": 0.5}
+    assert scored["false_open"]["count"] == 0
+    assert scored["false_closed"]["count"] == 0
+    assert scored["by_origin"]["real"]["verdict_accuracy"]["correct"] == 1
+
+
 def test_not_mentioned_is_correct_and_not_unclear():
     rows = [
         row("planted", "silent", "silent", "NOT MENTIONED", "NOT MENTIONED", mandatory="na", rid="ok"),

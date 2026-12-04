@@ -771,7 +771,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-079: Six sentence labels, and future wording closes the posting
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Valentina accepted this on 2026-12-03. The planted-gold sentence in this decision is superseded by D-084.
 - Supersedes: D-031 for wording about the future. D-031 still supplies the CPT return-offer warning and the OPT short-term warning for no_sponsorship_offered.
 - Decision: The label set is citizenship_or_clearance_required, excludes_f1_students, no_sponsorship_offered, authorized_to_work_only, explicitly_welcomes, and silent. excludes_f1_students is CLOSED. Use it when the sentence names F-1, OPT, or CPT as excluded or not supported, rules out sponsorship in the future however it is worded, or screens out candidates who need sponsorship, including hedged wording. The card says "This posting excludes students on F-1 visas (including OPT and CPT)" and quotes the sentence. A platform-only hit still cannot close (D-069). no_sponsorship_now_or_future is renamed no_sponsorship_offered and is OPEN WITH RISK, only when the sentence says sponsorship is not offered with no future wording and no F-1, OPT, or CPT. The card says the student can likely work here on OPT or CPT, but the employer will not sponsor an H-1B later, and it keeps the D-031 warnings. mandatory is yes or no only on citizenship_or_clearance_required, and na on every other label. The pre-scan keeps opt-out, F1 Query, OPT as a team name, and a screening question silent. "in the future" counts only in a sentence that is about sponsorship or work authorization. Planted gold follows the same boundary on the inserted sentence. A silent posting is still NOT MENTIONED (D-077). History is context only. UNCLEAR is only for real uncertainty.
 - Options considered: keep one no-sponsorship label and let the future wording stay OPEN WITH RISK; treat every "in the future" as an exclusion even in a salary line.
@@ -781,7 +782,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-080: Final few-shot split from the labeled sentences
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Valentina accepted this on 2026-12-03.
 - Supersedes: the temporary pool in D-073 and the scoring setup in D-074.
 - Decision: evals/datasets/split.json holds the split, seed 43. The few-shot pool is 12 sentences from real_sentences.csv, two per label. It includes two traps (the F-1/OPT/CPT screening question and "OPT - Operations Technology") and, for excludes_f1_students, one "now or in the future" sentence and one that names OPT/CPT. Sentences from the same posting (same company and role title, or the same source URL) stay on the same side. Siblings of a pool sentence are held out of the sentence eval. Every other real sentence is the sentence eval set. Every full posting is eval only. feasibility/planted.csv stays a separate planted set and is reported separately. Three run orders of the same 12 ids are in evals/datasets/fewshot_sets.json (D-033).
 - Options considered: keep the planted eight-sentence pool; put sibling sentences in the eval set; draw few-shot examples from full postings.
@@ -791,10 +793,39 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-081: A platform badge can open a posting when employer text does not contradict it
 - Date: 2026-12-03
-- Status: PROPOSED
+- Status: ACCEPTED
+- Status change: 2026-12-03, PROPOSED to ACCEPTED. Valentina accepted this on 2026-12-03.
 - Supersedes: the Raise sentence in the D-079 tradeoff. Extends D-069.
 - Decision: A platform field can open a posting when the employer text does not contradict it. Only employer text can close a posting (D-069). "Authorization to work in the United States" does not contradict a sponsorship badge. The pre-scan ranks a welcome, including a platform badge, ahead of authorized_to_work_only. An employer citizenship or clearance line, an F-1 exclusion, or a no-sponsorship sentence still outranks the badge. When the rule and the model disagree only by welcome versus authorization, the combiner treats them as compatible and uses the welcome. When that welcome comes only from a platform field, the card says "This welcome comes only from the Handshake badge." The Raise posting is explicitly_welcomes and OPEN. Proofpoint, ISA, and DeVoe follow the same rule. An equal-opportunity line that names citizenship or immigration status stays silent on the pre-scan and on the model path: if the model's evidence quote is only an EEO sentence, that finding is dropped (LABELING.md, c002, c044).
 - Options considered: keep employer authorization ahead of a platform welcome; treat the badge and the authorization line as a disagreement and return UNCLEAR.
 - Why: Valentina confirmed the Raise manifest label on 2026-12-03. Authorization is what an F-1 student on OPT already has, so it does not cancel a sponsorship badge.
 - Evidence: data/examples/postings/raise_robot_brand_ambassador.txt; tests/test_named_postings.py; tests/test_prescan.py; tests/test_verdict.py; tests/test_classifier.py.
 - Tradeoff or risk: A badge that is wrong, paired with employer text that only asks for authorization, will show OPEN. A no-sponsorship sentence in the employer text still outranks the badge.
+
+### D-082: authorized_to_work_only stays OPEN WITH RISK
+- Date: 2026-12-03
+- Status: ACCEPTED
+- Decision: authorized_to_work_only stays OPEN WITH RISK. This confirms D-011 and the mapping in app/pipeline/verdict.py and PLAN.md section 6. It is not changed to OPEN. Every report also includes overall verdict accuracy: the share of rows whose predicted verdict equals the gold verdict, across all five verdicts (OPEN, OPEN WITH RISK, CLOSED, UNCLEAR, NOT MENTIONED). Per-label precision and recall stay. False OPEN and false CLOSED stay. Verdict accuracy is there so a miss between the middle categories is visible.
+- Options considered: map authorized_to_work_only to OPEN; keep reporting only false OPEN and false CLOSED.
+- Why: Valentina chose OPEN WITH RISK on 2026-12-03. A row that should be OPEN WITH RISK and comes back UNCLEAR is neither a false OPEN nor a false CLOSED, so the older rates hide it.
+- Evidence: app/pipeline/verdict.py; evals/metrics.py; PLAN.md section 6.
+- Tradeoff or risk: Verdict accuracy treats every mismatch the same. It does not replace false OPEN, which is still the worst error.
+
+### D-083: Prompt rules added after run 1
+- Date: 2026-12-03
+- Status: ACCEPTED
+- Decision: Prompt rules 4a-4c were added after run 1 errors. Run 2 is not a clean held-out result. The rules are general and are not few-shot examples. No eval row was added to the few-shot pool. (a) A clearance or citizenship requirement that applies only to a future or different role is mandatory no for this posting. (b) A statement that US work authorization is not required is explicitly_welcomes. (c) The standard federal I-9 line ("all persons hired will be required to verify identity and eligibility to work...") and a bare heading or fragment such as "Work authorization (if applicable)" are silent. The combiner is unchanged: when the rule and the model disagree, the verdict is UNCLEAR.
+- Options considered: add the missed eval rows to the few-shot pool; change the combiner so a rule overrides the model.
+- Why: Valentina asked for general rules after run 1, and asked that the result be marked as not a clean held-out test.
+- Evidence: app/pipeline/classifier.py; data/examples/LABELING.md; evals/runs/20261203T211019Z-full.
+- Tradeoff or risk: Run 2 can look better because the prompt was edited to cover errors from run 1. Do not read it as an untouched test of the run 1 prompt.
+
+### D-084: Planted posting gold uses the whole posting
+- Date: 2026-12-03
+- Status: ACCEPTED
+- Supersedes: the planted-gold sentence in D-079, which used only the inserted sentence.
+- Decision: For a planted posting, gold is the most restrictive label across the inserted sentence and any original sentence that matches LABELING.md. Most restrictive first: required citizenship or clearance, then excludes_f1_students, then no_sponsorship_offered, then authorized_to_work_only, then explicitly_welcomes, then preferred clearance, then silent. real_sentences.csv is not changed. In the current 42 planted rows, only planted-032 changes: the inserted sentence is no_sponsorship_offered, and the original Roblox text already says the company may not "support future H-1B sponsorship," which is excludes_f1_students, the same boundary as c061.
+- Options considered: keep gold equal to the inserted sentence and score the original restriction as a false CLOSED.
+- Why: Valentina said the planted-032 gold was wrong. The original text was already an exclusion.
+- Evidence: feasibility/planted.csv; evals/planted_gold.py; data/examples/LABELING.md.
+- Tradeoff or risk: A keyword false hit in the original text would change gold. The 42-row check found one change, and the quote is the future H-1B sentence.
