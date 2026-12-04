@@ -829,3 +829,12 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: Valentina said the planted-032 gold was wrong. The original text was already an exclusion.
 - Evidence: feasibility/planted.csv; evals/planted_gold.py; data/examples/LABELING.md.
 - Tradeoff or risk: A keyword false hit in the original text would change gold. The 42-row check found one change, and the quote is the future H-1B sentence.
+
+### D-085: The UI card is one pydantic model, served from fixtures
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: `app/schemas/card.py` defines `Card`, the one object the page renders. It carries the verdict, evidence quote and source, platform-only note, situation warnings, history strength line, history numbers, two Vega-Lite charts (certified H-1B trend for FY2023 to FY2026 with Level I separate, and Level I to IV for the role family) plus a role-family and state line, alternatives, guidance citations, reasoning effort, 3-run agreement, and cost and latency. A disagreement across the 3 runs must be UNCLEAR. Entry-level counts carry the D-041 lottery sentence. The model rejects any field whose name contains "fein". `GET /fixtures/cards/{name}` returns a JSON fixture and does not call a model or the database.
+- Options considered: a loose dict per section; one model with nested parts.
+- Why: UI work starts from a fixed payload. Nested parts keep quotes, charts, and citations checkable.
+- Evidence: tests/test_card.py; tests/fixtures/cards/.
+- Tradeoff or risk: The fixture counts are examples for layout. They are not live query results. The route reads files under tests/, which the Cloud Run image does not copy, so the route is for local UI work.

@@ -1,0 +1,257 @@
+{
+  "verdict": "NOT MENTIONED",
+  "note": "This posting doesn't mention sponsorship, OPT, or CPT. For context, this company filed 8 entry-level (Level I) H-1Bs for Software Developers in Idaho in FY2025 to FY2026.",
+  "evidence": {
+    "quote": "",
+    "source": "none"
+  },
+  "platform_only_note": "",
+  "situation": "CPT",
+  "situation_warnings": [
+    {
+      "text": "For an internship, CPT covers the internship itself. A later return offer is a separate OPT question."
+    }
+  ],
+  "role_title": "Product Management Intern",
+  "employer_name": "Clearwater Analytics",
+  "history_purpose": "context",
+  "history_strength": "some history",
+  "history_strength_line": "History strength: some history. 30 H-1B filings in FY2023 to FY2026, 8 at Level I in FY2025 to FY2026.",
+  "history": {
+    "family_name": "Clearwater Analytics",
+    "legal_names": [
+      "Clearwater Analytics, Inc."
+    ],
+    "found": true,
+    "role_family": "Software Developers",
+    "soc_codes": [
+      "15-1252"
+    ],
+    "state": "ID",
+    "state_name": "Idaho",
+    "by_year": [
+      {
+        "fiscal_year": 2023,
+        "filings": 6,
+        "level_i": 1,
+        "new_employment": 2,
+        "level_i_new_employment": 0,
+        "worker_positions": 7
+      },
+      {
+        "fiscal_year": 2024,
+        "filings": 7,
+        "level_i": 2,
+        "new_employment": 3,
+        "level_i_new_employment": 1,
+        "worker_positions": 8
+      },
+      {
+        "fiscal_year": 2025,
+        "filings": 8,
+        "level_i": 3,
+        "new_employment": 4,
+        "level_i_new_employment": 2,
+        "worker_positions": 10
+      },
+      {
+        "fiscal_year": 2026,
+        "filings": 9,
+        "level_i": 5,
+        "new_employment": 4,
+        "level_i_new_employment": 2,
+        "worker_positions": 11
+      }
+    ],
+    "wage_levels": [
+      {
+        "level": "I",
+        "filings": 18
+      },
+      {
+        "level": "II",
+        "filings": 22
+      },
+      {
+        "level": "III",
+        "filings": 15
+      },
+      {
+        "level": "IV",
+        "filings": 6
+      }
+    ],
+    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "charts": {
+    "trend": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs, Software Developers in Idaho",
+        "description": "Certified H-1B LCAs by fiscal year, FY2023 to FY2026. Level I is shown separately from all certified filings.",
+        "data": {
+          "values": [
+            {
+              "fiscal_year": "FY2023",
+              "series": "All certified",
+              "filings": 6
+            },
+            {
+              "fiscal_year": "FY2023",
+              "series": "Level I",
+              "filings": 1
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "All certified",
+              "filings": 7
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "Level I",
+              "filings": 2
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "All certified",
+              "filings": 8
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "Level I",
+              "filings": 3
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "All certified",
+              "filings": 9
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "Level I",
+              "filings": 5
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "fiscal_year",
+            "type": "ordinal",
+            "title": "Fiscal year",
+            "sort": [
+              "FY2023",
+              "FY2024",
+              "FY2025",
+              "FY2026"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": "Series",
+            "scale": {
+              "domain": [
+                "All certified",
+                "Level I"
+              ]
+            }
+          },
+          "xOffset": {
+            "field": "series"
+          }
+        }
+      }
+    },
+    "wage_levels": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Wage levels for Software Developers",
+        "description": "Certified H-1B LCAs by wage level for this role family.",
+        "data": {
+          "values": [
+            {
+              "wage_level": "Level I",
+              "filings": 18
+            },
+            {
+              "wage_level": "Level II",
+              "filings": 22
+            },
+            {
+              "wage_level": "Level III",
+              "filings": 15
+            },
+            {
+              "wage_level": "Level IV",
+              "filings": 6
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "wage_level",
+            "type": "ordinal",
+            "title": "Wage level",
+            "sort": [
+              "Level I",
+              "Level II",
+              "Level III",
+              "Level IV"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          }
+        }
+      }
+    },
+    "context_line": "Software Developers (SOC 15-1252) in Idaho. The trend counts certified H-1B LCAs for this role family in this state, with Level I shown separately. Wage levels count this role family in all states.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "alternatives": [],
+  "guidance_summary": "The posting never mentions sponsorship, OPT, or CPT. The H-1B counts below are context. They are not the verdict. CPT rules still come from your school.",
+  "guidance": [
+    {
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-optional-practical-training-opt",
+      "page_title": "F-1 Optional Practical Training (OPT)",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training is one type of work permission available for eligible F-1 students."
+    },
+    {
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
+      "page_title": "F-1 Curricular Practical Training (CPT)",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "There are two types of F-1 practical training: curricular practical training (CPT) and optional practical training (OPT)."
+    }
+  ],
+  "ask_recruiter": "Ask the recruiter whether they hire students on CPT and whether they sponsor H-1B later.",
+  "reasoning_effort": "high",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "silent",
+      "silent",
+      "silent"
+    ]
+  },
+  "cost_usd": 0.007,
+  "latency_ms": 2540,
+  "input_tokens": 5900,
+  "output_tokens": 760,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

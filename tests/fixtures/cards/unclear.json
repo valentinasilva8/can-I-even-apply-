@@ -1,0 +1,263 @@
+{
+  "verdict": "UNCLEAR",
+  "note": "The three runs did not agree, so this card says UNCLEAR.",
+  "evidence": {
+    "quote": "",
+    "source": "none"
+  },
+  "platform_only_note": "",
+  "situation": "STEM OPT",
+  "situation_warnings": [
+    {
+      "text": "STEM OPT has extra rules, including an E-Verify employer and a training plan. Confirm those with your DSO."
+    }
+  ],
+  "role_title": "Analytics Lead",
+  "employer_name": "Lyft",
+  "history_purpose": "evidence",
+  "history_strength": "some history",
+  "history_strength_line": "History strength: some history. 52 H-1B filings in FY2023 to FY2026, 8 at Level I in FY2025 to FY2026.",
+  "history": {
+    "family_name": "Lyft",
+    "legal_names": [
+      "Lyft, Inc."
+    ],
+    "found": true,
+    "role_family": "Data Scientists",
+    "soc_codes": [
+      "15-2051"
+    ],
+    "state": "CA",
+    "state_name": "California",
+    "by_year": [
+      {
+        "fiscal_year": 2023,
+        "filings": 11,
+        "level_i": 2,
+        "new_employment": 4,
+        "level_i_new_employment": 1,
+        "worker_positions": 14
+      },
+      {
+        "fiscal_year": 2024,
+        "filings": 12,
+        "level_i": 3,
+        "new_employment": 5,
+        "level_i_new_employment": 1,
+        "worker_positions": 15
+      },
+      {
+        "fiscal_year": 2025,
+        "filings": 14,
+        "level_i": 4,
+        "new_employment": 6,
+        "level_i_new_employment": 2,
+        "worker_positions": 18
+      },
+      {
+        "fiscal_year": 2026,
+        "filings": 15,
+        "level_i": 4,
+        "new_employment": 6,
+        "level_i_new_employment": 2,
+        "worker_positions": 19
+      }
+    ],
+    "wage_levels": [
+      {
+        "level": "I",
+        "filings": 20
+      },
+      {
+        "level": "II",
+        "filings": 28
+      },
+      {
+        "level": "III",
+        "filings": 16
+      },
+      {
+        "level": "IV",
+        "filings": 9
+      }
+    ],
+    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "charts": {
+    "trend": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs, Data Scientists in California",
+        "description": "Certified H-1B LCAs by fiscal year, FY2023 to FY2026. Level I is shown separately from all certified filings.",
+        "data": {
+          "values": [
+            {
+              "fiscal_year": "FY2023",
+              "series": "All certified",
+              "filings": 11
+            },
+            {
+              "fiscal_year": "FY2023",
+              "series": "Level I",
+              "filings": 2
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "All certified",
+              "filings": 12
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "Level I",
+              "filings": 3
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "All certified",
+              "filings": 14
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "Level I",
+              "filings": 4
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "All certified",
+              "filings": 15
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "Level I",
+              "filings": 4
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "fiscal_year",
+            "type": "ordinal",
+            "title": "Fiscal year",
+            "sort": [
+              "FY2023",
+              "FY2024",
+              "FY2025",
+              "FY2026"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": "Series",
+            "scale": {
+              "domain": [
+                "All certified",
+                "Level I"
+              ]
+            }
+          },
+          "xOffset": {
+            "field": "series"
+          }
+        }
+      }
+    },
+    "wage_levels": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Wage levels for Data Scientists",
+        "description": "Certified H-1B LCAs by wage level for this role family.",
+        "data": {
+          "values": [
+            {
+              "wage_level": "Level I",
+              "filings": 20
+            },
+            {
+              "wage_level": "Level II",
+              "filings": 28
+            },
+            {
+              "wage_level": "Level III",
+              "filings": 16
+            },
+            {
+              "wage_level": "Level IV",
+              "filings": 9
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "wage_level",
+            "type": "ordinal",
+            "title": "Wage level",
+            "sort": [
+              "Level I",
+              "Level II",
+              "Level III",
+              "Level IV"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          }
+        }
+      }
+    },
+    "context_line": "Data Scientists (SOC 15-2051) in California. The trend counts certified H-1B LCAs for this role family in this state, with Level I shown separately. Wage levels count this role family in all states.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "alternatives": [],
+  "guidance_summary": "The three reads of this posting did not land on the same category, so the card will not pick OPEN. Use the quoted guidance below, and ask the recruiter before you apply.",
+  "guidance": [
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-extension-for-stem-students-stem-opt",
+      "page_title": "Optional Practical Training Extension for STEM Students (STEM OPT)",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Certain F-1 students who receive science, technology, engineering, and mathematics (STEM) degrees may apply for a 24-month extension of their post-completion optional practical training (OPT)."
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "page_title": "Optional Practical Training (OPT) for F-1 Students",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study."
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
+      "page_title": "H-1B Specialty Occupations",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "This nonimmigrant classification applies to people who wish to perform services in a specialty occupation, services of exceptional merit and ability relating to a Department of Defense (DOD) cooperative research and development project, or services as a fashion model of distinguished merit or ability."
+    }
+  ],
+  "ask_recruiter": "Ask the recruiter whether this role is open to students on STEM OPT, and whether they sponsor H-1B.",
+  "reasoning_effort": "high",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": false,
+    "categories": [
+      "silent",
+      "authorized_to_work_only",
+      "no_sponsorship_offered"
+    ]
+  },
+  "cost_usd": 0.009,
+  "latency_ms": 3120,
+  "input_tokens": 7100,
+  "output_tokens": 1040,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

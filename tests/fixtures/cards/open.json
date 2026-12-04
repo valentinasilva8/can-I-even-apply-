@@ -1,0 +1,253 @@
+{
+  "verdict": "OPEN",
+  "note": "The posting says this role is eligible for visa sponsorship and open to OPT and CPT.",
+  "evidence": {
+    "quote": "Eligible for visa sponsorship and open to candidates with OPT/CPT",
+    "source": "employer_text"
+  },
+  "platform_only_note": "",
+  "situation": "OPT",
+  "situation_warnings": [],
+  "role_title": "Product Manager",
+  "employer_name": "Bridge Legal",
+  "history_purpose": "evidence",
+  "history_strength": "some history",
+  "history_strength_line": "History strength: some history. 20 H-1B filings in FY2023 to FY2026, 4 at Level I in FY2025 to FY2026.",
+  "history": {
+    "family_name": "Bridge Legal",
+    "legal_names": [
+      "Bridge Legal"
+    ],
+    "found": true,
+    "role_family": "Software Developers",
+    "soc_codes": [
+      "15-1252"
+    ],
+    "state": "IL",
+    "state_name": "Illinois",
+    "by_year": [
+      {
+        "fiscal_year": 2023,
+        "filings": 4,
+        "level_i": 1,
+        "new_employment": 2,
+        "level_i_new_employment": 0,
+        "worker_positions": 5
+      },
+      {
+        "fiscal_year": 2024,
+        "filings": 5,
+        "level_i": 1,
+        "new_employment": 2,
+        "level_i_new_employment": 1,
+        "worker_positions": 6
+      },
+      {
+        "fiscal_year": 2025,
+        "filings": 6,
+        "level_i": 2,
+        "new_employment": 3,
+        "level_i_new_employment": 1,
+        "worker_positions": 7
+      },
+      {
+        "fiscal_year": 2026,
+        "filings": 5,
+        "level_i": 2,
+        "new_employment": 2,
+        "level_i_new_employment": 1,
+        "worker_positions": 6
+      }
+    ],
+    "wage_levels": [
+      {
+        "level": "I",
+        "filings": 8
+      },
+      {
+        "level": "II",
+        "filings": 14
+      },
+      {
+        "level": "III",
+        "filings": 9
+      },
+      {
+        "level": "IV",
+        "filings": 3
+      }
+    ],
+    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "charts": {
+    "trend": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs, Software Developers in Illinois",
+        "description": "Certified H-1B LCAs by fiscal year, FY2023 to FY2026. Level I is shown separately from all certified filings.",
+        "data": {
+          "values": [
+            {
+              "fiscal_year": "FY2023",
+              "series": "All certified",
+              "filings": 4
+            },
+            {
+              "fiscal_year": "FY2023",
+              "series": "Level I",
+              "filings": 1
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "All certified",
+              "filings": 5
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "Level I",
+              "filings": 1
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "All certified",
+              "filings": 6
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "Level I",
+              "filings": 2
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "All certified",
+              "filings": 5
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "Level I",
+              "filings": 2
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "fiscal_year",
+            "type": "ordinal",
+            "title": "Fiscal year",
+            "sort": [
+              "FY2023",
+              "FY2024",
+              "FY2025",
+              "FY2026"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": "Series",
+            "scale": {
+              "domain": [
+                "All certified",
+                "Level I"
+              ]
+            }
+          },
+          "xOffset": {
+            "field": "series"
+          }
+        }
+      }
+    },
+    "wage_levels": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Wage levels for Software Developers",
+        "description": "Certified H-1B LCAs by wage level for this role family.",
+        "data": {
+          "values": [
+            {
+              "wage_level": "Level I",
+              "filings": 8
+            },
+            {
+              "wage_level": "Level II",
+              "filings": 14
+            },
+            {
+              "wage_level": "Level III",
+              "filings": 9
+            },
+            {
+              "wage_level": "Level IV",
+              "filings": 3
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "wage_level",
+            "type": "ordinal",
+            "title": "Wage level",
+            "sort": [
+              "Level I",
+              "Level II",
+              "Level III",
+              "Level IV"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          }
+        }
+      }
+    },
+    "context_line": "Software Developers (SOC 15-1252) in Illinois. The trend counts certified H-1B LCAs for this role family in this state, with Level I shown separately. Wage levels count this role family in all states.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "alternatives": [],
+  "guidance_summary": "The employer text welcomes OPT and CPT and says the role is eligible for visa sponsorship. OPT is work permission tied to your major. Confirm the timeline with your DSO.",
+  "guidance": [
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "page_title": "Optional Practical Training (OPT) for F-1 Students",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study."
+    },
+    {
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-optional-practical-training-opt",
+      "page_title": "F-1 Optional Practical Training (OPT)",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training is one type of work permission available for eligible F-1 students."
+    }
+  ],
+  "ask_recruiter": "Ask the recruiter to confirm that visa sponsorship in this posting covers your OPT timeline.",
+  "reasoning_effort": "low",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "explicitly_welcomes",
+      "explicitly_welcomes",
+      "explicitly_welcomes"
+    ]
+  },
+  "cost_usd": 0.002,
+  "latency_ms": 840,
+  "input_tokens": 1900,
+  "output_tokens": 260,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

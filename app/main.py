@@ -6,11 +6,12 @@ GET /health proves the deploy path: the baked-in DB opens read-only, the config 
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 
 from app import smoke
 from app.config import ROOT, config_source_label, load_config
 from app.data.db import ReadOnlyDB
+from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
 
 
 def read_db_version(path):
@@ -49,6 +50,15 @@ app = FastAPI(title="Can I Even Apply?", lifespan=lifespan)
 @app.get("/")
 def index():
     return {"app": "Can I Even Apply?", "status": "smoke test build", "health": "/health"}
+
+
+@app.get("/fixtures/cards/{name}", response_model=Card)
+def card_fixture(name: str):
+    """One example card for the UI. No model call and no database read."""
+    try:
+        return load_card_fixture(name)
+    except UnknownCardFixture:
+        raise HTTPException(status_code=404, detail="No card fixture with that name.") from None
 
 
 @app.get("/health")
