@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Etsy",
+    "kind": "small or mid-size company",
+    "expected": "Etsy, Inc.",
+    "status": "found",
+    "method": "exact",
+    "confidence": 1.0,
+    "answer": "Etsy, Inc.",
+    "outcome": "correct"
+  },
+  {
+    "name": "Squarespace",
+    "kind": "small or mid-size company",
+    "expected": "SQUARESPACE, INC.",
+    "status": "found",
+    "method": "exact",
+    "confidence": 1.0,
+    "answer": "SQUARESPACE, INC.",
+    "outcome": "correct"
+  },
+  {
+    "name": "Zocdoc",
+    "kind": "small or mid-size company",
+    "expected": "ZOCDOC, INC.",
+    "status": "found",
+    "method": "exact",
+    "confidence": 1.0,
+    "answer": "ZOCDOC, INC.",
+    "outcome": "correct"
+  },
+  {
+    "name": "Peloton",
+    "kind": "small or mid-size company",
+    "expected": "Peloton Interactive, Inc.",
+    "status": "found",
+    "method": "exact",
+    "confidence": 0.72,
+    "answer": "Peloton Group, LLC",
+    "outcome": "WRONG family"
+  },
+  {
+    "name": "Warby Parker",
+    "kind": "small or mid-size company",
+    "expected": "WARBY PARKER INC.",
+    "status": "found",
+    "method": "exact",
+    "confidence": 1.0,
+    "answer": "WARBY PARKER INC.",
+    "outcome": "correct"
+  },
+  {
+    "name": "Plaid",
+    "kind": "startup",
+    "expected": "Plaid, Inc.",
+    "status": "found",
+    "method": "exact",
+    "confidence": 1.0,
+    "answer": "Plaid, Inc.",
+    "outcome": "correct"
+  },
+  {
+    "name": "Rippling",
+    "kind": "startup",
+    "expected": "People Center, Inc. d/b/a Rippling",
+    "status": "not_found",
+    "method": "fuzzy",
+    "confidence": 0.36,
+    "answer": "(closest: Tripalink, Corp.)",
+    "outcome": "miss (not found)"
+  },
+  {
+    "name": "Mercury",
+    "kind": "startup",
+    "expected": "Mercury Technologies, Inc.",
+    "status": "found",
+    "method": "exact",
+    "confidence": 0.89,
+    "answer": "Mercury Technologies, Inc.",
+    "outcome": "correct"
+  },
+  {
+    "name": "Anduril",
+    "kind": "startup",
+    "expected": "Anduril Industries, Inc.",
+    "status": "found",
+    "method": "fuzzy",
+    "confidence": 0.91,
+    "answer": "Anduril Industries, Inc.",
+    "outcome": "correct"
+  },
+  {
+    "name": "The Washington Post",
+    "kind": "media",
+    "expected": "WP Company LLC",
+    "status": "not_found",
+    "method": "fuzzy",
+    "confidence": 0.5,
+    "answer": "(closest: TSMC Arizona Corporation)",
+    "outcome": "miss (not found)"
+  },
+  {
+    "name": "Conde Nast",
+    "kind": "media",
+    "expected": "Advance Magazine Publishers Inc.",
+    "status": "not_found",
+    "method": "fuzzy",
+    "confidence": 0.39,
+    "answer": "(closest: SNAP INC.)",
+    "outcome": "miss (not found)"
+  },
+  {
+    "name": "NBCUniversal",
+    "kind": "media",
+    "expected": "NBCUniversal Media, LLC",
+    "status": "found",
+    "method": "fuzzy",
+    "confidence": 0.74,
+    "answer": "NBCUniversal Media, LLC",
+    "outcome": "correct"
+  },
+  {
+    "name": "Vox Media",
+    "kind": "media",
+    "expected": "Vox Media, LLC",
+    "status": "found",
+    "method": "exact",
+    "confidence": 1.0,
+    "answer": "Vox Media, LLC",
+    "outcome": "correct"
+  },
+  {
+    "name": "Bain & Company",
+    "kind": "consulting",
+    "expected": "BAIN & COMPANY, INC.",
+    "status": "found",
+    "method": "exact",
+    "confidence": 1.0,
+    "answer": "BAIN & COMPANY, INC.",
+    "outcome": "correct"
+  },
+  {
+    "name": "Oliver Wyman",
+    "kind": "consulting",
+    "expected": "Oliver Wyman, LLC",
+    "status": "found",
+    "method": "exact",
+    "confidence": 1.0,
+    "answer": "Oliver Wyman, LLC",
+    "outcome": "correct"
+  },
+  {
+    "name": "Slalom",
+    "kind": "consulting",
+    "expected": "Slalom, Inc.",
+    "status": "found",
+    "method": "exact",
+    "confidence": 1.0,
+    "answer": "Slalom, Inc.",
+    "outcome": "correct"
+  },
+  {
+    "name": "Booz Allen Hamilton",
+    "kind": "consulting",
+    "expected": "Booz Allen Hamilton Inc.",
+    "status": "found",
+    "method": "exact",
+    "confidence": 1.0,
+    "answer": "Booz Allen Hamilton Inc.",
+    "outcome": "correct"
+  },
+  {
+    "name": "Brimvale Analytics",
+    "kind": "invented",
+    "expected": "not found",
+    "status": "not_found",
+    "method": "fuzzy",
+    "confidence": 0.37,
+    "answer": "(closest: Kroll Bond Rating Agency, LLC)",
+    "outcome": "correct"
+  },
+  {
+    "name": "Quorinth Systems",
+    "kind": "invented",
+    "expected": "not found",
+    "status": "not_found",
+    "method": "fuzzy",
+    "confidence": 0.44,
+    "answer": "(closest: Orbit Systems Inc)",
+    "outcome": "correct"
+  },
+  {
+    "name": "Tessaly Data Works",
+    "kind": "invented",
+    "expected": "not found",
+    "status": "not_found",
+    "method": "fuzzy",
+    "confidence": 0.33,
+    "answer": "(closest: Arista Networks, Inc.)",
+    "outcome": "correct"
+  }
+]

@@ -1,0 +1,69 @@
+# Build and deploy "Can I Even Apply?" to Cloud Run (D-016, D-038, D-045).
+# Runs from the "deploy-main" trigger (push to main) as the build service account can-i-apply-build,
+# or manually with: gcloud builds triggers run deploy-main --branch=<branch>
+#
+# 1. Copy the DB named in data/DB_VERSION from the private bucket, unzip it, check its SHA-256.
+# 2. Build the image (the DB is baked in), push it to Artifact Registry.
+# 3. Deploy to Cloud Run with the runtime service account. Config is the in-image config.prod.yaml.
+
+substitutions:
+  _REGION: us-east1
+  _AR_REPO: can-i-apply
+  _SERVICE: can-i-apply
+  _BUCKET: can-i-apply-data-vt2450
+  _RUN_SA: can-i-apply-run
+
+steps:
+  - id: fetch-db
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -euo
+      - pipefail
+      - -c
+      - |
+        OBJ=$$(awk '/^object:/{print $$2}' data/DB_VERSION)
+        WANT=$$(awk '/^sha256:/{print $$2}' data/DB_VERSION)
+        test -n "$$OBJ" && test -n "$$WANT"
+        echo "Copying gs://${_BUCKET}/$$OBJ"
+        gcloud storage cp "gs://${_BUCKET}/$$OBJ" data/lca.db.gz
+        gunzip -f data/lca.db.gz
+        echo "$$WANT  data/lca.db" | sha256sum -c -
+        ls -l data/lca.db
+
+  - id: build
+    name: gcr.io/cloud-builders/docker
+    args: ["build", "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/app:$BUILD_ID",
+           "-t", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/app:latest", "."]
+
+  - id: push
+    name: gcr.io/cloud-builders/docker
+    args: ["push", "--all-tags", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/app"]
+
+  - id: deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - ${_SERVICE}
+      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/app:$BUILD_ID
+      - --region=${_REGION}
+      - --service-account=${_RUN_SA}@$PROJECT_ID.iam.gserviceaccount.com
+      - --execution-environment=gen2
+      - --memory=1Gi
+      - --cpu=1
+      - --port=8080
+      - --max-instances=3
+      - --allow-unauthenticated
+      # If D-045 is rejected (config stays in Secret Manager, D-017), add this line:
+      # - --update-secrets=/secrets/config.yaml=can-i-apply-config:latest
+
+images:
+  - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/app:$BUILD_ID
+
+options:
+  # Required when a build runs as a user-managed service account (no default logs bucket).
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 1800s

@@ -1,0 +1,2592 @@
+{
+  "run_id": "20261203T211019Z-full",
+  "kind": "full",
+  "when_et": "2026-12-03 04:10 PM ET",
+  "n_rows": 196,
+  "n_planted": 42,
+  "n_real": 154,
+  "n_sentence": 132,
+  "n_posting": 64,
+  "run_index": 0,
+  "llm_status": "called",
+  "llm_called": true,
+  "cost_usd": 1.518786,
+  "config_path": "/agent/repos/can-I-even-apply-/config.yaml",
+  "methods": {
+    "keywords": {
+      "rows": 196,
+      "per_label": {
+        "citizenship_or_clearance_required": {
+          "precision": 1.0,
+          "recall": 0.7142857142857143,
+          "support": 21,
+          "tp": 15,
+          "fp": 0,
+          "fn": 6
+        },
+        "excludes_f1_students": {
+          "precision": 0.9642857142857143,
+          "recall": 1.0,
+          "support": 27,
+          "tp": 27,
+          "fp": 1,
+          "fn": 0
+        },
+        "no_sponsorship_offered": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "support": 32,
+          "tp": 31,
+          "fp": 0,
+          "fn": 1
+        },
+        "authorized_to_work_only": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 16,
+          "tp": 16,
+          "fp": 0,
+          "fn": 0
+        },
+        "explicitly_welcomes": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 11,
+          "tp": 11,
+          "fp": 0,
+          "fn": 0
+        },
+        "silent": {
+          "precision": 0.9368421052631579,
+          "recall": 1.0,
+          "support": 89,
+          "tp": 89,
+          "fp": 6,
+          "fn": 0
+        }
+      },
+      "false_open": {
+        "count": 0,
+        "denominator": 185,
+        "rate": 0.0
+      },
+      "false_closed": {
+        "count": 1,
+        "denominator": 155,
+        "rate": 0.0064516129032258064
+      },
+      "unclear": {
+        "count": 3,
+        "denominator": 196,
+        "rate": 0.015306122448979591
+      },
+      "not_mentioned": {
+        "correct": 93,
+        "gold": 93,
+        "predicted": 95,
+        "rate": 1.0,
+        "predicted_rate": 0.4846938775510204
+      },
+      "missed_hard_blocks": {
+        "count": 2,
+        "denominator": 14,
+        "rate": 0.14285714285714285,
+        "ids": [
+          "c025",
+          "c056"
+        ]
+      },
+      "by_evidence_source": {
+        "employer_text": {
+          "rows": 174,
+          "label_correct": 167,
+          "label_accuracy": 0.9597701149425287,
+          "source_correct": 79,
+          "source_accuracy": 0.4540229885057471
+        },
+        "platform_field": {
+          "rows": 22,
+          "label_correct": 22,
+          "label_accuracy": 1.0,
+          "source_correct": 22,
+          "source_accuracy": 1.0
+        }
+      },
+      "sponsorship_confusion": {
+        "gold_excludes": 27,
+        "gold_no_sponsorship": 32,
+        "excludes_predicted_no_sponsorship": 0,
+        "no_sponsorship_predicted_excludes": 1
+      },
+      "by_origin": {
+        "planted": {
+          "rows": 42,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 0.9411764705882353,
+              "recall": 1.0,
+              "support": 16,
+              "tp": 16,
+              "fp": 1,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 0.9615384615384616,
+              "support": 26,
+              "tp": 25,
+              "fp": 0,
+              "fn": 1
+            },
+            "authorized_to_work_only": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 42,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 26,
+            "rate": 0.038461538461538464
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 42,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 0,
+            "gold": 0,
+            "predicted": 0,
+            "rate": null,
+            "predicted_rate": 0.0
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 42,
+              "label_correct": 41,
+              "label_accuracy": 0.9761904761904762,
+              "source_correct": 42,
+              "source_accuracy": 1.0
+            },
+            "platform_field": {
+              "rows": 0,
+              "label_correct": 0,
+              "label_accuracy": null,
+              "source_correct": 0,
+              "source_accuracy": null
+            }
+          }
+        },
+        "real": {
+          "rows": 154,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 0.7142857142857143,
+              "support": 21,
+              "tp": 15,
+              "fp": 0,
+              "fn": 6
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 11,
+              "tp": 11,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 6,
+              "tp": 6,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 16,
+              "tp": 16,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 11,
+              "tp": 11,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": 0.9368421052631579,
+              "recall": 1.0,
+              "support": 89,
+              "tp": 89,
+              "fp": 6,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 143,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 129,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 3,
+            "denominator": 154,
+            "rate": 0.01948051948051948
+          },
+          "not_mentioned": {
+            "correct": 93,
+            "gold": 93,
+            "predicted": 95,
+            "rate": 1.0,
+            "predicted_rate": 0.6168831168831169
+          },
+          "missed_hard_blocks": {
+            "count": 2,
+            "denominator": 14,
+            "rate": 0.14285714285714285,
+            "ids": [
+              "c025",
+              "c056"
+            ]
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 132,
+              "label_correct": 126,
+              "label_accuracy": 0.9545454545454546,
+              "source_correct": 37,
+              "source_accuracy": 0.2803030303030303
+            },
+            "platform_field": {
+              "rows": 22,
+              "label_correct": 22,
+              "label_accuracy": 1.0,
+              "source_correct": 22,
+              "source_accuracy": 1.0
+            }
+          }
+        }
+      },
+      "by_level": {
+        "sentence": {
+          "rows": 132,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 0.6666666666666666,
+              "support": 18,
+              "tp": 12,
+              "fp": 0,
+              "fn": 6
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 10,
+              "tp": 10,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 11,
+              "tp": 11,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 6,
+              "tp": 6,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": 0.9318181818181818,
+              "recall": 1.0,
+              "support": 82,
+              "tp": 82,
+              "fp": 6,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 126,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 111,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 3,
+            "denominator": 132,
+            "rate": 0.022727272727272728
+          },
+          "not_mentioned": {
+            "correct": 86,
+            "gold": 86,
+            "predicted": 88,
+            "rate": 1.0,
+            "predicted_rate": 0.6666666666666666
+          },
+          "missed_hard_blocks": {
+            "count": 2,
+            "denominator": 11,
+            "rate": 0.18181818181818182,
+            "ids": [
+              "c025",
+              "c056"
+            ]
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 116,
+              "label_correct": 110,
+              "label_accuracy": 0.9482758620689655,
+              "source_correct": 28,
+              "source_accuracy": 0.2413793103448276
+            },
+            "platform_field": {
+              "rows": 16,
+              "label_correct": 16,
+              "label_accuracy": 1.0,
+              "source_correct": 16,
+              "source_accuracy": 1.0
+            }
+          }
+        },
+        "posting": {
+          "rows": 64,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 3,
+              "tp": 3,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 0.9444444444444444,
+              "recall": 1.0,
+              "support": 17,
+              "tp": 17,
+              "fp": 1,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 0.9629629629629629,
+              "support": 27,
+              "tp": 26,
+              "fp": 0,
+              "fn": 1
+            },
+            "authorized_to_work_only": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 7,
+              "tp": 7,
+              "fp": 0,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 59,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 44,
+            "rate": 0.022727272727272728
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 64,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 7,
+            "gold": 7,
+            "predicted": 7,
+            "rate": 1.0,
+            "predicted_rate": 0.109375
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 58,
+              "label_correct": 57,
+              "label_accuracy": 0.9827586206896551,
+              "source_correct": 51,
+              "source_accuracy": 0.8793103448275862
+            },
+            "platform_field": {
+              "rows": 6,
+              "label_correct": 6,
+              "label_accuracy": 1.0,
+              "source_correct": 6,
+              "source_accuracy": 1.0
+            }
+          }
+        }
+      },
+      "by_id_prefix": {
+        "r": {
+          "rows": 25,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 0.8571428571428571,
+              "support": 7,
+              "tp": 6,
+              "fp": 0,
+              "fn": 1
+            },
+            "excludes_f1_students": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 1,
+              "tp": 1,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 9,
+              "tp": 9,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": 0.75,
+              "recall": 1.0,
+              "support": 3,
+              "tp": 3,
+              "fp": 1,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 20,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 22,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 3,
+            "denominator": 25,
+            "rate": 0.12
+          },
+          "not_mentioned": {
+            "correct": 4,
+            "gold": 4,
+            "predicted": 4,
+            "rate": 1.0,
+            "predicted_rate": 0.16
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 11,
+              "label_correct": 10,
+              "label_accuracy": 0.9090909090909091,
+              "source_correct": 7,
+              "source_accuracy": 0.6363636363636364
+            },
+            "platform_field": {
+              "rows": 14,
+              "label_correct": 14,
+              "label_accuracy": 1.0,
+              "source_correct": 14,
+              "source_accuracy": 1.0
+            }
+          }
+        },
+        "c": {
+          "rows": 95,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 0.5454545454545454,
+              "support": 11,
+              "tp": 6,
+              "fp": 0,
+              "fn": 5
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 1,
+              "tp": 1,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": 0.9390243902439024,
+              "recall": 1.0,
+              "support": 77,
+              "tp": 77,
+              "fp": 5,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 94,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 85,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 95,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 80,
+            "gold": 80,
+            "predicted": 82,
+            "rate": 1.0,
+            "predicted_rate": 0.8631578947368421
+          },
+          "missed_hard_blocks": {
+            "count": 2,
+            "denominator": 8,
+            "rate": 0.25,
+            "ids": [
+              "c025",
+              "c056"
+            ]
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 95,
+              "label_correct": 90,
+              "label_accuracy": 0.9473684210526315,
+              "source_correct": 13,
+              "source_accuracy": 0.1368421052631579
+            },
+            "platform_field": {
+              "rows": 0,
+              "label_correct": 0,
+              "label_accuracy": null,
+              "source_correct": 0,
+              "source_accuracy": null
+            }
+          }
+        },
+        "w": {
+          "rows": 12,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 8,
+              "tp": 8,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 12,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 4,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 12,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 2,
+            "gold": 2,
+            "predicted": 2,
+            "rate": 1.0,
+            "predicted_rate": 0.16666666666666666
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 10,
+              "label_correct": 10,
+              "label_accuracy": 1.0,
+              "source_correct": 8,
+              "source_accuracy": 0.8
+            },
+            "platform_field": {
+              "rows": 2,
+              "label_correct": 2,
+              "label_accuracy": 1.0,
+              "source_correct": 2,
+              "source_accuracy": 1.0
+            }
+          }
+        }
+      }
+    },
+    "llm_only": {
+      "rows": 196,
+      "per_label": {
+        "citizenship_or_clearance_required": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 21,
+          "tp": 21,
+          "fp": 0,
+          "fn": 0
+        },
+        "excludes_f1_students": {
+          "precision": 0.9642857142857143,
+          "recall": 1.0,
+          "support": 27,
+          "tp": 27,
+          "fp": 1,
+          "fn": 0
+        },
+        "no_sponsorship_offered": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "support": 32,
+          "tp": 31,
+          "fp": 0,
+          "fn": 1
+        },
+        "authorized_to_work_only": {
+          "precision": 0.8888888888888888,
+          "recall": 1.0,
+          "support": 16,
+          "tp": 16,
+          "fp": 2,
+          "fn": 0
+        },
+        "explicitly_welcomes": {
+          "precision": 1.0,
+          "recall": 0.8181818181818182,
+          "support": 11,
+          "tp": 9,
+          "fp": 0,
+          "fn": 2
+        },
+        "silent": {
+          "precision": 0.9775280898876404,
+          "recall": 0.9775280898876404,
+          "support": 89,
+          "tp": 87,
+          "fp": 2,
+          "fn": 2
+        }
+      },
+      "false_open": {
+        "count": 0,
+        "denominator": 185,
+        "rate": 0.0
+      },
+      "false_closed": {
+        "count": 2,
+        "denominator": 155,
+        "rate": 0.012903225806451613
+      },
+      "unclear": {
+        "count": 3,
+        "denominator": 196,
+        "rate": 0.015306122448979591
+      },
+      "not_mentioned": {
+        "correct": 90,
+        "gold": 93,
+        "predicted": 92,
+        "rate": 0.967741935483871,
+        "predicted_rate": 0.46938775510204084
+      },
+      "missed_hard_blocks": {
+        "count": 0,
+        "denominator": 14,
+        "rate": 0.0,
+        "ids": []
+      },
+      "by_evidence_source": {
+        "employer_text": {
+          "rows": 174,
+          "label_correct": 171,
+          "label_accuracy": 0.9827586206896551,
+          "source_correct": 89,
+          "source_accuracy": 0.5114942528735632
+        },
+        "platform_field": {
+          "rows": 22,
+          "label_correct": 20,
+          "label_accuracy": 0.9090909090909091,
+          "source_correct": 20,
+          "source_accuracy": 0.9090909090909091
+        }
+      },
+      "sponsorship_confusion": {
+        "gold_excludes": 27,
+        "gold_no_sponsorship": 32,
+        "excludes_predicted_no_sponsorship": 0,
+        "no_sponsorship_predicted_excludes": 1
+      },
+      "by_origin": {
+        "planted": {
+          "rows": 42,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 0.9411764705882353,
+              "recall": 1.0,
+              "support": 16,
+              "tp": 16,
+              "fp": 1,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 0.9615384615384616,
+              "support": 26,
+              "tp": 25,
+              "fp": 0,
+              "fn": 1
+            },
+            "authorized_to_work_only": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 42,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 26,
+            "rate": 0.038461538461538464
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 42,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 0,
+            "gold": 0,
+            "predicted": 0,
+            "rate": null,
+            "predicted_rate": 0.0
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 42,
+              "label_correct": 41,
+              "label_accuracy": 0.9761904761904762,
+              "source_correct": 42,
+              "source_accuracy": 1.0
+            },
+            "platform_field": {
+              "rows": 0,
+              "label_correct": 0,
+              "label_accuracy": null,
+              "source_correct": 0,
+              "source_accuracy": null
+            }
+          }
+        },
+        "real": {
+          "rows": 154,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 21,
+              "tp": 21,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 11,
+              "tp": 11,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 6,
+              "tp": 6,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 0.8888888888888888,
+              "recall": 1.0,
+              "support": 16,
+              "tp": 16,
+              "fp": 2,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 0.8181818181818182,
+              "support": 11,
+              "tp": 9,
+              "fp": 0,
+              "fn": 2
+            },
+            "silent": {
+              "precision": 0.9775280898876404,
+              "recall": 0.9775280898876404,
+              "support": 89,
+              "tp": 87,
+              "fp": 2,
+              "fn": 2
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 143,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 129,
+            "rate": 0.007751937984496124
+          },
+          "unclear": {
+            "count": 3,
+            "denominator": 154,
+            "rate": 0.01948051948051948
+          },
+          "not_mentioned": {
+            "correct": 90,
+            "gold": 93,
+            "predicted": 92,
+            "rate": 0.967741935483871,
+            "predicted_rate": 0.5974025974025974
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 14,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 132,
+              "label_correct": 130,
+              "label_accuracy": 0.9848484848484849,
+              "source_correct": 47,
+              "source_accuracy": 0.3560606060606061
+            },
+            "platform_field": {
+              "rows": 22,
+              "label_correct": 20,
+              "label_accuracy": 0.9090909090909091,
+              "source_correct": 20,
+              "source_accuracy": 0.9090909090909091
+            }
+          }
+        }
+      },
+      "by_level": {
+        "sentence": {
+          "rows": 132,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 18,
+              "tp": 18,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 10,
+              "tp": 10,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 0.8461538461538461,
+              "recall": 1.0,
+              "support": 11,
+              "tp": 11,
+              "fp": 2,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 0.8333333333333334,
+              "support": 6,
+              "tp": 5,
+              "fp": 0,
+              "fn": 1
+            },
+            "silent": {
+              "precision": 0.9876543209876543,
+              "recall": 0.975609756097561,
+              "support": 82,
+              "tp": 80,
+              "fp": 1,
+              "fn": 2
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 126,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 111,
+            "rate": 0.009009009009009009
+          },
+          "unclear": {
+            "count": 3,
+            "denominator": 132,
+            "rate": 0.022727272727272728
+          },
+          "not_mentioned": {
+            "correct": 83,
+            "gold": 86,
+            "predicted": 84,
+            "rate": 0.9651162790697675,
+            "predicted_rate": 0.6363636363636364
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 11,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 116,
+              "label_correct": 114,
+              "label_accuracy": 0.9827586206896551,
+              "source_correct": 38,
+              "source_accuracy": 0.3275862068965517
+            },
+            "platform_field": {
+              "rows": 16,
+              "label_correct": 15,
+              "label_accuracy": 0.9375,
+              "source_correct": 15,
+              "source_accuracy": 0.9375
+            }
+          }
+        },
+        "posting": {
+          "rows": 64,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 3,
+              "tp": 3,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 0.9444444444444444,
+              "recall": 1.0,
+              "support": 17,
+              "tp": 17,
+              "fp": 1,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 0.9629629629629629,
+              "support": 27,
+              "tp": 26,
+              "fp": 0,
+              "fn": 1
+            },
+            "authorized_to_work_only": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 0.8,
+              "support": 5,
+              "tp": 4,
+              "fp": 0,
+              "fn": 1
+            },
+            "silent": {
+              "precision": 0.875,
+              "recall": 1.0,
+              "support": 7,
+              "tp": 7,
+              "fp": 1,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 59,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 44,
+            "rate": 0.022727272727272728
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 64,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 7,
+            "gold": 7,
+            "predicted": 8,
+            "rate": 1.0,
+            "predicted_rate": 0.125
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 58,
+              "label_correct": 57,
+              "label_accuracy": 0.9827586206896551,
+              "source_correct": 51,
+              "source_accuracy": 0.8793103448275862
+            },
+            "platform_field": {
+              "rows": 6,
+              "label_correct": 5,
+              "label_accuracy": 0.8333333333333334,
+              "source_correct": 5,
+              "source_accuracy": 0.8333333333333334
+            }
+          }
+        }
+      },
+      "by_id_prefix": {
+        "r": {
+          "rows": 25,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 7,
+              "tp": 7,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 1,
+              "tp": 1,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 0.9,
+              "recall": 1.0,
+              "support": 9,
+              "tp": 9,
+              "fp": 1,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 0.8,
+              "support": 5,
+              "tp": 4,
+              "fp": 0,
+              "fn": 1
+            },
+            "silent": {
+              "precision": 0.6666666666666666,
+              "recall": 0.6666666666666666,
+              "support": 3,
+              "tp": 2,
+              "fp": 1,
+              "fn": 1
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 20,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 22,
+            "rate": 0.045454545454545456
+          },
+          "unclear": {
+            "count": 3,
+            "denominator": 25,
+            "rate": 0.12
+          },
+          "not_mentioned": {
+            "correct": 2,
+            "gold": 4,
+            "predicted": 3,
+            "rate": 0.5,
+            "predicted_rate": 0.12
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 11,
+              "label_correct": 10,
+              "label_accuracy": 0.9090909090909091,
+              "source_correct": 9,
+              "source_accuracy": 0.8181818181818182
+            },
+            "platform_field": {
+              "rows": 14,
+              "label_correct": 13,
+              "label_accuracy": 0.9285714285714286,
+              "source_correct": 13,
+              "source_accuracy": 0.9285714285714286
+            }
+          }
+        },
+        "c": {
+          "rows": 95,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 11,
+              "tp": 11,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 0.6666666666666666,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 1,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 1,
+              "tp": 1,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": 1.0,
+              "recall": 0.987012987012987,
+              "support": 77,
+              "tp": 76,
+              "fp": 0,
+              "fn": 1
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 94,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 85,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 95,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 79,
+            "gold": 80,
+            "predicted": 79,
+            "rate": 0.9875,
+            "predicted_rate": 0.8315789473684211
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 8,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 95,
+              "label_correct": 94,
+              "label_accuracy": 0.9894736842105263,
+              "source_correct": 21,
+              "source_accuracy": 0.22105263157894736
+            },
+            "platform_field": {
+              "rows": 0,
+              "label_correct": 0,
+              "label_accuracy": null,
+              "source_correct": 0,
+              "source_accuracy": null
+            }
+          }
+        },
+        "w": {
+          "rows": 12,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 8,
+              "tp": 8,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 12,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 4,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 12,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 2,
+            "gold": 2,
+            "predicted": 2,
+            "rate": 1.0,
+            "predicted_rate": 0.16666666666666666
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 10,
+              "label_correct": 10,
+              "label_accuracy": 1.0,
+              "source_correct": 8,
+              "source_accuracy": 0.8
+            },
+            "platform_field": {
+              "rows": 2,
+              "label_correct": 2,
+              "label_accuracy": 1.0,
+              "source_correct": 2,
+              "source_accuracy": 1.0
+            }
+          }
+        }
+      }
+    },
+    "llm_plus_rules": {
+      "rows": 196,
+      "per_label": {
+        "citizenship_or_clearance_required": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 21,
+          "tp": 21,
+          "fp": 0,
+          "fn": 0
+        },
+        "excludes_f1_students": {
+          "precision": 0.9642857142857143,
+          "recall": 1.0,
+          "support": 27,
+          "tp": 27,
+          "fp": 1,
+          "fn": 0
+        },
+        "no_sponsorship_offered": {
+          "precision": 1.0,
+          "recall": 0.96875,
+          "support": 32,
+          "tp": 31,
+          "fp": 0,
+          "fn": 1
+        },
+        "authorized_to_work_only": {
+          "precision": 0.8888888888888888,
+          "recall": 1.0,
+          "support": 16,
+          "tp": 16,
+          "fp": 2,
+          "fn": 0
+        },
+        "explicitly_welcomes": {
+          "precision": 1.0,
+          "recall": 0.8181818181818182,
+          "support": 11,
+          "tp": 9,
+          "fp": 0,
+          "fn": 2
+        },
+        "silent": {
+          "precision": 0.9775280898876404,
+          "recall": 0.9775280898876404,
+          "support": 89,
+          "tp": 87,
+          "fp": 2,
+          "fn": 2
+        }
+      },
+      "false_open": {
+        "count": 0,
+        "denominator": 185,
+        "rate": 0.0
+      },
+      "false_closed": {
+        "count": 2,
+        "denominator": 155,
+        "rate": 0.012903225806451613
+      },
+      "unclear": {
+        "count": 5,
+        "denominator": 196,
+        "rate": 0.025510204081632654
+      },
+      "not_mentioned": {
+        "correct": 90,
+        "gold": 93,
+        "predicted": 90,
+        "rate": 0.967741935483871,
+        "predicted_rate": 0.45918367346938777
+      },
+      "missed_hard_blocks": {
+        "count": 0,
+        "denominator": 14,
+        "rate": 0.0,
+        "ids": []
+      },
+      "by_evidence_source": {
+        "employer_text": {
+          "rows": 174,
+          "label_correct": 171,
+          "label_accuracy": 0.9827586206896551,
+          "source_correct": 89,
+          "source_accuracy": 0.5114942528735632
+        },
+        "platform_field": {
+          "rows": 22,
+          "label_correct": 20,
+          "label_accuracy": 0.9090909090909091,
+          "source_correct": 20,
+          "source_accuracy": 0.9090909090909091
+        }
+      },
+      "sponsorship_confusion": {
+        "gold_excludes": 27,
+        "gold_no_sponsorship": 32,
+        "excludes_predicted_no_sponsorship": 0,
+        "no_sponsorship_predicted_excludes": 1
+      },
+      "by_origin": {
+        "planted": {
+          "rows": 42,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 0.9411764705882353,
+              "recall": 1.0,
+              "support": 16,
+              "tp": 16,
+              "fp": 1,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 0.9615384615384616,
+              "support": 26,
+              "tp": 25,
+              "fp": 0,
+              "fn": 1
+            },
+            "authorized_to_work_only": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 42,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 26,
+            "rate": 0.038461538461538464
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 42,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 0,
+            "gold": 0,
+            "predicted": 0,
+            "rate": null,
+            "predicted_rate": 0.0
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 42,
+              "label_correct": 41,
+              "label_accuracy": 0.9761904761904762,
+              "source_correct": 42,
+              "source_accuracy": 1.0
+            },
+            "platform_field": {
+              "rows": 0,
+              "label_correct": 0,
+              "label_accuracy": null,
+              "source_correct": 0,
+              "source_accuracy": null
+            }
+          }
+        },
+        "real": {
+          "rows": 154,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 21,
+              "tp": 21,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 11,
+              "tp": 11,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 6,
+              "tp": 6,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 0.8888888888888888,
+              "recall": 1.0,
+              "support": 16,
+              "tp": 16,
+              "fp": 2,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 0.8181818181818182,
+              "support": 11,
+              "tp": 9,
+              "fp": 0,
+              "fn": 2
+            },
+            "silent": {
+              "precision": 0.9775280898876404,
+              "recall": 0.9775280898876404,
+              "support": 89,
+              "tp": 87,
+              "fp": 2,
+              "fn": 2
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 143,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 129,
+            "rate": 0.007751937984496124
+          },
+          "unclear": {
+            "count": 5,
+            "denominator": 154,
+            "rate": 0.032467532467532464
+          },
+          "not_mentioned": {
+            "correct": 90,
+            "gold": 93,
+            "predicted": 90,
+            "rate": 0.967741935483871,
+            "predicted_rate": 0.5844155844155844
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 14,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 132,
+              "label_correct": 130,
+              "label_accuracy": 0.9848484848484849,
+              "source_correct": 47,
+              "source_accuracy": 0.3560606060606061
+            },
+            "platform_field": {
+              "rows": 22,
+              "label_correct": 20,
+              "label_accuracy": 0.9090909090909091,
+              "source_correct": 20,
+              "source_accuracy": 0.9090909090909091
+            }
+          }
+        }
+      },
+      "by_level": {
+        "sentence": {
+          "rows": 132,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 18,
+              "tp": 18,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 10,
+              "tp": 10,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 0.8461538461538461,
+              "recall": 1.0,
+              "support": 11,
+              "tp": 11,
+              "fp": 2,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 0.8333333333333334,
+              "support": 6,
+              "tp": 5,
+              "fp": 0,
+              "fn": 1
+            },
+            "silent": {
+              "precision": 0.9876543209876543,
+              "recall": 0.975609756097561,
+              "support": 82,
+              "tp": 80,
+              "fp": 1,
+              "fn": 2
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 126,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 111,
+            "rate": 0.009009009009009009
+          },
+          "unclear": {
+            "count": 4,
+            "denominator": 132,
+            "rate": 0.030303030303030304
+          },
+          "not_mentioned": {
+            "correct": 83,
+            "gold": 86,
+            "predicted": 83,
+            "rate": 0.9651162790697675,
+            "predicted_rate": 0.6287878787878788
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 11,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 116,
+              "label_correct": 114,
+              "label_accuracy": 0.9827586206896551,
+              "source_correct": 38,
+              "source_accuracy": 0.3275862068965517
+            },
+            "platform_field": {
+              "rows": 16,
+              "label_correct": 15,
+              "label_accuracy": 0.9375,
+              "source_correct": 15,
+              "source_accuracy": 0.9375
+            }
+          }
+        },
+        "posting": {
+          "rows": 64,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 3,
+              "tp": 3,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 0.9444444444444444,
+              "recall": 1.0,
+              "support": 17,
+              "tp": 17,
+              "fp": 1,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 0.9629629629629629,
+              "support": 27,
+              "tp": 26,
+              "fp": 0,
+              "fn": 1
+            },
+            "authorized_to_work_only": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 5,
+              "tp": 5,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 0.8,
+              "support": 5,
+              "tp": 4,
+              "fp": 0,
+              "fn": 1
+            },
+            "silent": {
+              "precision": 0.875,
+              "recall": 1.0,
+              "support": 7,
+              "tp": 7,
+              "fp": 1,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 59,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 44,
+            "rate": 0.022727272727272728
+          },
+          "unclear": {
+            "count": 1,
+            "denominator": 64,
+            "rate": 0.015625
+          },
+          "not_mentioned": {
+            "correct": 7,
+            "gold": 7,
+            "predicted": 7,
+            "rate": 1.0,
+            "predicted_rate": 0.109375
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 58,
+              "label_correct": 57,
+              "label_accuracy": 0.9827586206896551,
+              "source_correct": 51,
+              "source_accuracy": 0.8793103448275862
+            },
+            "platform_field": {
+              "rows": 6,
+              "label_correct": 5,
+              "label_accuracy": 0.8333333333333334,
+              "source_correct": 5,
+              "source_accuracy": 0.8333333333333334
+            }
+          }
+        }
+      },
+      "by_id_prefix": {
+        "r": {
+          "rows": 25,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 7,
+              "tp": 7,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 1,
+              "tp": 1,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 0.9,
+              "recall": 1.0,
+              "support": 9,
+              "tp": 9,
+              "fp": 1,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 0.8,
+              "support": 5,
+              "tp": 4,
+              "fp": 0,
+              "fn": 1
+            },
+            "silent": {
+              "precision": 0.6666666666666666,
+              "recall": 0.6666666666666666,
+              "support": 3,
+              "tp": 2,
+              "fp": 1,
+              "fn": 1
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 20,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 1,
+            "denominator": 22,
+            "rate": 0.045454545454545456
+          },
+          "unclear": {
+            "count": 4,
+            "denominator": 25,
+            "rate": 0.16
+          },
+          "not_mentioned": {
+            "correct": 2,
+            "gold": 4,
+            "predicted": 2,
+            "rate": 0.5,
+            "predicted_rate": 0.08
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 3,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 11,
+              "label_correct": 10,
+              "label_accuracy": 0.9090909090909091,
+              "source_correct": 9,
+              "source_accuracy": 0.8181818181818182
+            },
+            "platform_field": {
+              "rows": 14,
+              "label_correct": 13,
+              "label_accuracy": 0.9285714285714286,
+              "source_correct": 13,
+              "source_accuracy": 0.9285714285714286
+            }
+          }
+        },
+        "c": {
+          "rows": 95,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 11,
+              "tp": 11,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": 0.6666666666666666,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 1,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 1,
+              "tp": 1,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": 1.0,
+              "recall": 0.987012987012987,
+              "support": 77,
+              "tp": 76,
+              "fp": 0,
+              "fn": 1
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 94,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 85,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 95,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 79,
+            "gold": 80,
+            "predicted": 79,
+            "rate": 0.9875,
+            "predicted_rate": 0.8315789473684211
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 8,
+            "rate": 0.0,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 95,
+              "label_correct": 94,
+              "label_accuracy": 0.9894736842105263,
+              "source_correct": 21,
+              "source_accuracy": 0.22105263157894736
+            },
+            "platform_field": {
+              "rows": 0,
+              "label_correct": 0,
+              "label_accuracy": null,
+              "source_correct": 0,
+              "source_accuracy": null
+            }
+          }
+        },
+        "w": {
+          "rows": 12,
+          "per_label": {
+            "citizenship_or_clearance_required": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "excludes_f1_students": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 8,
+              "tp": 8,
+              "fp": 0,
+              "fn": 0
+            },
+            "no_sponsorship_offered": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            },
+            "authorized_to_work_only": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "explicitly_welcomes": {
+              "precision": null,
+              "recall": null,
+              "support": 0,
+              "tp": 0,
+              "fp": 0,
+              "fn": 0
+            },
+            "silent": {
+              "precision": 1.0,
+              "recall": 1.0,
+              "support": 2,
+              "tp": 2,
+              "fp": 0,
+              "fn": 0
+            }
+          },
+          "false_open": {
+            "count": 0,
+            "denominator": 12,
+            "rate": 0.0
+          },
+          "false_closed": {
+            "count": 0,
+            "denominator": 4,
+            "rate": 0.0
+          },
+          "unclear": {
+            "count": 0,
+            "denominator": 12,
+            "rate": 0.0
+          },
+          "not_mentioned": {
+            "correct": 2,
+            "gold": 2,
+            "predicted": 2,
+            "rate": 1.0,
+            "predicted_rate": 0.16666666666666666
+          },
+          "missed_hard_blocks": {
+            "count": 0,
+            "denominator": 0,
+            "rate": null,
+            "ids": []
+          },
+          "by_evidence_source": {
+            "employer_text": {
+              "rows": 10,
+              "label_correct": 10,
+              "label_accuracy": 1.0,
+              "source_correct": 8,
+              "source_accuracy": 0.8
+            },
+            "platform_field": {
+              "rows": 2,
+              "label_correct": 2,
+              "label_accuracy": 1.0,
+              "source_correct": 2,
+              "source_accuracy": 1.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "row_ids": [
+    "c001",
+    "c002",
+    "c003",
+    "c004",
+    "c005",
+    "c006",
+    "c007",
+    "c008",
+    "c009",
+    "c010",
+    "c011",
+    "c012",
+    "c013",
+    "c014",
+    "c015",
+    "c016",
+    "c017",
+    "c018",
+    "c019",
+    "c020",
+    "c021",
+    "c022",
+    "c023",
+    "c024",
+    "c025",
+    "c026",
+    "c027",
+    "c029",
+    "c030",
+    "c031",
+    "c032",
+    "c033",
+    "c034",
+    "c035",
+    "c036",
+    "c037",
+    "c038",
+    "c039",
+    "c040",
+    "c041",
+    "c042",
+    "c044",
+    "c045",
+    "c046",
+    "c047",
+    "c048",
+    "c049",
+    "c050",
+    "c051",
+    "c052",
+    "c053",
+    "c054",
+    "c055",
+    "c056",
+    "c058",
+    "c059",
+    "c060",
+    "c061",
+    "c062",
+    "c063",
+    "c064",
+    "c065",
+    "c066",
+    "c067",
+    "c068",
+    "c069",
+    "c070",
+    "c071",
+    "c072",
+    "c073",
+    "c074",
+    "c075",
+    "c076",
+    "c077",
+    "c078",
+    "c079",
+    "c080",
+    "c081",
+    "c082",
+    "c083",
+    "c084",
+    "c085",
+    "c086",
+    "c087",
+    "c088",
+    "c089",
+    "c090",
+    "c091",
+    "c092",
+    "c093",
+    "c094",
+    "c095",
+    "c096",
+    "c097",
+    "c098",
+    "r004",
+    "r005",
+    "r006",
+    "r007",
+    "r008",
+    "r009",
+    "r010",
+    "r011",
+    "r012",
+    "r013",
+    "r014",
+    "r015",
+    "r016",
+    "r017",
+    "r018",
+    "r019",
+    "r022",
+    "r023",
+    "r024",
+    "r025",
+    "r026",
+    "r027",
+    "r028",
+    "r029",
+    "r030",
+    "w001",
+    "w002",
+    "w003",
+    "w004",
+    "w005",
+    "w006",
+    "w010",
+    "w011",
+    "w012",
+    "w015",
+    "w016",
+    "w017",
+    "bridgelegal_product_manager",
+    "raise_robot_brand_ambassador",
+    "isa_hr_marketing_associate",
+    "proofpoint_hr_shared_services_intern",
+    "devoe_summer_analyst",
+    "landsend_merch_planning_intern",
+    "sdl_ml_llm_intern",
+    "axaxl_underwriting_data_intern",
+    "ups_technology_intern_nj",
+    "bmw_financial_reporting_intern",
+    "cpg_director_lead_data_scientist",
+    "dci_data_engineer",
+    "sintel_technical_support_analyst",
+    "jpr_civil_engineering_intern",
+    "clearwater_product_management_intern",
+    "pinterest_business_development_ai",
+    "duolingo_ai_research_engineer",
+    "coinbase_acceleration_programs_intern",
+    "lyft_analytics_lead",
+    "microsoft_ai_strategy_operations_associate",
+    "waymo_safety_research_phd_intern",
+    "grainger_ds_intern",
+    "planted-000",
+    "planted-002",
+    "planted-004",
+    "planted-006",
+    "planted-008",
+    "planted-010",
+    "planted-012",
+    "planted-014",
+    "planted-016",
+    "planted-018",
+    "planted-020",
+    "planted-022",
+    "planted-024",
+    "planted-026",
+    "planted-028",
+    "planted-030",
+    "planted-032",
+    "planted-034",
+    "planted-036",
+    "planted-038",
+    "planted-040",
+    "planted-042",
+    "planted-044",
+    "planted-046",
+    "planted-048",
+    "planted-050",
+    "planted-052",
+    "planted-054",
+    "planted-056",
+    "planted-058",
+    "planted-060",
+    "planted-062",
+    "planted-064",
+    "planted-066",
+    "planted-068",
+    "planted-070",
+    "planted-072",
+    "planted-074",
+    "planted-076",
+    "planted-078",
+    "planted-080",
+    "planted-082"
+  ],
+  "llm_cache": "llm_responses.jsonl"
+}

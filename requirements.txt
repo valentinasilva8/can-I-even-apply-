@@ -1,0 +1,7 @@
+# Runtime dependencies (inside the image). Pinned so builds are repeatable.
+fastapi==0.165.0
+uvicorn==0.55.0
+PyYAML==6.0.3
+rapidfuzz==3.14.7
+litellm==1.112.1
+google-auth==2.63.2

@@ -1,0 +1,105 @@
+# Manual company family fixes, applied after the automatic FEIN and big-filer-prefix links (D-047).
+# Names are matched after normalization (app/data/namenorm.py), so "Citibank, N.A." and "citibank" are the same.
+#
+# families: one brand per entry.
+#   name:      the family name the student sees
+#   prefixes:  every employer whose normalized name starts with these words joins
+#   members:   exact employer names that join
+#   exclude:   names that never join this brand even if a prefix matches
+# keep_separate: names that are never linked automatically to anything (bad FEIN links, look-alike names).
+#
+# Review evidence: results/build_<tag>.json (top_families) and tests/test_real_db.py.
+
+families:
+  - name: Amazon
+    prefixes: [amazon]
+  - name: Citi
+    prefixes: [citigroup, citicorp, citimortgage, citi fund services]
+    members: [citibank, citibank n a puerto rico]
+  - name: JPMorgan Chase
+    prefixes: [jpmorgan, jp morgan, j p morgan, chase bank]
+  - name: Bank of America
+    members: [bank of america, bofa securities, merrill lynch, merrill lynch commodities]
+  - name: Wells Fargo
+    prefixes: [wells fargo]
+  - name: Capital One
+    prefixes: [capital one]
+  - name: The Walt Disney Company
+    prefixes: [disney, walt disney]
+  - name: Warner Bros. Discovery
+    prefixes: [warner bros, warnermedia]
+    members: [discovery communications]
+  - name: PwC
+    prefixes: [pwc, pricewaterhousecoopers]
+  - name: Grainger
+    members: [grainger management, grainger corporate, ww grainger]
+  - name: Oracle
+    members: [oracle america, oracle financial services software]
+  - name: Cognizant
+    prefixes: [cognizant technology solutions, cognizant trizetto, cognizant mobility, cognizant worldwide]
+  - name: Citadel
+    prefixes: [citadel americas, citadel enterprise americas, citadel securities]
+  - name: Two Sigma
+    prefixes: [two sigma]
+  - name: Walmart
+    prefixes: [wal mart, walmart]
+  - name: Meta
+    members: [meta platforms, meta payments inc formerly known as facebook payments]
+  - name: Google
+    members: [google, google public sector, google client services]
+  - name: Ernst & Young
+    prefixes: [ernst and young]
+    members: [ey government]
+  # Split off Vanderbilt University Medical Center (family 288 in the v1 sample). The two spellings
+  # stay together; neither joins Vanderbilt University.
+  - name: Vanderbilt University Medical Center
+    members:
+      - vanderbilt university medical center
+      - vanderbilt university of medical center
+
+keep_separate:
+  # Look-alike names caught by a single-word brand prefix.
+  - apple american group
+  - apple tree dental
+  - tesla dentistry
+  - tesla nanocoatings
+  - tesla solutions
+  - adobe veterinary centers
+  - adobe care and wellness arizona
+  - adobe population health mso
+  # Separate brands that share a parent; a student applying to the parent brand should not get their filings.
+  - waymo
+  # FEIN links that look like data entry errors (one or a few filings, no shared words).
+  - polmer
+  - neurolens
+  - newton
+  - talebnejad
+  # "The Citadel" is a college; the student almost always means the trading firm (alias citadel).
+  - citadel
+  # Prefix look-alikes of big filers.
+  - cruise lines international association
+  - apple blossom occupational therapy
+  - apple and honey
+  - l and t restaurant equipment
+  - l and t valves
+  # "Tata Technologies" normalizes to "tata", which would act as a brand head for every Tata company
+  # and pull them into TCS. Tata group companies hire separately.
+  - tata
+  # Family 1133 in the v1 sample: Kingston Technologies is a memory company. These four share the
+  # word Kingston and are not that company.
+  - kingston infrastructure partners
+  - kingston alliance
+  - kingston petroleum
+  - kingston brass
+  # Family 288: Vanderbilt University Medical Center has been a separate employer since 2016.
+  - vanderbilt university medical center
+  - vanderbilt university of medical center
+  # Family 2052: Moelis Asset Management is not Moelis & Company.
+  - moelis asset management
+  # "People Tech Group" normalizes to "people" (tech and group are stripped) and would absorb
+  # every People* name in the same NAICS sector, including Rippling. The rippling alias must
+  # land on People Center, not on People Tech Group (D-060).
+  - people center
+  # Family 166 in the seed 43 sample: South Carolina Sea Grant Consortium joined Indiana University
+  # through one stray FEIN row. The shipped v2 DB still has that link; this applies on the next rebuild (D-067).
+  - south carolina sea grant consortium

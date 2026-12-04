@@ -1,0 +1,894 @@
+{
+  "tag": "fy2023-2026-v2",
+  "years": [
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "built_at_utc": "2026-12-03T02:10:09+00:00",
+  "staged_files": [
+    {
+      "file": "LCA_FY2023_Q1.xlsx",
+      "rows": 98735,
+      "absent_columns": "[\"EMPLOYER_FEIN\"]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2023_Q2.xlsx",
+      "rows": 231544,
+      "absent_columns": "[\"EMPLOYER_FEIN\"]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2023_Q3.xlsx",
+      "rows": 186389,
+      "absent_columns": "[\"EMPLOYER_FEIN\"]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2023_Q4.xlsx",
+      "rows": 127939,
+      "absent_columns": "[\"EMPLOYER_FEIN\"]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2024_Q1.xlsx",
+      "rows": 99692,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2024_Q2.xlsx",
+      "rows": 123978,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2024_Q3.xlsx",
+      "rows": 216470,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2024_Q4.xlsx",
+      "rows": 120897,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2025_Q1.xlsx",
+      "rows": 107414,
+      "absent_columns": "[]",
+      "renamed": "[\"H-1B_DEPENDENT\"]"
+    },
+    {
+      "file": "LCA_FY2025_Q2.xlsx",
+      "rows": 132133,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2025_Q3.xlsx",
+      "rows": 238425,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2025_Q4.xlsx",
+      "rows": 118580,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2026_Q1.xlsx",
+      "rows": 82477,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2026_Q2.xlsx",
+      "rows": 121912,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2026_Q3.xlsx",
+      "rows": 230263,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    },
+    {
+      "file": "LCA_FY2026_Q4.xlsx",
+      "rows": 119207,
+      "absent_columns": "[]",
+      "renamed": "[]"
+    }
+  ],
+  "rows_all_statuses": 2356055,
+  "distinct_cases_all_statuses": 2205643,
+  "latest_status_counts": {
+    "Certified": 2020807,
+    "Certified - Withdrawn": 133548,
+    "Denied": 13970,
+    "Withdrawn": 37318
+  },
+  "certified_somewhere_but_latest_not_certified": 52401,
+  "dba_only_names_assigned": 2,
+  "name_latest_fiscal_year": 2026,
+  "families": {
+    "fein_links": 4149,
+    "feins_ignored_too_many_names": 12,
+    "single_word_heads_skipped": 91,
+    "prefix_links": 610,
+    "prefix_skipped_naics": 490,
+    "generic_heads_skipped": 17,
+    "entities": 127068,
+    "families": 122240,
+    "multi_entity_families": 3890,
+    "override_families": 19
+  },
+  "aliases": 45,
+  "dba_keys": 575,
+  "dba_key_family_collisions": 9,
+  "by_fiscal_year": [
+    {
+      "fiscal_year": 2023,
+      "certified": 500972,
+      "level_I": 78505,
+      "new_employment_gt0": 175409,
+      "h1b": 488388
+    },
+    {
+      "fiscal_year": 2024,
+      "certified": 514896,
+      "level_I": 90590,
+      "new_employment_gt0": 184185,
+      "h1b": 502374
+    },
+    {
+      "fiscal_year": 2025,
+      "certified": 552026,
+      "level_I": 104036,
+      "new_employment_gt0": 183641,
+      "h1b": 539434
+    },
+    {
+      "fiscal_year": 2026,
+      "certified": 505314,
+      "level_I": 83009,
+      "new_employment_gt0": 155462,
+      "h1b": 492941
+    }
+  ],
+  "lca_rows": 2073208,
+  "duplicate_case_numbers": 0,
+  "rows_without_family": 0,
+  "db_file": "data/build/lca-fy2023-2026-v2.db",
+  "db_bytes": 616472576,
+  "top_families": [
+    {
+      "family_id": 1,
+      "family_name": "Amazon",
+      "how": "override",
+      "n_h1b": 87936,
+      "n_entities": 30,
+      "members": [
+        "Amazon.com Services LLC (59495)",
+        "Amazon Web Services, Inc. (14158)",
+        "Amazon Development Center U.S., Inc. (9310)",
+        "Amazon Data Services, Inc (4047)",
+        "Amazon Advertising LLC (698)",
+        "Amazon Payments, Inc. (51)",
+        "Amazon Retail LLC (24)",
+        "Amazon Studios, LLC (23)",
+        "Amazon.com.ca, Inc. (21)",
+        "Amazon Media Venture LLC (21)",
+        "Amazon Capital Services, Inc. (19)",
+        "Amazon Kuiper Manufacturing Enterprises LLC (19)"
+      ]
+    },
+    {
+      "family_id": 2,
+      "family_name": "Cognizant",
+      "how": "override",
+      "n_h1b": 42451,
+      "n_entities": 4,
+      "members": [
+        "COGNIZANT TECHNOLOGY SOLUTIONS US CORP (42256)",
+        "Cognizant TriZetto Software Group, Inc. (112)",
+        "Cognizant Mobility, Inc. (46)",
+        "COGNIZANT WORLDWIDE LIMITED (37)"
+      ]
+    },
+    {
+      "family_id": 3,
+      "family_name": "Ernst & Young",
+      "how": "override",
+      "n_h1b": 36230,
+      "n_entities": 5,
+      "members": [
+        "Ernst & Young U.S. LLP (36056)",
+        "Ernst & Young LLP (EY GUAM) (114)",
+        "EY Government Services LLC (37)",
+        "Ernst & Young Infrastructure Advisors LLC (21)",
+        "Ernst & Young (CNMI), Inc. (2)"
+      ]
+    },
+    {
+      "family_id": 4,
+      "family_name": "Google",
+      "how": "override",
+      "n_h1b": 35673,
+      "n_entities": 3,
+      "members": [
+        "Google LLC (35631)",
+        "Google Public Sector LLC (40)",
+        "Google Client Services LLC (2)"
+      ]
+    },
+    {
+      "family_id": 5,
+      "family_name": "Microsoft Corporation",
+      "how": "single",
+      "n_h1b": 32253,
+      "n_entities": 1,
+      "members": [
+        "Microsoft Corporation (32253)"
+      ]
+    },
+    {
+      "family_id": 6,
+      "family_name": "TATA CONSULTANCY SERVICES LIMITED",
+      "how": "fein",
+      "n_h1b": 29877,
+      "n_entities": 3,
+      "members": [
+        "TATA CONSULTANCY SERVICES LIMITED (29875)",
+        "TATA CONSULTANCY SERVICESLIMITED (1)",
+        "TATA CONSULTANCY SERVIES LIMITED (1)"
+      ]
+    },
+    {
+      "family_id": 7,
+      "family_name": "INFOSYS LIMITED",
+      "how": "prefix",
+      "n_h1b": 24859,
+      "n_entities": 4,
+      "members": [
+        "INFOSYS LIMITED (24694)",
+        "INFOSYS BPM LIMITED (108)",
+        "INFOSYS PUBLIC SERVICES, INC. (34)",
+        "INFOSYS MCCAMISH SYSTEMS, LLC (23)"
+      ]
+    },
+    {
+      "family_id": 8,
+      "family_name": "Deloitte Consulting LLP",
+      "how": "prefix",
+      "n_h1b": 22904,
+      "n_entities": 8,
+      "members": [
+        "Deloitte Consulting LLP (13745)",
+        "Deloitte & Touche LLP (5337)",
+        "Deloitte Tax LLP (3251)",
+        "Deloitte Services LP (333)",
+        "Deloitte Transactions and Business Analytics LLP (217)",
+        "Deloitte Financial Advisory Services LLP (13)",
+        "Deloitte Corporate Finance LLC (4)",
+        "Deloitte Investments LLC (4)"
+      ]
+    },
+    {
+      "family_id": 9,
+      "family_name": "Meta",
+      "how": "override",
+      "n_h1b": 22022,
+      "n_entities": 3,
+      "members": [
+        "Meta Platforms, Inc (22010)",
+        "Meta Payments Inc. (formerly known as Facebook Payments, Inc) (10)",
+        "Meta Payments, Inc. (2)"
+      ]
+    },
+    {
+      "family_id": 10,
+      "family_name": "Apple Inc.",
+      "how": "prefix",
+      "n_h1b": 20745,
+      "n_entities": 5,
+      "members": [
+        "Apple Inc. (20697)",
+        "APPLE PROCESSING LLC (36)",
+        "APPLE SENTITY INDEPENDENT PRODUCTIONS LLC (8)",
+        "Apple Financing LLC (2)",
+        "APPLE STUDIO SERVICES LLC (2)"
+      ]
+    },
+    {
+      "family_id": 11,
+      "family_name": "Walmart",
+      "how": "override",
+      "n_h1b": 13290,
+      "n_entities": 1,
+      "members": [
+        "WAL-MART ASSOCIATES, INC. (13290)"
+      ]
+    },
+    {
+      "family_id": 12,
+      "family_name": "JPMorgan Chase",
+      "how": "override",
+      "n_h1b": 12838,
+      "n_entities": 1,
+      "members": [
+        "JPMorgan Chase & Co. (12838)"
+      ]
+    },
+    {
+      "family_id": 13,
+      "family_name": "HCL AMERICA INC",
+      "how": "fein+prefix",
+      "n_h1b": 12541,
+      "n_entities": 4,
+      "members": [
+        "HCL AMERICA INC (12167)",
+        "HCL America Solutions Inc (372)",
+        "77-0205035 (1)",
+        "HCL AMERIC (1)"
+      ]
+    },
+    {
+      "family_id": 14,
+      "family_name": "Intel Corporation",
+      "how": "prefix",
+      "n_h1b": 12301,
+      "n_entities": 4,
+      "members": [
+        "Intel Corporation (12074)",
+        "Intel Federal LLC (84)",
+        "Intel NDTM US LLC (78)",
+        "Intel Americas, Inc. (65)"
+      ]
+    },
+    {
+      "family_id": 15,
+      "family_name": "Accenture LLP",
+      "how": "fein+prefix",
+      "n_h1b": 11642,
+      "n_entities": 4,
+      "members": [
+        "Accenture LLP (11574)",
+        "Accenture Infrastructure and Capital Projects LLC (64)",
+        "ACCENTURE NATIONAL INC (3)",
+        "Anser Advisory Management LLC (1)"
+      ]
+    },
+    {
+      "family_id": 16,
+      "family_name": "CAPGEMINI AMERICA INC",
+      "how": "single",
+      "n_h1b": 10792,
+      "n_entities": 1,
+      "members": [
+        "CAPGEMINI AMERICA INC (10792)"
+      ]
+    },
+    {
+      "family_id": 17,
+      "family_name": "LTIMindtree Limited",
+      "how": "fein",
+      "n_h1b": 9649,
+      "n_entities": 4,
+      "members": [
+        "LTIMindtree Limited (8885)",
+        "LTM Limited (561)",
+        "Larsen & Toubro Infotech Limited (201)",
+        "LTM Limited Ltd (formerly LTIMindtree Limited) (2)"
+      ]
+    },
+    {
+      "family_id": 18,
+      "family_name": "WIPRO LIMITED",
+      "how": "fein+prefix",
+      "n_h1b": 9353,
+      "n_entities": 11,
+      "members": [
+        "WIPRO LIMITED (9065)",
+        "HARMAN CONNECTED SERVICES INC (128)",
+        "Wipro VLSI Design Services, LLC (50)",
+        "Convergence Acceleration Solutions LLC (21)",
+        "Wipro Appirio INC (20)",
+        "WIPRO CONNECTED SERVICES INC (19)",
+        "Wipro NextGen Enterprise Inc., (19)",
+        "Wipro Telecom Consulting LLC (15)",
+        "LEANSWIFT SOLUTIONS, INC. (11)",
+        "Wipro Designit Services, Inc. (3)",
+        "Designit North America, Inc. (2)"
+      ]
+    },
+    {
+      "family_id": 21,
+      "family_name": "Qualcomm Technologies, Inc.",
+      "how": "prefix",
+      "n_h1b": 9110,
+      "n_entities": 3,
+      "members": [
+        "Qualcomm Technologies, Inc. (8001)",
+        "Qualcomm Atheros, Inc. (674)",
+        "Qualcomm Innovation Center, Inc. (435)"
+      ]
+    },
+    {
+      "family_id": 19,
+      "family_name": "Tesla, Inc.",
+      "how": "single",
+      "n_h1b": 9095,
+      "n_entities": 1,
+      "members": [
+        "Tesla, Inc. (9095)"
+      ]
+    },
+    {
+      "family_id": 22,
+      "family_name": "IBM Corporation",
+      "how": "single",
+      "n_h1b": 9016,
+      "n_entities": 1,
+      "members": [
+        "IBM Corporation (9016)"
+      ]
+    },
+    {
+      "family_id": 20,
+      "family_name": "GOLDMAN SACHS & CO. LLC",
+      "how": "fein+prefix",
+      "n_h1b": 8981,
+      "n_entities": 5,
+      "members": [
+        "GOLDMAN SACHS & CO. LLC (7579)",
+        "GOLDMAN SACHS BANK USA (1172)",
+        "The Ayco Company, L.P., a Goldman Sachs Company (132)",
+        "GOLDMAN SACHS WEALTH SERVICES, L.P. (94)",
+        "The Goldman Sachs Trust Company, NA (4)"
+      ]
+    },
+    {
+      "family_id": 23,
+      "family_name": "COMPUNNEL SOFTWARE GROUP, INC",
+      "how": "single",
+      "n_h1b": 8484,
+      "n_entities": 1,
+      "members": [
+        "COMPUNNEL SOFTWARE GROUP, INC (8484)"
+      ]
+    },
+    {
+      "family_id": 24,
+      "family_name": "Salesforce, Inc.",
+      "how": "single",
+      "n_h1b": 7893,
+      "n_entities": 1,
+      "members": [
+        "Salesforce, Inc. (7893)"
+      ]
+    },
+    {
+      "family_id": 25,
+      "family_name": "Fidelity Technology Group, LLC d/b/a Fidelity Investments",
+      "how": "single",
+      "n_h1b": 7633,
+      "n_entities": 1,
+      "members": [
+        "Fidelity Technology Group, LLC d/b/a Fidelity Investments (7633)"
+      ]
+    },
+    {
+      "family_id": 26,
+      "family_name": "NVIDIA Corporation",
+      "how": "single",
+      "n_h1b": 7146,
+      "n_entities": 1,
+      "members": [
+        "NVIDIA Corporation (7146)"
+      ]
+    },
+    {
+      "family_id": 27,
+      "family_name": "PwC",
+      "how": "override",
+      "n_h1b": 5816,
+      "n_entities": 13,
+      "members": [
+        "PRICEWATERHOUSECOOPERS ADVISORY SERVICES LLC (3674)",
+        "PRICEWATERHOUSECOOPERS LLP (883)",
+        "PwC US Tax LLP (462)",
+        "PwC US Consulting LLP (381)",
+        "PwC US Business Advisory LLP (170)",
+        "PwC US Group LLP (156)",
+        "PwC Product Sales LLC (73)",
+        "PricewatehouseCoopers Advisory Services LLC (5)",
+        "PricewaterhouseCoopers IT Services US LLC (4)",
+        "PricewaterhouseCoopers Advisory Product Sales LLC (3)",
+        "PricewaterhosueCoopers Advisory Services LLC (2)",
+        "PRICEWATERHOUSECOOPERS CORPORATE FINANCE LLC (2)"
+      ]
+    },
+    {
+      "family_id": 28,
+      "family_name": "Citi",
+      "how": "override",
+      "n_h1b": 5703,
+      "n_entities": 9,
+      "members": [
+        "Citibank, N.A. (4967)",
+        "Citigroup Global Markets Inc. (600)",
+        "Citicorp Credit Services, Inc. (USA) (63)",
+        "Citigroup Energy Inc. (24)",
+        "Citigroup Technology, Inc. (21)",
+        "Citi Fund Services Ohio, Inc. (14)",
+        "CitiMortgage, Inc. (10)",
+        "Citibank, N.A. Puerto Rico (3)",
+        "Citigroup Washington, Inc. (1)"
+      ]
+    },
+    {
+      "family_id": 29,
+      "family_name": "Mphasis Corporation",
+      "how": "single",
+      "n_h1b": 5623,
+      "n_entities": 1,
+      "members": [
+        "Mphasis Corporation (5623)"
+      ]
+    },
+    {
+      "family_id": 30,
+      "family_name": "Cisco Systems, Inc.",
+      "how": "single",
+      "n_h1b": 5280,
+      "n_entities": 1,
+      "members": [
+        "Cisco Systems, Inc. (5280)"
+      ]
+    },
+    {
+      "family_id": 31,
+      "family_name": "TECH MAHINDRA (AMERICAS), INC",
+      "how": "fein",
+      "n_h1b": 4822,
+      "n_entities": 4,
+      "members": [
+        "TECH MAHINDRA (AMERICAS), INC (4789)",
+        "MAHENDRA INC (30)",
+        "TECH MAHENDRA INC (2)",
+        "TECH MEHINDRA INC (1)"
+      ]
+    },
+    {
+      "family_id": 32,
+      "family_name": "Capital One",
+      "how": "override",
+      "n_h1b": 4350,
+      "n_entities": 2,
+      "members": [
+        "Capital One Services, LLC (2879)",
+        "Capital One, National Association (1471)"
+      ]
+    },
+    {
+      "family_id": 34,
+      "family_name": "Grandison Management, Inc.",
+      "how": "single",
+      "n_h1b": 4339,
+      "n_entities": 1,
+      "members": [
+        "Grandison Management, Inc. (4339)"
+      ]
+    },
+    {
+      "family_id": 35,
+      "family_name": "Oracle",
+      "how": "override",
+      "n_h1b": 4302,
+      "n_entities": 2,
+      "members": [
+        "Oracle America, Inc. (4077)",
+        "Oracle Financial Services Software, Inc. (225)"
+      ]
+    },
+    {
+      "family_id": 33,
+      "family_name": "Adobe Inc.",
+      "how": "single",
+      "n_h1b": 4291,
+      "n_entities": 1,
+      "members": [
+        "Adobe Inc. (4291)"
+      ]
+    },
+    {
+      "family_id": 36,
+      "family_name": "LinkedIn Corporation",
+      "how": "single",
+      "n_h1b": 4085,
+      "n_entities": 1,
+      "members": [
+        "LinkedIn Corporation (4085)"
+      ]
+    },
+    {
+      "family_id": 37,
+      "family_name": "Morgan Stanley Services Group Inc.",
+      "how": "prefix",
+      "n_h1b": 3811,
+      "n_entities": 9,
+      "members": [
+        "Morgan Stanley Services Group Inc. (3372)",
+        "Morgan Stanley Smith Barney LLC (171)",
+        "Morgan Stanley Investment Management Inc. (103)",
+        "Morgan Stanley Fund Services Inc. (69)",
+        "Morgan Stanley Bank N.A. (53)",
+        "Morgan Stanley Private Bank NA (32)",
+        "Morgan Stanley Capital Group Inc. (9)",
+        "Morgan Stanley Institutional Investment Advisors LLC (1)",
+        "Morgan Stanley Investment Managment, Inc. (1)"
+      ]
+    },
+    {
+      "family_id": 38,
+      "family_name": "ByteDance Inc.",
+      "how": "single",
+      "n_h1b": 3730,
+      "n_entities": 1,
+      "members": [
+        "ByteDance Inc. (3730)"
+      ]
+    },
+    {
+      "family_id": 39,
+      "family_name": "Bank of America",
+      "how": "override",
+      "n_h1b": 3650,
+      "n_entities": 4,
+      "members": [
+        "BANK OF AMERICA N.A. (2459)",
+        "BOFA SECURITIES, INC. (959)",
+        "MERRILL LYNCH (209)",
+        "Merrill Lynch Commodities Inc. (23)"
+      ]
+    },
+    {
+      "family_id": 40,
+      "family_name": "Visa Technology & Operations LLC",
+      "how": "prefix",
+      "n_h1b": 3576,
+      "n_entities": 2,
+      "members": [
+        "Visa Technology & Operations LLC (1970)",
+        "Visa U.S.A. Inc. (1606)"
+      ]
+    },
+    {
+      "family_id": 41,
+      "family_name": "FORD MOTOR COMPANY",
+      "how": "prefix",
+      "n_h1b": 3462,
+      "n_entities": 2,
+      "members": [
+        "FORD MOTOR COMPANY (3308)",
+        "Ford Motor Credit Company LLC (154)"
+      ]
+    },
+    {
+      "family_id": 42,
+      "family_name": "Cummins Inc.",
+      "how": "fein+prefix",
+      "n_h1b": 3420,
+      "n_entities": 4,
+      "members": [
+        "Cummins Inc. (3135)",
+        "Cummins Emission Solutions Inc. (186)",
+        "Cummins Filtration Inc. (81)",
+        "Atmus Filtration Inc. (18)"
+      ]
+    },
+    {
+      "family_id": 43,
+      "family_name": "RANDSTAD DIGITAL, LLC",
+      "how": "prefix",
+      "n_h1b": 3284,
+      "n_entities": 2,
+      "members": [
+        "RANDSTAD DIGITAL, LLC (2530)",
+        "RANDSTAD TECHNOLOGIES, LLC (754)"
+      ]
+    },
+    {
+      "family_id": 44,
+      "family_name": "ServiceNow, Inc.",
+      "how": "prefix",
+      "n_h1b": 3237,
+      "n_entities": 2,
+      "members": [
+        "ServiceNow, Inc. (3236)",
+        "ServiceNow Consultancy Services LLC (1)"
+      ]
+    },
+    {
+      "family_id": 46,
+      "family_name": "PayPal, Inc.",
+      "how": "single",
+      "n_h1b": 3211,
+      "n_entities": 1,
+      "members": [
+        "PayPal, Inc. (3211)"
+      ]
+    },
+    {
+      "family_id": 45,
+      "family_name": "TikTok Inc.",
+      "how": "fein+prefix",
+      "n_h1b": 3189,
+      "n_entities": 3,
+      "members": [
+        "TikTok Inc. (2284)",
+        "TikTok U.S. Data Security Inc. (665)",
+        "TikTok USDS Joint Venture LLC (240)"
+      ]
+    },
+    {
+      "family_id": 48,
+      "family_name": "Barclays Services Corp.",
+      "how": "prefix",
+      "n_h1b": 3050,
+      "n_entities": 4,
+      "members": [
+        "Barclays Services Corp. (2425)",
+        "Barclays Capital Inc. (461)",
+        "Barclays Bank Delaware (146)",
+        "Barclays Bank PLC (18)"
+      ]
+    },
+    {
+      "family_id": 47,
+      "family_name": "Uber Technologies, Inc.",
+      "how": "single",
+      "n_h1b": 3018,
+      "n_entities": 1,
+      "members": [
+        "Uber Technologies, Inc. (3018)"
+      ]
+    },
+    {
+      "family_id": 49,
+      "family_name": "CGI Technologies and Solutions Inc.",
+      "how": "single",
+      "n_h1b": 2997,
+      "n_entities": 1,
+      "members": [
+        "CGI Technologies and Solutions Inc. (2997)"
+      ]
+    },
+    {
+      "family_id": 50,
+      "family_name": "KFORCE INC.",
+      "how": "single",
+      "n_h1b": 2965,
+      "n_entities": 1,
+      "members": [
+        "KFORCE INC. (2965)"
+      ]
+    },
+    {
+      "family_id": 51,
+      "family_name": "UST Global Inc",
+      "how": "single",
+      "n_h1b": 2934,
+      "n_entities": 1,
+      "members": [
+        "UST Global Inc (2934)"
+      ]
+    },
+    {
+      "family_id": 53,
+      "family_name": "VIRTUSA CORPORATION",
+      "how": "prefix",
+      "n_h1b": 2784,
+      "n_entities": 2,
+      "members": [
+        "VIRTUSA CORPORATION (2290)",
+        "VIRTUSA CONSULTING SERVICES PVT., LTD (494)"
+      ]
+    },
+    {
+      "family_id": 54,
+      "family_name": "American Express Travel Related Services Company, Inc.",
+      "how": "fein+prefix",
+      "n_h1b": 2760,
+      "n_entities": 4,
+      "members": [
+        "American Express Travel Related Services Company, Inc. (2263)",
+        "American Express Company (430)",
+        "American Express National Bank (66)",
+        "American Express Tavel Related Services Company, Inc. (1)"
+      ]
+    },
+    {
+      "family_id": 52,
+      "family_name": "General Motors",
+      "how": "single",
+      "n_h1b": 2759,
+      "n_entities": 1,
+      "members": [
+        "General Motors (2759)"
+      ]
+    },
+    {
+      "family_id": 55,
+      "family_name": "Advanced Micro Devices, Inc.",
+      "how": "single",
+      "n_h1b": 2722,
+      "n_entities": 1,
+      "members": [
+        "Advanced Micro Devices, Inc. (2722)"
+      ]
+    },
+    {
+      "family_id": 56,
+      "family_name": "L&T Technology Services Limited",
+      "how": "prefix",
+      "n_h1b": 2711,
+      "n_entities": 3,
+      "members": [
+        "L&T Technology Services Limited (2699)",
+        "L&T Tech Solutions Inc. (11)",
+        "L&T Technology Services LLCavee (1)"
+      ]
+    },
+    {
+      "family_id": 57,
+      "family_name": "Intuit Inc.",
+      "how": "single",
+      "n_h1b": 2554,
+      "n_entities": 1,
+      "members": [
+        "Intuit Inc. (2554)"
+      ]
+    },
+    {
+      "family_id": 59,
+      "family_name": "U.S. Bank National Association",
+      "how": "fein",
+      "n_h1b": 2431,
+      "n_entities": 2,
+      "members": [
+        "U.S. Bank National Association (2429)",
+        "Value Management Strategies, Inc. (2)"
+      ]
+    },
+    {
+      "family_id": 60,
+      "family_name": "eBay Inc.",
+      "how": "prefix",
+      "n_h1b": 2401,
+      "n_entities": 3,
+      "members": [
+        "eBay Inc. (2383)",
+        "eBay Commerce Inc. (11)",
+        "eBay Payments LLC (7)"
+      ]
+    },
+    {
+      "family_id": 58,
+      "family_name": "McKinsey & Company, Inc. United States",
+      "how": "fein",
+      "n_h1b": 2370,
+      "n_entities": 2,
+      "members": [
+        "McKinsey & Company, Inc. United States (2369)",
+        "McKinsey & Company, Inc. UnitedStates (1)"
+      ]
+    }
+  ]
+}

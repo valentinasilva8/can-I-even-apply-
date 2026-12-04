@@ -1,0 +1,38 @@
+{
+  "rows_before": 2160505,
+  "rows_after_dedup": 2073208,
+  "by_fiscal_year_after_dedup": [
+    [
+      "FY2023",
+      500972,
+      78505,
+      175409,
+      488388
+    ],
+    [
+      "FY2024",
+      514896,
+      90590,
+      184185,
+      502374
+    ],
+    [
+      "FY2025",
+      552026,
+      104036,
+      183641,
+      539434
+    ],
+    [
+      "FY2026",
+      505314,
+      83009,
+      155462,
+      492941
+    ]
+  ],
+  "fy_from_file_vs_decision_date_mismatch": 0,
+  "bytes_slim_no_index": 498888704,
+  "bytes_slim_with_indexes": 655368192,
+  "bytes_slim_gzip1": 172493325
+}

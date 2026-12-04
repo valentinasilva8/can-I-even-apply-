@@ -1,0 +1,31 @@
+# Copy to config.yaml and fill in ONE of the options below. config.yaml is gitignored.
+# Keys live here only, never in environment variables.
+
+llm:
+  # LiteLLM model string.
+  #   Gemini API (Google AI Studio key), the route that worked in the feasibility test:
+  #     gemini/gemini-3.8-flash   (fallback: gemini/gemini-3.5-flash)
+  #   Vertex AI with a service account (needs the Vertex AI API enabled in the project):
+  #     vertex_ai/gemini-3.8-flash
+  model: gemini/gemini-3.8-flash
+  fallback_models: [gemini/gemini-3.5-flash]
+  temperature: 0              # dropped automatically for models that reject it
+  min_seconds_between_calls: 13   # free tier allows about 5 requests per minute; set 0 on a paid tier
+  num_retries: 6
+  timeout: 120
+
+# Option A: Gemini API key from Google AI Studio
+gemini:
+  api_key: YOUR_GEMINI_API_KEY
+
+# Option B: Gemini on Vertex AI (the planned production stack)
+vertex:
+  project: YOUR_GCP_PROJECT_ID
+  location: us-central1
+  # Path to a service account JSON key file with the "Vertex AI User" role.
+  credentials_file: /absolute/path/to/service-account.json
+  # Vertex express-mode API key. Note: LiteLLM 1.111 ignores this on the vertex_ai/ route.
+  api_key: YOUR_VERTEX_EXPRESS_API_KEY
+
+data:
+  sqlite_path: lca.db

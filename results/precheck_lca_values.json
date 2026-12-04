@@ -1,0 +1,1234 @@
+{
+  "summary": {
+    "files": 16,
+    "certified_rows_total": 2160505,
+    "rows_total": 2356055,
+    "by_fiscal_year": [
+      {
+        "fy": "FY2023",
+        "certified": 588259,
+        "level_I": 88092,
+        "new_employment_gt0": 189161
+      },
+      {
+        "fy": "FY2024",
+        "certified": 514896,
+        "level_I": 90590,
+        "new_employment_gt0": 184185
+      },
+      {
+        "fy": "FY2025",
+        "certified": 552036,
+        "level_I": 104036,
+        "new_employment_gt0": 183643
+      },
+      {
+        "fy": "FY2026",
+        "certified": 505314,
+        "level_I": 83009,
+        "new_employment_gt0": 155462
+      }
+    ],
+    "distinct_employer_norm": 127068,
+    "db_bytes_no_indexes": 771969024,
+    "db_bytes_with_indexes": 1039138816,
+    "load_seconds": 212.3,
+    "raw_bytes": 1526122541,
+    "cross_file_duplicate_case_numbers": {
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2023_Q2.xlsx": 98735,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2023_Q3.xlsx": 867,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2023_Q3.xlsx": 403,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2023_Q4.xlsx": 595,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2023_Q4.xlsx": 427,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2024_Q1.xlsx": 519,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2024_Q1.xlsx": 786,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2024_Q1.xlsx": 788,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2024_Q1.xlsx": 324,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2024_Q2.xlsx": 523,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2024_Q2.xlsx": 681,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2024_Q2.xlsx": 548,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2024_Q2.xlsx": 352,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2024_Q3.xlsx": 372,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2024_Q3.xlsx": 311,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2024_Q3.xlsx": 627,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2024_Q3.xlsx": 456,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2024_Q4.xlsx": 460,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2024_Q4.xlsx": 614,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2024_Q4.xlsx": 819,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2024_Q4.xlsx": 408,
+      "LCA_FY2024_Q4.xlsx -> LCA_FY2025_Q1.xlsx": 762,
+      "LCA_FY2024_Q3.xlsx -> LCA_FY2025_Q1.xlsx": 810,
+      "LCA_FY2024_Q2.xlsx -> LCA_FY2025_Q1.xlsx": 408,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2025_Q1.xlsx": 508,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2025_Q1.xlsx": 625,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2025_Q1.xlsx": 337,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2025_Q1.xlsx": 272,
+      "LCA_FY2024_Q1.xlsx -> LCA_FY2025_Q1.xlsx": 347,
+      "LCA_FY2025_Q1.xlsx -> LCA_FY2025_Q2.xlsx": 682,
+      "LCA_FY2024_Q4.xlsx -> LCA_FY2025_Q2.xlsx": 451,
+      "LCA_FY2024_Q3.xlsx -> LCA_FY2025_Q2.xlsx": 789,
+      "LCA_FY2024_Q2.xlsx -> LCA_FY2025_Q2.xlsx": 443,
+      "LCA_FY2024_Q1.xlsx -> LCA_FY2025_Q2.xlsx": 340,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2025_Q2.xlsx": 421,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2025_Q2.xlsx": 653,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2025_Q2.xlsx": 326,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2025_Q2.xlsx": 242,
+      "LCA_FY2025_Q1.xlsx -> LCA_FY2025_Q3.xlsx": 454,
+      "LCA_FY2024_Q4.xlsx -> LCA_FY2025_Q3.xlsx": 452,
+      "LCA_FY2024_Q3.xlsx -> LCA_FY2025_Q3.xlsx": 1074,
+      "LCA_FY2024_Q2.xlsx -> LCA_FY2025_Q3.xlsx": 397,
+      "LCA_FY2024_Q1.xlsx -> LCA_FY2025_Q3.xlsx": 283,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2025_Q3.xlsx": 410,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2025_Q3.xlsx": 511,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2025_Q3.xlsx": 289,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2025_Q3.xlsx": 260,
+      "LCA_FY2025_Q1.xlsx -> LCA_FY2025_Q4.xlsx": 595,
+      "LCA_FY2024_Q4.xlsx -> LCA_FY2025_Q4.xlsx": 586,
+      "LCA_FY2024_Q3.xlsx -> LCA_FY2025_Q4.xlsx": 1048,
+      "LCA_FY2024_Q2.xlsx -> LCA_FY2025_Q4.xlsx": 512,
+      "LCA_FY2024_Q1.xlsx -> LCA_FY2025_Q4.xlsx": 366,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2025_Q4.xlsx": 501,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2025_Q4.xlsx": 656,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2025_Q4.xlsx": 377,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2025_Q4.xlsx": 296,
+      "LCA_FY2025_Q4.xlsx -> LCA_FY2026_Q1.xlsx": 646,
+      "LCA_FY2025_Q2.xlsx -> LCA_FY2026_Q1.xlsx": 1017,
+      "LCA_FY2025_Q1.xlsx -> LCA_FY2026_Q1.xlsx": 375,
+      "LCA_FY2024_Q4.xlsx -> LCA_FY2026_Q1.xlsx": 395,
+      "LCA_FY2024_Q3.xlsx -> LCA_FY2026_Q1.xlsx": 720,
+      "LCA_FY2024_Q2.xlsx -> LCA_FY2026_Q1.xlsx": 347,
+      "LCA_FY2024_Q1.xlsx -> LCA_FY2026_Q1.xlsx": 270,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2026_Q1.xlsx": 311,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2026_Q1.xlsx": 430,
+      "LCA_FY2025_Q3.xlsx -> LCA_FY2026_Q1.xlsx": 813,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2026_Q1.xlsx": 128,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2026_Q1.xlsx": 286,
+      "LCA_FY2025_Q2.xlsx -> LCA_FY2026_Q2.xlsx": 831,
+      "LCA_FY2024_Q2.xlsx -> LCA_FY2026_Q2.xlsx": 367,
+      "LCA_FY2025_Q4.xlsx -> LCA_FY2026_Q2.xlsx": 709,
+      "LCA_FY2025_Q3.xlsx -> LCA_FY2026_Q2.xlsx": 1328,
+      "LCA_FY2025_Q1.xlsx -> LCA_FY2026_Q2.xlsx": 511,
+      "LCA_FY2024_Q4.xlsx -> LCA_FY2026_Q2.xlsx": 478,
+      "LCA_FY2024_Q3.xlsx -> LCA_FY2026_Q2.xlsx": 916,
+      "LCA_FY2024_Q1.xlsx -> LCA_FY2026_Q2.xlsx": 330,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2026_Q2.xlsx": 384,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2026_Q2.xlsx": 602,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2026_Q2.xlsx": 267,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2026_Q2.xlsx": 62,
+      "LCA_FY2025_Q4.xlsx -> LCA_FY2026_Q3.xlsx": 531,
+      "LCA_FY2025_Q3.xlsx -> LCA_FY2026_Q3.xlsx": 1051,
+      "LCA_FY2025_Q2.xlsx -> LCA_FY2026_Q3.xlsx": 495,
+      "LCA_FY2025_Q1.xlsx -> LCA_FY2026_Q3.xlsx": 371,
+      "LCA_FY2024_Q4.xlsx -> LCA_FY2026_Q3.xlsx": 390,
+      "LCA_FY2024_Q3.xlsx -> LCA_FY2026_Q3.xlsx": 654,
+      "LCA_FY2024_Q2.xlsx -> LCA_FY2026_Q3.xlsx": 291,
+      "LCA_FY2024_Q1.xlsx -> LCA_FY2026_Q3.xlsx": 321,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2026_Q3.xlsx": 351,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2026_Q3.xlsx": 465,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2026_Q3.xlsx": 15,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2026_Q3.xlsx": 113,
+      "LCA_FY2025_Q4.xlsx -> LCA_FY2026_Q4.xlsx": 665,
+      "LCA_FY2025_Q3.xlsx -> LCA_FY2026_Q4.xlsx": 1154,
+      "LCA_FY2025_Q2.xlsx -> LCA_FY2026_Q4.xlsx": 563,
+      "LCA_FY2025_Q1.xlsx -> LCA_FY2026_Q4.xlsx": 442,
+      "LCA_FY2024_Q4.xlsx -> LCA_FY2026_Q4.xlsx": 504,
+      "LCA_FY2024_Q3.xlsx -> LCA_FY2026_Q4.xlsx": 810,
+      "LCA_FY2024_Q2.xlsx -> LCA_FY2026_Q4.xlsx": 439,
+      "LCA_FY2024_Q1.xlsx -> LCA_FY2026_Q4.xlsx": 324,
+      "LCA_FY2023_Q4.xlsx -> LCA_FY2026_Q4.xlsx": 351,
+      "LCA_FY2023_Q3.xlsx -> LCA_FY2026_Q4.xlsx": 236,
+      "LCA_FY2023_Q1.xlsx -> LCA_FY2026_Q4.xlsx": 21,
+      "LCA_FY2023_Q2.xlsx -> LCA_FY2026_Q4.xlsx": 234
+    },
+    "renames_applied": {
+      "H-1B_DEPENDENT": "H_1B_DEPENDENT"
+    }
+  },
+  "per_file": {
+    "LCA_FY2023_Q1.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified": 88021,
+          "Certified - Withdrawn": 8475,
+          "Denied": 392,
+          "Withdrawn": 1847
+        },
+        "VISA_CLASS": {
+          "H-1B": 95232,
+          "E-3 Australian": 2516,
+          "H-1B1 Chile": 582,
+          "H-1B1 Singapore": 405
+        },
+        "PW_WAGE_LEVEL": {
+          "II": 37766,
+          "IV": 19865,
+          "I": 11793,
+          "III": 24593,
+          "None": 4406,
+          "N/A": 312
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 93532,
+          "Hour": 5087,
+          "Week": 12,
+          "Month": 90,
+          "Bi-Weekly": 14
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 97316,
+          "N": 1419
+        },
+        "H_1B_DEPENDENT": {
+          "No": 69411,
+          "Yes": 25898,
+          "N/A": 3426
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 95282,
+          "N/A": 3427,
+          "Yes": 26
+        }
+      },
+      "nulls": {
+        "EMPLOYER_FEIN": 98735,
+        "PW_WAGE_LEVEL": 4406
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 97643,
+        "NN-NNNN": 1092
+      },
+      "new_employment_types": {
+        "float": 98735
+      },
+      "worksite_state_len": {
+        "2": 98735
+      },
+      "decision_min": "2022-10-01",
+      "decision_max": "2022-12-31",
+      "rows": 98735,
+      "certified": 88021,
+      "certified_level_I": 9711,
+      "certified_new_employment_gt0": 13877,
+      "absent_columns": [
+        "EMPLOYER_FEIN"
+      ],
+      "seconds": 8.0
+    },
+    "LCA_FY2023_Q2.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Withdrawn": 4120,
+          "Denied": 930,
+          "Certified": 210262,
+          "Certified - Withdrawn": 16232
+        },
+        "VISA_CLASS": {
+          "H-1B": 224671,
+          "E-3 Australian": 5000,
+          "H-1B1 Singapore": 757,
+          "H-1B1 Chile": 1116
+        },
+        "PW_WAGE_LEVEL": {
+          "II": 91143,
+          "I": 31257,
+          "III": 54406,
+          "IV": 42677,
+          "None": 11005,
+          "N/A": 1056
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 220182,
+          "Hour": 11055,
+          "Bi-Weekly": 44,
+          "Month": 219,
+          "Week": 44
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 228628,
+          "N": 2916
+        },
+        "H_1B_DEPENDENT": {
+          "No": 168408,
+          "Yes": 56420,
+          "N/A": 6716
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 224770,
+          "N/A": 6717,
+          "Yes": 57
+        }
+      },
+      "nulls": {
+        "EMPLOYER_FEIN": 231544,
+        "PW_WAGE_LEVEL": 11005
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 229104,
+        "NN-NNNN": 2439,
+        "other": 1
+      },
+      "new_employment_types": {
+        "float": 231544
+      },
+      "worksite_state_len": {
+        "2": 231544
+      },
+      "decision_min": "2022-10-01",
+      "decision_max": "2023-03-31",
+      "rows": 231544,
+      "certified": 210262,
+      "certified_level_I": 27020,
+      "certified_new_employment_gt0": 55831,
+      "absent_columns": [
+        "EMPLOYER_FEIN"
+      ],
+      "seconds": 19.4
+    },
+    "LCA_FY2023_Q3.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified - Withdrawn": 7868,
+          "Withdrawn": 3243,
+          "Denied": 1151,
+          "Certified": 174127
+        },
+        "VISA_CLASS": {
+          "H-1B": 182608,
+          "E-3 Australian": 2708,
+          "H-1B1 Singapore": 449,
+          "H-1B1 Chile": 624
+        },
+        "PW_WAGE_LEVEL": {
+          "II": 85438,
+          "I": 34918,
+          "None": 6857,
+          "III": 33075,
+          "IV": 25093,
+          "N/A": 1008
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 173858,
+          "Hour": 12260,
+          "Month": 213,
+          "Week": 24,
+          "Bi-Weekly": 33,
+          "None": 1
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 183390,
+          "N": 2999
+        },
+        "H_1B_DEPENDENT": {
+          "Yes": 56124,
+          "No": 126574,
+          "N/A": 3691
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 182626,
+          "N/A": 3691,
+          "Yes": 72
+        }
+      },
+      "nulls": {
+        "EMPLOYER_FEIN": 186389,
+        "PW_WAGE_LEVEL": 6857,
+        "WORKSITE_STATE": 1
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 184414,
+        "NN-NNNN": 1974,
+        "other": 1
+      },
+      "new_employment_types": {
+        "float": 186389
+      },
+      "worksite_state_len": {
+        "2": 186388,
+        "0": 1
+      },
+      "decision_min": "2023-04-01",
+      "decision_max": "2023-06-30",
+      "rows": 186389,
+      "certified": 174127,
+      "certified_level_I": 32137,
+      "certified_new_employment_gt0": 81125,
+      "absent_columns": [
+        "EMPLOYER_FEIN"
+      ],
+      "seconds": 15.1
+    },
+    "LCA_FY2023_Q4.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified - Withdrawn": 9382,
+          "Withdrawn": 2165,
+          "Denied": 543,
+          "Certified": 115849
+        },
+        "VISA_CLASS": {
+          "H-1B": 124376,
+          "H-1B1 Singapore": 357,
+          "E-3 Australian": 2667,
+          "H-1B1 Chile": 539
+        },
+        "PW_WAGE_LEVEL": {
+          "II": 52069,
+          "I": 23176,
+          "III": 25129,
+          "IV": 18906,
+          "None": 8016,
+          "N/A": 643
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 119345,
+          "Hour": 8397,
+          "Month": 151,
+          "Week": 30,
+          "Bi-Weekly": 16
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 125609,
+          "N": 2330
+        },
+        "H_1B_DEPENDENT": {
+          "No": 89802,
+          "N/A": 3476,
+          "Yes": 34661
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 124419,
+          "N/A": 3476,
+          "Yes": 44
+        }
+      },
+      "nulls": {
+        "EMPLOYER_FEIN": 127939,
+        "PW_WAGE_LEVEL": 8016
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 126431,
+        "NN-NNNN": 1503,
+        "other": 5
+      },
+      "new_employment_types": {
+        "float": 127939
+      },
+      "worksite_state_len": {
+        "2": 127939
+      },
+      "decision_min": "2023-07-01",
+      "decision_max": "2023-09-30",
+      "rows": 127939,
+      "certified": 115849,
+      "certified_level_I": 19224,
+      "certified_new_employment_gt0": 38328,
+      "absent_columns": [
+        "EMPLOYER_FEIN"
+      ],
+      "seconds": 10.8
+    },
+    "LCA_FY2024_Q1.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified - Withdrawn": 9724,
+          "Withdrawn": 1652,
+          "Certified": 87417,
+          "Denied": 899
+        },
+        "VISA_CLASS": {
+          "H-1B": 96294,
+          "E-3 Australian": 2548,
+          "H-1B1 Chile": 496,
+          "H-1B1 Singapore": 354
+        },
+        "PW_WAGE_LEVEL": {
+          "I": 17245,
+          "None": 6795,
+          "II": 39467,
+          "III": 19957,
+          "IV": 15836,
+          "N/A": 392
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 92837,
+          "Hour": 6313,
+          "Week": 179,
+          "Month": 278,
+          "Bi-Weekly": 85
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 97752,
+          "N": 1940
+        },
+        "H_1B_DEPENDENT": {
+          "No": 70559,
+          "N/A": 3334,
+          "Yes": 25799
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 96322,
+          "N/A": 3334,
+          "Yes": 36
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 6795
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 98834,
+        "NN-NNNN": 857,
+        "other": 1
+      },
+      "new_employment_types": {
+        "float": 99692
+      },
+      "worksite_state_len": {
+        "2": 99692
+      },
+      "decision_min": "2023-10-02",
+      "decision_max": "2023-12-31",
+      "rows": 99692,
+      "certified": 87417,
+      "certified_level_I": 12586,
+      "certified_new_employment_gt0": 21474,
+      "absent_columns": [],
+      "seconds": 7.5
+    },
+    "LCA_FY2024_Q2.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified - Withdrawn": 6620,
+          "Withdrawn": 2160,
+          "Certified": 114141,
+          "Denied": 1057
+        },
+        "VISA_CLASS": {
+          "H-1B": 120408,
+          "E-3 Australian": 2656,
+          "H-1B1 Chile": 582,
+          "H-1B1 Singapore": 332
+        },
+        "PW_WAGE_LEVEL": {
+          "III": 25657,
+          "None": 11998,
+          "II": 48414,
+          "IV": 19791,
+          "I": 17219,
+          "N/A": 899
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 116852,
+          "Hour": 6600,
+          "Month": 263,
+          "Bi-Weekly": 115,
+          "Week": 148
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 122113,
+          "N": 1865
+        },
+        "H_1B_DEPENDENT": {
+          "No": 92310,
+          "Yes": 28189,
+          "N/A": 3479
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 120470,
+          "N/A": 3479,
+          "Yes": 29
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 11998
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 122683,
+        "NN-NNNN": 1293,
+        "other": 2
+      },
+      "new_employment_types": {
+        "float": 123978
+      },
+      "worksite_state_len": {
+        "2": 123978
+      },
+      "decision_min": "2024-01-01",
+      "decision_max": "2024-03-31",
+      "rows": 123978,
+      "certified": 114141,
+      "certified_level_I": 15182,
+      "certified_new_employment_gt0": 30994,
+      "absent_columns": [],
+      "seconds": 9.0
+    },
+    "LCA_FY2024_Q3.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified - Withdrawn": 7895,
+          "Withdrawn": 3439,
+          "Certified": 203176,
+          "Denied": 1960
+        },
+        "VISA_CLASS": {
+          "H-1B": 212766,
+          "H-1B1 Singapore": 449,
+          "E-3 Australian": 2629,
+          "H-1B1 Chile": 626
+        },
+        "PW_WAGE_LEVEL": {
+          "II": 93240,
+          "I": 49975,
+          "IV": 24428,
+          "III": 35010,
+          "None": 12701,
+          "N/A": 1116
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Hour": 14799,
+          "Year": 200876,
+          "Month": 439,
+          "Bi-Weekly": 149,
+          "Week": 207
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 212303,
+          "N": 4167
+        },
+        "H_1B_DEPENDENT": {
+          "No": 153676,
+          "Yes": 59189,
+          "N/A": 3605
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 212792,
+          "N/A": 3606,
+          "Yes": 72
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 12701
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 214474,
+        "NN-NNNN": 1993,
+        "other": 3
+      },
+      "new_employment_types": {
+        "float": 216470
+      },
+      "worksite_state_len": {
+        "2": 216470
+      },
+      "decision_min": "2024-04-01",
+      "decision_max": "2024-06-30",
+      "rows": 216470,
+      "certified": 203176,
+      "certified_level_I": 46414,
+      "certified_new_employment_gt0": 111495,
+      "absent_columns": [],
+      "seconds": 17.5
+    },
+    "LCA_FY2024_Q4.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified": 110162,
+          "Certified - Withdrawn": 8313,
+          "Withdrawn": 1880,
+          "Denied": 542
+        },
+        "VISA_CLASS": {
+          "H-1B": 117339,
+          "E-3 Australian": 2566,
+          "H-1B1 Chile": 608,
+          "H-1B1 Singapore": 384
+        },
+        "PW_WAGE_LEVEL": {
+          "IV": 20508,
+          "II": 45583,
+          "I": 19127,
+          "III": 26417,
+          "N/A": 492,
+          "None": 8770
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 113012,
+          "Hour": 7436,
+          "Week": 119,
+          "Month": 259,
+          "Bi-Weekly": 71
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 118805,
+          "N": 2092
+        },
+        "H_1B_DEPENDENT": {
+          "Yes": 29950,
+          "No": 87488,
+          "N/A": 3459
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 117402,
+          "N/A": 3459,
+          "Yes": 36
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 8770
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 119328,
+        "NN-NNNN": 1568,
+        "other": 1
+      },
+      "new_employment_types": {
+        "float": 120897
+      },
+      "worksite_state_len": {
+        "2": 120897
+      },
+      "decision_min": "2024-07-01",
+      "decision_max": "2024-09-30",
+      "rows": 120897,
+      "certified": 110162,
+      "certified_level_I": 16408,
+      "certified_new_employment_gt0": 20222,
+      "absent_columns": [],
+      "seconds": 10.2
+    },
+    "LCA_FY2025_Q1.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Withdrawn": 1614,
+          "Denied": 441,
+          "Certified": 98749,
+          "Certified - Withdrawn": 6610
+        },
+        "VISA_CLASS": {
+          "H-1B": 104046,
+          "E-3 Australian": 2414,
+          "H-1B1 Chile": 550,
+          "H-1B1 Singapore": 404
+        },
+        "PW_WAGE_LEVEL": {
+          "II": 40107,
+          "I": 15054,
+          "None": 8259,
+          "III": 23788,
+          "IV": 19909,
+          "N/A": 297
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Hour": 6666,
+          "Year": 100389,
+          "Bi-Weekly": 56,
+          "Month": 220,
+          "Week": 83
+        },
+        "FULL_TIME_POSITION": {
+          "N": 1891,
+          "Y": 105523
+        },
+        "H_1B_DEPENDENT": {
+          "Yes": 26196,
+          "No": 77926,
+          "N/A": 3292
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 104092,
+          "N/A": 3293,
+          "Yes": 29
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 8259
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 106500,
+        "NN-NNNN": 912,
+        "other": 2
+      },
+      "new_employment_types": {
+        "float": 107414
+      },
+      "worksite_state_len": {
+        "2": 107414
+      },
+      "decision_min": "2024-10-01",
+      "decision_max": "2024-12-31",
+      "rows": 107414,
+      "certified": 98749,
+      "certified_level_I": 13052,
+      "certified_new_employment_gt0": 15777,
+      "absent_columns": [],
+      "seconds": 10.2
+    },
+    "LCA_FY2025_Q2.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Withdrawn": 2008,
+          "Denied": 797,
+          "Certified": 122547,
+          "Certified - Withdrawn": 6781
+        },
+        "VISA_CLASS": {
+          "E-3 Australian": 2576,
+          "H-1B": 128673,
+          "H-1B1 Chile": 539,
+          "H-1B1 Singapore": 345
+        },
+        "PW_WAGE_LEVEL": {
+          "III": 27924,
+          "I": 18968,
+          "II": 49846,
+          "None": 12151,
+          "IV": 22568,
+          "N/A": 676
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 124912,
+          "Hour": 6764,
+          "Month": 290,
+          "Bi-Weekly": 72,
+          "Week": 95
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 130308,
+          "N": 1825
+        },
+        "H_1B_DEPENDENT": {
+          "N/A": 3373,
+          "No": 101283,
+          "Yes": 27477
+        },
+        "WILLFUL_VIOLATOR": {
+          "N/A": 3373,
+          "No": 128735,
+          "Yes": 25
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 12151
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 131166,
+        "NN-NNNN": 967
+      },
+      "new_employment_types": {
+        "float": 132133
+      },
+      "worksite_state_len": {
+        "2": 132133
+      },
+      "decision_min": "2025-01-01",
+      "decision_max": "2025-03-31",
+      "rows": 132133,
+      "certified": 122547,
+      "certified_level_I": 16752,
+      "certified_new_employment_gt0": 30581,
+      "absent_columns": [],
+      "seconds": 11.0
+    },
+    "LCA_FY2025_Q3.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Withdrawn": 4045,
+          "Denied": 1642,
+          "Certified": 224127,
+          "Certified - Withdrawn": 8611
+        },
+        "VISA_CLASS": {
+          "H-1B": 234726,
+          "E-3 Australian": 2576,
+          "H-1B1 Singapore": 481,
+          "H-1B1 Chile": 642
+        },
+        "PW_WAGE_LEVEL": {
+          "I": 63016,
+          "III": 37699,
+          "II": 93988,
+          "IV": 28304,
+          "None": 14635,
+          "N/A": 783
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 218543,
+          "Month": 451,
+          "Hour": 19059,
+          "Week": 220,
+          "Bi-Weekly": 152
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 233066,
+          "N": 5359
+        },
+        "H_1B_DEPENDENT": {
+          "No": 178985,
+          "Yes": 55848,
+          "N/A": 3592
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 234760,
+          "N/A": 3592,
+          "Yes": 73
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 14635
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 236627,
+        "NN-NNNN": 1796,
+        "other": 2
+      },
+      "new_employment_types": {
+        "float": 238425
+      },
+      "worksite_state_len": {
+        "2": 238425
+      },
+      "decision_min": "2025-04-01",
+      "decision_max": "2025-06-30",
+      "rows": 238425,
+      "certified": 224127,
+      "certified_level_I": 58662,
+      "certified_new_employment_gt0": 122492,
+      "absent_columns": [],
+      "seconds": 18.8
+    },
+    "LCA_FY2025_Q4.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Withdrawn": 1844,
+          "Denied": 1041,
+          "Certified": 106613,
+          "Certified - Withdrawn": 9082
+        },
+        "VISA_CLASS": {
+          "H-1B": 114826,
+          "H-1B1 Singapore": 404,
+          "E-3 Australian": 2831,
+          "H-1B1 Chile": 519
+        },
+        "PW_WAGE_LEVEL": {
+          "III": 24296,
+          "IV": 21249,
+          "None": 9995,
+          "I": 18563,
+          "II": 44014,
+          "N/A": 463
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 109568,
+          "Hour": 8612,
+          "Month": 252,
+          "Week": 79,
+          "Bi-Weekly": 69
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 116243,
+          "N": 2337
+        },
+        "H_1B_DEPENDENT": {
+          "No": 85346,
+          "Yes": 29549,
+          "N/A": 3685
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 114855,
+          "Yes": 40,
+          "N/A": 3685
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 9995
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 117557,
+        "NN-NNNN": 1022,
+        "other": 1
+      },
+      "new_employment_types": {
+        "float": 118580
+      },
+      "worksite_state_len": {
+        "2": 118580
+      },
+      "decision_min": "2025-07-01",
+      "decision_max": "2025-09-30",
+      "rows": 118580,
+      "certified": 106613,
+      "certified_level_I": 15570,
+      "certified_new_employment_gt0": 14793,
+      "absent_columns": [],
+      "seconds": 10.3
+    },
+    "LCA_FY2026_Q1.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified - Withdrawn": 6662,
+          "Withdrawn": 1398,
+          "Certified": 74025,
+          "Denied": 392
+        },
+        "VISA_CLASS": {
+          "H-1B": 79253,
+          "E-3 Australian": 2404,
+          "H-1B1 Chile": 452,
+          "H-1B1 Singapore": 368
+        },
+        "PW_WAGE_LEVEL": {
+          "IV": 15913,
+          "II": 29584,
+          "I": 11202,
+          "None": 7980,
+          "III": 17583,
+          "N/A": 215
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 76149,
+          "Hour": 6056,
+          "Month": 141,
+          "Week": 82,
+          "Bi-Weekly": 49
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 80818,
+          "N": 1659
+        },
+        "H_1B_DEPENDENT": {
+          "No": 59038,
+          "Yes": 20274,
+          "N/A": 3165
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 79302,
+          "N/A": 3166,
+          "Yes": 9
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 7980
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 81943,
+        "NN-NNNN": 533,
+        "other": 1
+      },
+      "new_employment_types": {
+        "float": 82477
+      },
+      "worksite_state_len": {
+        "2": 82477
+      },
+      "decision_min": "2025-10-01",
+      "decision_max": "2025-12-31",
+      "rows": 82477,
+      "certified": 74025,
+      "certified_level_I": 9360,
+      "certified_new_employment_gt0": 8262,
+      "absent_columns": [],
+      "seconds": 7.3
+    },
+    "LCA_FY2026_Q2.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified - Withdrawn": 9258,
+          "Withdrawn": 1894,
+          "Denied": 585,
+          "Certified": 110175
+        },
+        "VISA_CLASS": {
+          "H-1B": 118365,
+          "E-3 Australian": 2577,
+          "H-1B1 Chile": 549,
+          "H-1B1 Singapore": 421
+        },
+        "PW_WAGE_LEVEL": {
+          "I": 17975,
+          "None": 13155,
+          "III": 24232,
+          "II": 44107,
+          "IV": 21797,
+          "N/A": 646
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 113901,
+          "Hour": 7611,
+          "Month": 278,
+          "Week": 74,
+          "Bi-Weekly": 48
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 119899,
+          "N": 2013
+        },
+        "H_1B_DEPENDENT": {
+          "No": 88578,
+          "Yes": 29858,
+          "N/A": 3476
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 118404,
+          "N/A": 3477,
+          "Yes": 31
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 13155
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 121066,
+        "NN-NNNN": 843,
+        "other": 3
+      },
+      "new_employment_types": {
+        "float": 121912
+      },
+      "worksite_state_len": {
+        "2": 121912
+      },
+      "decision_min": "2026-01-01",
+      "decision_max": "2026-03-31",
+      "rows": 121912,
+      "certified": 110175,
+      "certified_level_I": 15271,
+      "certified_new_employment_gt0": 20707,
+      "absent_columns": [],
+      "seconds": 10.6
+    },
+    "LCA_FY2026_Q3.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified - Withdrawn": 10383,
+          "Withdrawn": 3932,
+          "Denied": 1580,
+          "Certified": 214368
+        },
+        "VISA_CLASS": {
+          "H-1B": 226600,
+          "E-3 Australian": 2611,
+          "H-1B1 Chile": 644,
+          "H-1B1 Singapore": 408
+        },
+        "PW_WAGE_LEVEL": {
+          "IV": 40038,
+          "III": 38414,
+          "II": 82176,
+          "I": 47012,
+          "None": 21660,
+          "N/A": 963
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 210831,
+          "Hour": 18985,
+          "Bi-Weekly": 79,
+          "Month": 318,
+          "Week": 50
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 224917,
+          "N": 5346
+        },
+        "H_1B_DEPENDENT": {
+          "No": 179601,
+          "Yes": 47079,
+          "N/A": 3583
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 226632,
+          "N/A": 3583,
+          "Yes": 48
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 21660
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 228486,
+        "NN-NNNN": 1771,
+        "other": 6
+      },
+      "new_employment_types": {
+        "float": 230263
+      },
+      "worksite_state_len": {
+        "2": 230263
+      },
+      "decision_min": "2026-04-01",
+      "decision_max": "2026-06-30",
+      "rows": 230263,
+      "certified": 214368,
+      "certified_level_I": 43249,
+      "certified_new_employment_gt0": 113639,
+      "absent_columns": [],
+      "seconds": 17.4
+    },
+    "LCA_FY2026_Q4.xlsx": {
+      "enums": {
+        "CASE_STATUS": {
+          "Certified - Withdrawn": 10127,
+          "Withdrawn": 1924,
+          "Denied": 410,
+          "Certified": 106746
+        },
+        "VISA_CLASS": {
+          "H-1B": 115452,
+          "H-1B1 Chile": 593,
+          "E-3 Australian": 2751,
+          "H-1B1 Singapore": 411
+        },
+        "PW_WAGE_LEVEL": {
+          "II": 41148,
+          "IV": 26425,
+          "III": 19757,
+          "I": 18345,
+          "None": 12839,
+          "N/A": 693
+        },
+        "WAGE_UNIT_OF_PAY": {
+          "Year": 109813,
+          "Hour": 9116,
+          "Week": 27,
+          "Month": 223,
+          "Bi-Weekly": 28
+        },
+        "FULL_TIME_POSITION": {
+          "Y": 116754,
+          "N": 2453
+        },
+        "H_1B_DEPENDENT": {
+          "Yes": 27924,
+          "No": 87627,
+          "N/A": 3656
+        },
+        "WILLFUL_VIOLATOR": {
+          "No": 115519,
+          "N/A": 3655,
+          "Yes": 33
+        }
+      },
+      "nulls": {
+        "PW_WAGE_LEVEL": 12839
+      },
+      "soc_shape": {
+        "NN-NNNN.NN": 118279,
+        "NN-NNNN": 926,
+        "other": 2
+      },
+      "new_employment_types": {
+        "float": 119207
+      },
+      "worksite_state_len": {
+        "2": 119207
+      },
+      "decision_min": "2026-07-01",
+      "decision_max": "2026-09-30",
+      "rows": 119207,
+      "certified": 106746,
+      "certified_level_I": 15129,
+      "certified_new_employment_gt0": 12854,
+      "absent_columns": [],
+      "seconds": 10.5
+    }
+  }
+}

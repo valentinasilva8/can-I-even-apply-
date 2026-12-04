@@ -1,0 +1,40 @@
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+00:47:40 - LiteLLM:WARNING: vertex_and_google_ai_studio_gemini.py:235 - DeprecationWarning: `temperature`, `top_p`, and `top_k` continue to function for Gemini 3+ (gemini-3.5-flash) but are planned for removal in a future release. Move sampling guidance into the `system` instructions instead.
+Q 1 MATCH [gemini/gemini-3.5-flash] SELECT COUNT(*) FROM lca WHERE employer_name_norm LIKE 'google%' AND visa_class = 'H-1B'
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q 2 MATCH [gemini/gemini-3.5-flash] SELECT COUNT(*) FROM lca WHERE employer_name_norm = 'new york times' AND soc_title = 'Data Scientists'
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q 3 MATCH [gemini/gemini-3.5-flash] SELECT job_title, COUNT(*) FROM lca WHERE employer_name_norm = 'meta platforms' GROUP BY job_title ORDER BY COUNT(*) DESC LIMIT 5
+  [llm retry 1/6 on gemini/gemini-3.8-flash: ServiceUnavailableError]
+  [llm retry 2/6 on gemini/gemini-3.5-flash: ServiceUnavailableError]
+  [llm retry 3/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q 4 MATCH [gemini/gemini-3.5-flash] SELECT AVG(annual_wage) FROM lca WHERE employer_name_norm LIKE 'amazon%' AND job_title LIKE '%data scientist%'
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q 5 MATCH [gemini/gemini-3.5-flash] SELECT worksite_state, COUNT(*) FROM lca WHERE employer_name_norm LIKE 'goldman sachs%' AND visa_class = 'H-1B' GROUP BY worksite_state ORDER BY COUNT(*) DESC LIMIT 5
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q 6 MISS  [gemini/gemini-3.5-flash] SELECT COUNT(*) FROM lca WHERE employer_name_norm LIKE 'jpmorgan%' AND (soc_title = 'Data Scientists' OR soc_code = '15-2051.00')
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q 7 MATCH [gemini/gemini-3.5-flash] SELECT COUNT(*) FROM lca WHERE employer_name_norm = 'spotify' AND LOWER(job_title) LIKE '%analyst%'
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q 8 MATCH [gemini/gemini-3.5-flash] SELECT MIN(annual_wage) FROM lca WHERE employer_name_norm LIKE 'capital one%' AND job_title LIKE '%analyst%'
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q 9 MATCH [gemini/gemini-3.5-flash] SELECT SUM(total_worker_positions), AVG(annual_wage) FROM lca WHERE employer_name_norm LIKE 'uber%' AND job_title LIKE '%machine learning%'
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q10 MATCH [gemini/gemini-3.5-flash] SELECT pw_wage_level, COUNT(*) FROM lca WHERE employer_name_norm LIKE 'two sigma%' GROUP BY pw_wage_level ORDER BY COUNT(*) DESC
+  [llm retry 1/6 on gemini/gemini-3.8-flash: ServiceUnavailableError]
+Q11 MATCH [gemini/gemini-3.5-flash] SELECT worksite_city, COUNT(*)
+FROM lca
+WHERE employer_name_norm = 'databricks'
+GROUP BY worksite_city
+ORDER BY COUNT(*) DESC
+LIMIT 3
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q12 MATCH [gemini/gemini-3.5-flash] SELECT COUNT(*) FROM lca WHERE employer_name_norm LIKE 'citibank%' AND worksite_state = 'NY'
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q13 MATCH [gemini/gemini-3.5-flash] SELECT DISTINCT h_1b_dependent, willful_violator FROM lca WHERE employer_name_norm = 'anthropic pbc'
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q14 MISS  [gemini/gemini-3.5-flash] SELECT COUNT(DISTINCT job_title) FROM lca WHERE employer_name_norm = 'nvidia' AND soc_title = 'Data Scientists'
+  [llm retry 1/6 on gemini/gemini-3.8-flash: RateLimitError]
+Q15 MATCH [gemini/gemini-3.5-flash] SELECT source_quarter, COUNT(*) FROM lca WHERE employer_name_norm = 'microsoft' GROUP BY source_quarter ORDER BY source_quarter
+13/15 match -> GO
+DONE

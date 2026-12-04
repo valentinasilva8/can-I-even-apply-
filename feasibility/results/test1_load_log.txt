@@ -1,0 +1,38 @@
+LCA_FY2026_Q1.xlsx {'rows_in_file': 82477, 'certified_loaded': 74025, 'seconds': 7.5}
+LCA_FY2026_Q2.xlsx {'rows_in_file': 121912, 'certified_loaded': 110175, 'seconds': 10.9}
+LCA_FY2026_Q3.xlsx {'rows_in_file': 230263, 'certified_loaded': 214368, 'seconds': 18.2}
+LCA_FY2026_Q4.xlsx {'rows_in_file': 119207, 'certified_loaded': 106746, 'seconds': 10.2}
+{
+  "files": {
+    "LCA_FY2026_Q1.xlsx": {
+      "rows_in_file": 82477,
+      "certified_loaded": 74025,
+      "seconds": 7.5
+    },
+    "LCA_FY2026_Q2.xlsx": {
+      "rows_in_file": 121912,
+      "certified_loaded": 110175,
+      "seconds": 10.9
+    },
+    "LCA_FY2026_Q3.xlsx": {
+      "rows_in_file": 230263,
+      "certified_loaded": 214368,
+      "seconds": 18.2
+    },
+    "LCA_FY2026_Q4.xlsx": {
+      "rows_in_file": 119207,
+      "certified_loaded": 106746,
+      "seconds": 10.2
+    }
+  },
+  "status_counts": {
+    "Certified - Withdrawn": 36430,
+    "Withdrawn": 9148,
+    "Certified": 505314,
+    "Denied": 2967
+  },
+  "certified_rows": 505314,
+  "load_seconds": 49.4,
+  "db_bytes": 235601920,
+  "raw_bytes": 344364239
+}

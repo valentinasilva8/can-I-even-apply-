@@ -1,0 +1,433 @@
+{
+  "llm_run": true,
+  "matches": 13,
+  "total": 15,
+  "questions": [
+    {
+      "id": 1,
+      "question": "How many H-1B LCAs did Google get certified this year?",
+      "gold_sql": "SELECT COUNT(*) FROM lca WHERE employer_name_norm LIKE 'google%' AND visa_class = 'H-1B'",
+      "gold_result": [
+        [
+          8879
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT COUNT(*) FROM lca WHERE employer_name_norm LIKE 'google%' AND visa_class = 'H-1B'",
+      "generated_result": [
+        [
+          8879
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 2,
+      "question": "How many New York Times filings are classified under the Data Scientists occupation?",
+      "gold_sql": "SELECT COUNT(*) FROM lca WHERE employer_name_norm = 'new york times' AND soc_code LIKE '15-2051%'",
+      "gold_result": [
+        [
+          3
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT COUNT(*) FROM lca WHERE employer_name_norm = 'new york times' AND soc_title = 'Data Scientists'",
+      "generated_result": [
+        [
+          3
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 3,
+      "question": "What are the 5 job titles Meta files the most LCAs for?",
+      "gold_sql": "SELECT job_title, COUNT(*) AS n FROM lca WHERE employer_name_norm = 'meta platforms' GROUP BY job_title ORDER BY n DESC LIMIT 5",
+      "gold_result": [
+        [
+          "Software Engineer",
+          2869
+        ],
+        [
+          "Research Scientist",
+          654
+        ],
+        [
+          "Data Engineer",
+          281
+        ],
+        [
+          "Data Scientist",
+          267
+        ],
+        [
+          "Production Engineer",
+          207
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT job_title, COUNT(*) FROM lca WHERE employer_name_norm = 'meta platforms' GROUP BY job_title ORDER BY COUNT(*) DESC LIMIT 5",
+      "generated_result": [
+        [
+          "Software Engineer",
+          2869
+        ],
+        [
+          "Research Scientist",
+          654
+        ],
+        [
+          "Data Engineer",
+          281
+        ],
+        [
+          "Data Scientist",
+          267
+        ],
+        [
+          "Production Engineer",
+          207
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 4,
+      "question": "What is the average yearly salary on Amazon's LCAs for Data Scientist titles?",
+      "gold_sql": "SELECT ROUND(AVG(annual_wage), 0) FROM lca WHERE employer_name_norm LIKE 'amazon%' AND job_title LIKE '%data scientist%'",
+      "gold_result": [
+        [
+          166267.0
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT AVG(annual_wage) FROM lca WHERE employer_name_norm LIKE 'amazon%' AND job_title LIKE '%data scientist%'",
+      "generated_result": [
+        [
+          166266.79537953794
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 5,
+      "question": "Which 5 states have the most Goldman Sachs H-1B worksites?",
+      "gold_sql": "SELECT worksite_state, COUNT(*) AS n FROM lca WHERE employer_name_norm LIKE 'goldman sachs%' AND visa_class = 'H-1B' GROUP BY worksite_state ORDER BY n DESC LIMIT 5",
+      "gold_result": [
+        [
+          "TX",
+          831
+        ],
+        [
+          "NY",
+          776
+        ],
+        [
+          "UT",
+          513
+        ],
+        [
+          "NJ",
+          42
+        ],
+        [
+          "CA",
+          36
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT worksite_state, COUNT(*) FROM lca WHERE employer_name_norm LIKE 'goldman sachs%' AND visa_class = 'H-1B' GROUP BY worksite_state ORDER BY COUNT(*) DESC LIMIT 5",
+      "generated_result": [
+        [
+          "TX",
+          831
+        ],
+        [
+          "NY",
+          776
+        ],
+        [
+          "UT",
+          513
+        ],
+        [
+          "NJ",
+          42
+        ],
+        [
+          "CA",
+          36
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 6,
+      "question": "How many LCAs did JPMorgan file under the Data Scientists occupation code?",
+      "gold_sql": "SELECT COUNT(*) FROM lca WHERE employer_name_norm LIKE 'jpmorgan%' AND soc_code LIKE '15-2051%'",
+      "gold_result": [
+        [
+          433
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT COUNT(*) FROM lca WHERE employer_name_norm LIKE 'jpmorgan%' AND (soc_title = 'Data Scientists' OR soc_code = '15-2051.00')",
+      "generated_result": [
+        [
+          249
+        ]
+      ],
+      "match": false
+    },
+    {
+      "id": 7,
+      "question": "Does Spotify sponsor analyst roles? How many analyst filings are there?",
+      "gold_sql": "SELECT COUNT(*) FROM lca WHERE employer_name_norm = 'spotify' AND job_title LIKE '%analyst%'",
+      "gold_result": [
+        [
+          1
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT COUNT(*) FROM lca WHERE employer_name_norm = 'spotify' AND LOWER(job_title) LIKE '%analyst%'",
+      "generated_result": [
+        [
+          1
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 8,
+      "question": "What is the lowest yearly salary Capital One listed for any analyst title?",
+      "gold_sql": "SELECT MIN(annual_wage) FROM lca WHERE employer_name_norm LIKE 'capital one%' AND job_title LIKE '%analyst%'",
+      "gold_result": [
+        [
+          66706.0
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT MIN(annual_wage) FROM lca WHERE employer_name_norm LIKE 'capital one%' AND job_title LIKE '%analyst%'",
+      "generated_result": [
+        [
+          66706.0
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 9,
+      "question": "How many machine learning jobs did Uber file for, and what is the average yearly wage?",
+      "gold_sql": "SELECT COUNT(*), ROUND(AVG(annual_wage), 0) FROM lca WHERE employer_name_norm LIKE 'uber%' AND job_title LIKE '%machine learning%'",
+      "gold_result": [
+        [
+          28,
+          228057.0
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT SUM(total_worker_positions), AVG(annual_wage) FROM lca WHERE employer_name_norm LIKE 'uber%' AND job_title LIKE '%machine learning%'",
+      "generated_result": [
+        [
+          28.0,
+          228057.14285714287
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 10,
+      "question": "Which prevailing wage levels does Two Sigma use, and how often?",
+      "gold_sql": "SELECT pw_wage_level, COUNT(*) AS n FROM lca WHERE employer_name_norm LIKE 'two sigma%' GROUP BY pw_wage_level ORDER BY n DESC",
+      "gold_result": [
+        [
+          "I",
+          61
+        ],
+        [
+          "II",
+          40
+        ],
+        [
+          "IV",
+          24
+        ],
+        [
+          "III",
+          12
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT pw_wage_level, COUNT(*) FROM lca WHERE employer_name_norm LIKE 'two sigma%' GROUP BY pw_wage_level ORDER BY COUNT(*) DESC",
+      "generated_result": [
+        [
+          "I",
+          61
+        ],
+        [
+          "II",
+          40
+        ],
+        [
+          "IV",
+          24
+        ],
+        [
+          "III",
+          12
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 11,
+      "question": "Which 3 cities does Databricks file the most LCAs for?",
+      "gold_sql": "SELECT worksite_city, COUNT(*) AS n FROM lca WHERE employer_name_norm = 'databricks' GROUP BY worksite_city ORDER BY n DESC LIMIT 3",
+      "gold_result": [
+        [
+          "San Francisco",
+          171
+        ],
+        [
+          "Mountain View",
+          139
+        ],
+        [
+          "Bellevue",
+          139
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT worksite_city, COUNT(*)\nFROM lca\nWHERE employer_name_norm = 'databricks'\nGROUP BY worksite_city\nORDER BY COUNT(*) DESC\nLIMIT 3",
+      "generated_result": [
+        [
+          "San Francisco",
+          171
+        ],
+        [
+          "Mountain View",
+          139
+        ],
+        [
+          "Bellevue",
+          139
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 12,
+      "question": "How many Citibank LCAs are for jobs in New York state?",
+      "gold_sql": "SELECT COUNT(*) FROM lca WHERE employer_name_norm LIKE 'citibank%' AND worksite_state = 'NY'",
+      "gold_result": [
+        [
+          235
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT COUNT(*) FROM lca WHERE employer_name_norm LIKE 'citibank%' AND worksite_state = 'NY'",
+      "generated_result": [
+        [
+          235
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 13,
+      "question": "Is Anthropic marked as H-1B dependent or as a willful violator?",
+      "gold_sql": "SELECT DISTINCT h_1b_dependent, willful_violator FROM lca WHERE employer_name_norm = 'anthropic pbc'",
+      "gold_result": [
+        [
+          "No",
+          "No"
+        ],
+        [
+          "N/A",
+          "N/A"
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT DISTINCT h_1b_dependent, willful_violator FROM lca WHERE employer_name_norm = 'anthropic pbc'",
+      "generated_result": [
+        [
+          "No",
+          "No"
+        ],
+        [
+          "N/A",
+          "N/A"
+        ]
+      ],
+      "match": true
+    },
+    {
+      "id": 14,
+      "question": "How many different job titles has Nvidia filed under the Data Scientists occupation code?",
+      "gold_sql": "SELECT COUNT(DISTINCT job_title) FROM lca WHERE employer_name_norm = 'nvidia' AND soc_code LIKE '15-2051%'",
+      "gold_result": [
+        [
+          13
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT COUNT(DISTINCT job_title) FROM lca WHERE employer_name_norm = 'nvidia' AND soc_title = 'Data Scientists'",
+      "generated_result": [
+        [
+          7
+        ]
+      ],
+      "match": false
+    },
+    {
+      "id": 15,
+      "question": "How many LCAs did Microsoft get certified in each quarter of the fiscal year?",
+      "gold_sql": "SELECT source_quarter, COUNT(*) FROM lca WHERE employer_name_norm = 'microsoft' GROUP BY source_quarter ORDER BY source_quarter",
+      "gold_result": [
+        [
+          "FY2026_Q1",
+          1359
+        ],
+        [
+          "FY2026_Q2",
+          1532
+        ],
+        [
+          "FY2026_Q3",
+          2268
+        ],
+        [
+          "FY2026_Q4",
+          976
+        ]
+      ],
+      "model_used": "gemini/gemini-3.5-flash",
+      "generated_sql": "SELECT source_quarter, COUNT(*) FROM lca WHERE employer_name_norm = 'microsoft' GROUP BY source_quarter ORDER BY source_quarter",
+      "generated_result": [
+        [
+          "FY2026_Q1",
+          1359
+        ],
+        [
+          "FY2026_Q2",
+          1532
+        ],
+        [
+          "FY2026_Q3",
+          2268
+        ],
+        [
+          "FY2026_Q4",
+          976
+        ]
+      ],
+      "match": true
+    }
+  ],
+  "verdict": "GO",
+  "model_configured": "gemini/gemini-3.8-flash",
+  "models_used": [
+    "gemini/gemini-3.5-flash"
+  ],
+  "route": "Gemini API (Google AI Studio) via LiteLLM gemini/ prefix; Vertex AI route failed (see REPORT.md)"
+}
