@@ -16,6 +16,8 @@ llm:
     classifier: gemini-3.8-flash
     critic: gemini-3.8-flash
     card: gemini-3.8-flash
+    orchestrator: gemini-3.8-flash
+    text2sql: gemini-3.8-flash
     embedding: gemini-embedding-2
   timeout_seconds: 60
 

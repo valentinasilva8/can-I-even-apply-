@@ -76,6 +76,26 @@ def _span(years):
     return f"FY{years[0]}" + (f" to FY{years[-1]}" if len(years) > 1 else "")
 
 
+def format_years(years):
+    years = [y for y in years if y is not None]
+    if not years:
+        return "no fiscal years in this database"
+    return _span(years)
+
+
+def recent_year_list(years):
+    years = [y for y in years if y is not None]
+    return years[-RECENT_YEARS:]
+
+
+def recent_level_i(slice_, years):
+    """Level I filings in the last RECENT_YEARS fiscal years. This is the D-077 context number."""
+    if not slice_:
+        return 0
+    recent = set(recent_year_list(years))
+    return sum(s["level_i"] for s in slice_["by_year"] if s["fiscal_year"] in recent)
+
+
 def company_history(db, family_id, role_soc6=None, state=None, years=None):
     """Fixed history slices for one family. role_soc6: list of soc6 codes (role family) or None."""
     years = years or db_years(db)

@@ -7,10 +7,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from app import smoke
 from app.config import ROOT, config_source_label, load_config
 from app.data.db import ReadOnlyDB
+from app.data.matcher import Matcher
+from app.data.text2sql import answer_question
+from app.pipeline.orchestrator import run_history
 from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
 
 FIXTURE_ROUTE = "/fixtures/cards/{name}"
@@ -59,7 +64,9 @@ async def lifespan(app):
     set_fixture_route(app, fixture_cards_enabled(cfg, src))
     data = cfg.get("data") or {}
     STATE["config_source"] = config_source_label(src)
+    STATE["cfg"] = cfg
     STATE["db"] = ReadOnlyDB(ROOT / data.get("db_path", "data/lca.db"), max_rows=data.get("max_rows", 1000))
+    STATE["matcher"] = Matcher(STATE["db"])
     STATE["db_version"] = read_db_version(ROOT / data.get("db_version_path", "data/DB_VERSION")).get("object")
     STATE["lca_rows"] = STATE["db"].one("SELECT COUNT(*) FROM lca")[0]
     # Before yield, while startup still has CPU. A background thread freezes once Cloud Run
@@ -99,3 +106,42 @@ def health():
             "embedding_error": (llm.get("embedding") or {}).get("error"),
         },
     }
+
+
+class HistoryIn(BaseModel):
+    employer: str
+    category: str = "silent"
+    verdict: str = "NOT MENTIONED"
+    mandatory: bool = True
+    situation: str = ""
+    state: str = ""
+    role_text: str = ""
+    role_family: str = ""
+    posting: str = ""
+    student_note: str = ""
+    # Off unless the caller asks. The required route does not need a model call (D-090).
+    run_orchestrator: bool = False
+
+
+class AskIn(BaseModel):
+    employer: str
+    question: str
+
+
+@app.post("/history")
+def history(body: HistoryIn):
+    """History card, strength line, and Vega-Lite charts. Fixed SQL. No model call unless asked."""
+    if not body.employer.strip():
+        return JSONResponse({"ok": False, "error": "employer is required"}, status_code=400)
+    return run_history(STATE["db"], STATE["matcher"], body.model_dump(), cfg=STATE.get("cfg"))
+
+
+@app.post("/ask")
+def ask(body: AskIn):
+    """One follow-up question. Text2SQL, then a bar or line chart if the model picks one."""
+    if not body.question.strip():
+        return JSONResponse({"ok": False, "error": "question is required"}, status_code=400)
+    match = STATE["matcher"].match(body.employer)
+    if match.get("status") != "found":
+        return {"ok": False, "error": "employer not found", "family_id": None}
+    return answer_question(STATE["db"], match, body.question, cfg=STATE.get("cfg"))
