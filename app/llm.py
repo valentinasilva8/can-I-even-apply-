@@ -6,9 +6,13 @@ Routes (D-044):
 
 Cost uses the price table in config, not LiteLLM's cost map (D-014).
 """
+import json
 import time
 
 from app.config import ConfigError
+
+# One pipeline call, or a batch of them, must stay under this estimate or we do not call the model.
+CALL_BUDGET_USD = 5.0
 
 ROUTES = {"gemini", "vertex_ai"}
 _last_call = 0.0
@@ -78,7 +82,54 @@ def _pace(cfg):
     _last_call = time.time()
 
 
-def complete(cfg, step, messages, reasoning_effort=None, response_schema=None):
+class CostLimit(RuntimeError):
+    """The priced estimate is above the budget, or the model has no price, so no call is made."""
+
+
+def estimate_cost(cfg, step, input_tokens, output_tokens):
+    """USD for a hypothetical call. None when the price table has no row for that model."""
+    return cost_usd(cfg, model_name(cfg, step),
+                    {"input_tokens": input_tokens, "output_tokens": output_tokens})
+
+
+def ensure_budget(cfg, step, n_calls, input_tokens, output_tokens, budget=CALL_BUDGET_USD):
+    """Raise CostLimit before any call whose estimate is missing or over the budget."""
+    each = estimate_cost(cfg, step, input_tokens, output_tokens)
+    if each is None:
+        raise CostLimit(f"no price for {step}; not calling the model")
+    total = each * n_calls
+    if total > budget:
+        raise CostLimit(f"estimated ${total:.2f} for {n_calls} {step} call(s) is over ${budget:.2f}")
+    return total
+
+
+def _tool_calls(message):
+    raw = getattr(message, "tool_calls", None) or []
+    out = []
+    for tc in raw:
+        fn = getattr(tc, "function", None)
+        if fn is None and isinstance(tc, dict):
+            fn = tc.get("function")
+        if fn is None:
+            continue
+        if isinstance(fn, dict):
+            name, args = fn.get("name"), fn.get("arguments")
+        else:
+            name, args = getattr(fn, "name", None), getattr(fn, "arguments", None)
+        if isinstance(args, str):
+            try:
+                args = json.loads(args or "{}")
+            except json.JSONDecodeError:
+                args = {}
+        if not isinstance(args, dict):
+            args = {}
+        if name:
+            out.append({"name": name, "arguments": args})
+    return out
+
+
+def complete(cfg, step, messages, reasoning_effort=None, response_schema=None, *,
+             schema_name="classification", tools=None, tool_choice=None):
     """One chat call. Returns text, token counts, cost, and latency. Does not retry.
 
     The classifier retries once on its own when the JSON does not match the schema.
@@ -101,14 +152,19 @@ def complete(cfg, step, messages, reasoning_effort=None, response_schema=None):
     if response_schema is not None:
         kwargs["response_format"] = {
             "type": "json_schema",
-            "json_schema": {"name": "classification", "schema": response_schema, "strict": True},
+            "json_schema": {"name": schema_name, "schema": response_schema, "strict": True},
         }
+    if tools:
+        kwargs["tools"] = tools
+        if tool_choice is not None:
+            kwargs["tool_choice"] = tool_choice
     started = time.time()
     resp = litellm.completion(**kwargs)
     message = resp.choices[0].message
     counts = usage_counts(getattr(resp, "usage", None))
     return {
         "text": message.content or "",
+        "tool_calls": _tool_calls(message),
         "reasoning_content": getattr(message, "reasoning_content", None) or "",
         "model": model,
         "latency_s": time.time() - started,

@@ -26,6 +26,15 @@ ALLOWED = {
     "aliases": {"alias_norm", "alias_text", "family_id"},
     "dba_keys": {"dba_norm", "dba_text", "family_id", "n_h1b"},
     "meta": {"key", "value"},
+    # Text2SQL names its family filter CTE employer_lca (D-087). It is not a stored table.
+    # Current SQLite authorizes the underlying lca read. This entry covers a build that
+    # authorizes the CTE name instead. Alias columns such as n are not table reads.
+    "employer_lca": {
+        "case_number", "decision_date", "fiscal_year", "source_quarter", "visa_class", "job_title", "soc_code",
+        "soc6", "soc_title", "full_time_position", "total_worker_positions", "new_employment", "change_employer",
+        "employer_name", "employer_name_norm", "family_id", "employer_state", "worksite_city", "worksite_state",
+        "annual_wage", "wage_unit_of_pay", "pw_wage_level", "naics_code",
+    },
 }
 DENIED_FUNCTIONS = {"load_extension", "readfile", "writefile", "edit", "fts3_tokenizer", "sqlite_offset"}
 DEFAULT_MAX_ROWS = 1000

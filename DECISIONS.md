@@ -829,3 +829,57 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: Valentina said the planted-032 gold was wrong. The original text was already an exclusion.
 - Evidence: feasibility/planted.csv; evals/planted_gold.py; data/examples/LABELING.md.
 - Tradeoff or risk: A keyword false hit in the original text would change gold. The 42-row check found one change, and the quote is the future H-1B sentence.
+
+### D-085: Light history, full history, and which charts
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: The router is plain code and the orchestrator cannot drop it (D-030). CLOSED (verdict CLOSED, or category citizenship_or_clearance_required or excludes_f1_students when the verdict is not NOT MENTIONED) skips history and charts. The required tool is alternatives, named here and deferred to Phase 5. Preferred clearance (citizenship_or_clearance_required, mandatory false, verdict not CLOSED) is rewritten to silent and takes the full route. explicitly_welcomes and no_sponsorship_offered are light: history numbers and the strength line, no charts, required history and guidance. authorized_to_work_only, and silent or NOT MENTIONED, are full: history, the trend, wage levels, and the role-and-state chart when a role family and exactly one state are known, plus guidance. alternatives is added only when that full route's strength is "weak or no history". UNCLEAR is light even when the category would otherwise be full or closed: history numbers and the strength line, no charts, required history only. It does not change the verdict. Charts are Vega-Lite v5 specs built in code and returned by POST /history. (1) A line chart of the employer's certified H-1B LCAs by fiscal year, all roles, with the entry-level wage tier (Level I) as its own series. (2) Bars for wage levels I to IV, filtered to the role family when one matched, otherwise all roles. Unknown wage levels are named in the description and are not bars. (3) Bars of Level I filings by fiscal year for the role family in that state, plus the sentence "N entry-level filings for {role} in {state} in {last two fiscal years}." N is the last two fiscal years (D-077). The bars show every fiscal year in the database. Every chart description says what it counts and which fiscal years. The lottery note (D-089) is on the history card whenever history ran and Level I is in the numbers, and on every chart that shows Level I.
+- Options considered: always draw the three charts; skip history on UNCLEAR; let the model choose which charts to draw.
+- Why: The main numbers stay on fixed SQL (D-008). Charts on a welcome or a closed posting would bury the verdict. UNCLEAR is uncertainty about the posting, so the trend is extra.
+- Evidence: app/pipeline/router.py; app/charts.py; tests/test_router.py; tests/test_charts.py; tests/test_history_api.py. The Grainger posting on the local v2 database returns FY2023 to FY2026 and a data-roles-in-IL sentence.
+- Tradeoff or risk: A student on an OPEN posting does not see the trend unless they ask a follow-up. Guidance and alternatives are named on the route and are not built in this phase. app/schemas/card.py is not changed here; the history fields are listed in the Phase 4 pull request.
+
+### D-086: Role families by phrase, not by the model
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: Three role families, matched by phrase, with no model call. data: soc6 15-2051 Data Scientists, 15-2041 Statisticians, 15-2031 Operations Research Analysts. Phrases: data scientist, data science, machine learning, statistician, operations research, data analyst, business intelligence. software: 15-1252 Software Developers, 15-1251 Computer Programmers, 15-1253 Software Quality Assurance Analysts and Testers, 15-1254 Web Developers. Phrases: software engineer, software developer, full stack, full-stack, backend engineer, frontend engineer, web developer, programmer. research: 15-1221 Computer and Information Research Scientists. Phrases: research scientist, applied scientist. The longest matching phrase wins. On a tie, the family listed first wins. Match role_text when the caller passed one, otherwise the first 500 characters of the posting. An explicit role_family id wins. An unknown id is an error and does not guess; history still runs on all roles. No match means the wage chart is all roles and the role-and-state chart is omitted.
+- Options considered: ask the model to pick a SOC code; use only the job title the student typed.
+- Why: The card numbers stay on fixed SQL (D-008). A model-chosen SOC would make the wage chart hard to test.
+- Evidence: app/data/roles.py; tests/test_charts.py; tests/test_router.py.
+- Tradeoff or risk: A posting that says "data" without one of these phrases is all roles. "programmer" can match a sentence that is not a software role.
+
+### D-087: Text2SQL reads one CTE and may only ask for a bar or a line
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: POST /ask is the follow-up path. The model writes one SQLite SELECT against employer_lca. The module prepends a CTE that selects an explicit column list (no employer_fein) from lca where family_id is the matched family and visa_class is H-1B, then runs the model SQL. There is no outer LIMIT. The row cap is ReadOnlyDB.query, so a truncated result stays visible. The validator blanks comments and single-quoted strings, requires one statement that starts with SELECT, forbids write and schema keywords (including WITH, INTO, and sqlite_master), and rejects any other table name on a word boundary so employer_lca does not count as a read of lca. A query that mentions employer_fein is rejected. The model returns JSON with sql, chart, x, y, and note. chart is bar, line, or none. The Vega-Lite spec is built in code and validated before it is returned. A mark outside that whitelist keeps the rows and sets chart_error. An empty sql means the model declined. One call, no retry, reasoning_effort low. The question is untrusted, wrapped in a question tag, and capped at 1000 characters. "This year" means the latest fiscal year in the database. h_1b_dependent and willful_violator are not columns (D-029). A line is allowed only when x is fiscal_year or source_quarter. An entry-level mention in the question or the SQL adds the lottery note.
+- Options considered: let the model return a Vega-Lite spec; wrap the model SQL in SELECT * FROM (...) LIMIT N, which hid truncation; retry once on bad SQL.
+- Why: Fixed SQL already covers the card (D-008). A model-written spec could add transforms, layers, or a URL. One call keeps the follow-up inside the $5 check (D-090).
+- Evidence: app/data/text2sql.py; app/charts.py; tests/test_text2sql.py; tests/test_history_api.py.
+- Tradeoff or risk: A bad SELECT is an error with no second try. The student sees the note and can ask again. The model can still write a SELECT that is valid and answers the wrong question.
+
+### D-088: Optional tools cannot drop the required route
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: After the required route has run, the model may add only nearby_state, compare_company, or extra_slice. All three run fixed SQL. The model cannot remove a required tool, skip history when the route ran it, turn history on when the route skipped it, or change the verdict. nearby_state and extra_slice are rejected when history was skipped. compare_company is allowed on a CLOSED posting and looks up a different employer. nearby_state changes the card only when some neighboring state has filings greater than zero. Guidance and alternatives stay on the required list with status deferred, phase 5. The LLM tie-breaker in D-048 is not wired. The 0.6 cutoff still decides not_found.
+- Options considered: let the model pick any tool, including dropping history; add the D-048 tie-breaker in this phase.
+- Why: D-030 says the route is code. A tie-breaker would change who counts as found, which is a matcher change, not a chart change.
+- Evidence: app/pipeline/orchestrator.py; app/pipeline/tools.py; tests/test_orchestrator.py.
+- Tradeoff or risk: A student note that asks to ignore the verdict is ignored, and the card does not say that the note was refused beyond the tool log. Phase 5 still has to build guidance and alternatives.
+
+### D-089: Lottery note text, one state, and the neighbor list
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: Wherever entry-level (Level I) filings are shown, the card or chart includes this note: "Entry-level filings do not mean good lottery odds for an entry-level candidate. The lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections." A state is used only when the text names exactly one US state, or the caller passed one. Full names are matched first, longer names first, so West Virginia is not also Virginia. Postal codes count only as two uppercase letters after a comma or a space, so the words "or" and "in" do not match. An explicit state wins over the posting. Neighbors are a fixed list of shared borders. Arizona does not list Colorado, because a corner is not a border. Alaska and Hawaii have no neighbors.
+- Options considered: count the Arizona-Colorado corner as a border; accept any two-letter word as a state; put the lottery note only on the trend chart.
+- Why: D-041 requires the lottery caveat wherever entry-level filings are shown. A two-state posting should not pick one of them.
+- Evidence: app/data/history.py; app/data/states.py; tests/test_charts.py; tests/test_orchestrator.py.
+- Tradeoff or risk: "Lake Forest, IL or Chicago, IL" is one state and is used. A lowercase "ny" inside a sentence is not read as a postal code unless the caller passed the state. The neighbor list can be wrong for a state whose border I mis-copied; the tests lock Arizona and Colorado.
+
+### D-090: The history card does not call the model unless asked, and a call over $5 is refused
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: POST /history does not call the model unless run_orchestrator is true. The default is false. POST /ask calls the model once. Before either call, the code prices it from the config table. A missing price refuses the call and does not invoke the model. Text2SQL is priced as 8000 input tokens and 2000 output tokens. The orchestrator is priced as 4000 input tokens and 800 output tokens. If that estimate is over $5, the call is refused. An over-budget orchestrator leaves the required card in place and sets orchestrator_error. At the config price for gemini-3.8-flash ($1.50 per million input tokens and $7.50 per million output tokens), one text2sql call is about $0.027 and 15 calls are about $0.41.
+- Options considered: call the orchestrator on every history request; retry when the model returns bad JSON; use a higher token estimate that would trip the $5 cap on one call.
+- Why: The required route is fixed SQL (D-008, D-030). A follow-up is the only place the model writes a query, and it has to stay cheap enough to run in a test.
+- Evidence: app/llm.py; app/main.py; app/data/text2sql.py; tests/test_text2sql.py; tests/test_history_api.py.
+- Tradeoff or risk: The estimate can be higher than the real bill, so a cheap call is refused when the price row is missing. It can also be lower than a very long question, but the question is capped at 1000 characters and the estimate is deliberately high.
