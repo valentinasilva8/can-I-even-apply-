@@ -935,3 +935,57 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: D-085 already defines the object the page renders. A test builds these parts onto a card fixture and validates the card. Valentina approved the schema change so a CLOSED card can skip retrieval and a card with alternatives can show the note.
 - Evidence: tests/test_card.py; tests/fixtures/cards/; app/schemas/card.py; app/notes.py.
 - Tradeoff or risk: A CLOSED card that skips retrieval shows the skip reason instead of a citation. The alternatives note is the same sentence on every card that lists employers.
+
+### D-094: Guidance corpus adds two Federal Register documents
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: The offline corpus is 21 official pages fetched on 2026-12-04. It adds the Federal Register full text of Proclamation 11069 (91 FR 60497, document 2026-19554) and the proposed $103,265 H-1B fee rule (91 FR 54817, document 2026-17324). Those two documents are not on the USCIS, Study in the States, ICE, or DOL pages in the corpus. Columbia ISSO pages are not included: each returned HTTP 403 from a Cloudflare check, not a login page.
+- Options considered: stay inside USCIS, DHS, DOL, ICE, and ISSO only; add the Federal Register documents so the 17.8 percent figure and the proposed fee can be cited; paste ISSO text from a search snippet after the fetch failed.
+- Why: D-041 and D-026 need a source for the 17.8 percent figure and for the proposed fee. The fetched USCIS pages state the court block on the $100,000 payment and the change-of-status exception. They do not state 17.8 percent. The Federal Register index as of 2026-12-03 listed the $103,265 item as a proposed rule and a correction, not a final rule. ISSO text was not saved because the script did not receive the article.
+- Evidence: data/corpus/meta.json; data/corpus/fetch_report.json; data/corpus/pages/fr-proclamation-11069.md; data/corpus/pages/uscis-h1b.md; results/phase5_fee_recheck.md.
+- Tradeoff or risk: Federal Register is outside the agency list in D-042. If this entry is rejected, drop those two pages and do not state 17.8 percent or $103,265 unless a chunk supports them. The ISSO omission drops Columbia-specific CPT guidance. A later fetch that gets past Cloudflare can add those four URLs.
+
+### D-095: How guidance pages are cut into chunks
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: Each saved page is plain text with the URL, title, and fetch date in front matter. A page longer than 24,000 characters is cut at a paragraph break and marked truncated. Chunks are about 1,400 characters with a 200-character overlap. A fragment under 280 characters is merged into a neighbor. Site banners ("Skip to main content", the .gov notice) and navigation lists are dropped before chunking. Embeddings use gemini-embedding-2 at default settings, with no task type and no dimension override (D-056).
+- Options considered: one chunk per page; token-based chunks; a retrieval task type on the embedding call.
+- Why: The shipped corpus is 21 pages, 174 chunks, and 54,785 embedding tokens (API count), about $0.011. That is too large to paste on every request, which is what makes the retrieval real. Default embedding settings keep the dev route and the Vertex route comparable.
+- Evidence: data/corpus/meta.json; offline/corpus_text.py; offline/embed_corpus.py.
+- Tradeoff or risk: The cap cuts the long H-1B, cap-season, and proposed-fee pages, so a fact that appears only later in those pages is not retrievable. Overlap can repeat a sentence in two chunks.
+
+### D-096: Retrieval uses the situation query plus a fee query
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: After the classifier, retrieval embeds a query built from the category, the situation, and the role type, and keeps the top 5 chunks. For every category except citizenship_or_clearance_required, it also embeds one fixed query about the $100,000 payment, change of status inside the United States, the proposed cap-subject fee, and wage level I, and adds the top 3 chunks from that query. Citizenship and clearance skip the fee query (D-034). CLOSED verdicts other than mandatory citizenship or clearance skip retrieval entirely. The posting text is not part of either query.
+- Options considered: one query only; raise the single top-k until fee pages appear; always run the fee query, including for citizenship.
+- Why: A situation query ranks CPT and OPT pages first. The fee and lottery pages sat around rank 40 to 70 on an OPT query, so a single top-8 list never reached them. The extra query costs one short embedding call.
+- Evidence: results/phase5_retrieval_spots.json; app/rag/prompts.py; app/rag/retrieve.py; tests/test_rag.py.
+- Tradeoff or risk: The fee chunks take three seats that could have been more OPT or CPT text. The fixed query is not tuned per situation.
+
+### D-097: A claim must cite a chunk retrieved for this request
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: The explainer may return only a chunk_id. The citation check drops any claim whose chunk_id is not in the chunks retrieved for this request, including a chunk that exists in the corpus but was not retrieved. URL, title, and fetch date are copied from that chunk. If the model also sends a URL, title, or date and it disagrees with the chunk, the claim is dropped. Dropped sentences are not shown. A JSON parse failure returns no claims.
+- Options considered: trust a URL written by the model; reject the whole answer when one claim fails; allow a citation to any corpus chunk.
+- Why: The model can name an official-looking URL it was not given. Copying the fields from the retrieved chunk makes the card match the file that was fetched.
+- Evidence: app/guardrails.py; app/rag/explain.py; tests/test_rag.py.
+- Tradeoff or risk: The check does not prove the sentence is entailed by the chunk, only that it points at a retrieved chunk. A fluent sentence can still overstate the page.
+
+### D-098: Similar employers are a stricter Level I record in the same role and state
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: Alternatives run for CLOSED, OPEN WITH RISK, and UNCLEAR. A similar employer is a different family with H-1B filings in the same soc6 list and the same worksite state, in the last two fiscal years in the database (the same window as history strength). It must have strictly more Level I filings than the current employer on that slice, and at least 3 H-1B filings on that slice. Rank is Level I, then Level I new employment, then family name. At most 5 are returned. The numbers on the chart are recomputed with company_history. The chart is a Vega-Lite grouped bar of Level I filings and Level I new employment, and it includes the current employer when one was matched. No column named employer_fein is read.
+- Options considered: rank by the history-strength label only; require the strong threshold (10 Level I and 5 new); show alternatives for NOT MENTIONED when history is weak (D-030).
+- Why: "Stronger entry-level history" is a comparison with this employer, not a fixed label. The minimum of 3 filings is the same floor as "some history," so a single Level I filing is not listed. The verdicts are the ones requested for this phase. D-030's weak-history case for a silent posting can call the same function later.
+- Evidence: app/data/alternatives.py; app/charts.py; tests/test_alternatives.py.
+- Tradeoff or risk: An employer with 11 Level I filings is listed above one with 4, even when both would be "strong" or neither would. The test database is a fixture, not the 4-year file. A role family with no soc6 codes returns no employers.
+
+### D-099: The guidance explainer does not see the posting
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: Guidance is model step `guidance` (gemini-3.8-flash, same id as the card step). The prompt receives the situation, the category, the role type, and the retrieved excerpts. It does not receive the job posting. The call is refused before it is sent if the price-table estimate is over $5. app/pipeline, the templates, the static files, and the card schema were not changed. The pipeline should call `app.rag.after_classifier.run_after_classifier` after the verdict combiner. The card needs fields for `guidance.claims` (text, chunk_id, url, title, fetch_date) and `alternatives` (employers, current, chart). Those fields are not in the card schema yet.
+- Options considered: put the explainer in the card writer; pass the posting into the prompt so the wording can quote the employer.
+- Why: D-034 builds the query from the classifier output, and the posting is untrusted. Keeping the explainer out of the card module leaves the card schema to the worker who owns it.
+- Evidence: app/rag/prompts.py; app/rag/explain.py; app/rag/after_classifier.py; config.prod.yaml.
+- Tradeoff or risk: The claims explain the official rules for the situation. They do not quote the posting. The card writer has to place them. Until the schema has the fields, the UI cannot show them.
