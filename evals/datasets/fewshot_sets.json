@@ -1,9 +1,9 @@
 {
   "status": "PROPOSED",
-  "decision": "D-086",
+  "decision": "D-087",
   "seed": 43,
   "subset_size": 8,
-  "note": "PROPOSED (D-086). Each run uses 8 of the 12 pool sentences, not the same 12 reordered. Seed 43. Every run keeps the first pool sentence of every label, plus both sentences for two labels. Those extra labels rotate, so each label is doubled in exactly one run.",
+  "note": "PROPOSED (D-087). Each run uses 8 of the 12 pool sentences, not the same 12 reordered. Seed 43. Every run keeps the first pool sentence of every label, plus both sentences for two labels. Those extra labels rotate, so each label is doubled in exactly one run.",
   "pool_file": "evals/datasets/fewshot_pool.proposed.json",
   "runs": [
     {

@@ -48,7 +48,7 @@ lca.db  --upload-->  private Cloud Storage bucket  --Cloud Build copies it into 
         |
  [5] Consistency check: categories disagree across the 3 runs -> UNCLEAR (pass^3)
         |
- [6] Critic: cut (D-085). Not called. Run 2 reached 196/196 without it.
+ [6] Critic: cut (D-086). Not called. Run 2 reached 196/196 without it.
         |
  [7] Verdict combiner (plain Python, the final guardrail):
         - hard-block rule fired -> never OPEN
@@ -109,7 +109,7 @@ can-i-even-apply/
       effort.py          dynamic reasoning effort policy
       classifier.py      LLM posting classifier (JSON schema), few-shot set per run index
       consistency.py     3-run fan-out with varied few-shot sets, agreement, pass^3
-      critic.py          not built (D-085)
+      critic.py          not built (D-086)
       verdict.py         deterministic verdict combiner (the hard rules, section 6)
       router.py          required route per branch (guardrail)
       orchestrator.py    LLM tool calling over the optional tool list; logs each call and whether it changed the card
@@ -175,8 +175,8 @@ Honest column: "Real" means the concept changes an output or a measured result. 
 | Dynamic reasoning effort | `app/pipeline/effort.py` | `reasoning_effort` low when the pre-scan finds a hard block or an explicit welcome, high otherwise; shown on the card | Real, but simple. Phase 3 compares low vs high on the same eval rows and reports accuracy, cost, and latency (D-040), so the policy is justified by data. |
 | Inspecting reasoning tokens | `app/pipeline/telemetry.py`, `evals/run_evals.py` | Store `reasoning_content` (Gemini thought summaries) and reasoning token counts per call; eval report shows tokens by effort level and the summaries for every wrong or inconsistent case | At risk. Gemini returns summaries, not raw thoughts. Claimed in the README only if at least one prompt change is documented as driven by thought summaries (D-035). On the card it is only a token count. |
 | Offline eval suite | `evals/run_evals.py`, `evals/metrics.py`, `evals/results.md` | Fixed-seed split, real vs planted reported separately, per-label precision and recall, missed hard blocks, false OPEN rate, UNCLEAR rate, pass^3, cost, latency; methods and models compared | Real. Built in Phase 2 before the classifier is final. |
-| pass^k | `app/pipeline/consistency.py`, `evals/run_phase3.py` | 3 runs per posting, each with a different 8-of-12 subset of the few-shot pool, stratified by label, seed 43 (D-086). Reordering the same 12 examples did not make the runs differ. The three calls run in parallel. Disagreement becomes UNCLEAR. The eval reports the disagreement rate and whether disagreement predicts errors | Real if the runs disagree sometimes. If they almost never disagree, the report says so. |
-| Generator/critic | not built | Cut (D-085). Run 2 reached 196/196 without it, so it could not show a measurable gain, and it adds a model call and latency to every check. | Cut. |
+| pass^k | `app/pipeline/consistency.py`, `evals/run_phase3.py` | 3 runs per posting, each with a different 8-of-12 subset of the few-shot pool, stratified by label, seed 43 (D-087). Reordering the same 12 examples did not make the runs differ. The three calls run in parallel. Disagreement becomes UNCLEAR. The eval reports the disagreement rate and whether disagreement predicts errors | Real if the runs disagree sometimes. If they almost never disagree, the report says so. |
+| Generator/critic | not built | Cut (D-086). Run 2 reached 196/196 without it, so it could not show a measurable gain, and it adds a model call and latency to every check. | Cut. |
 | Parallel fan-out | `app/pipeline/consistency.py`, `app/main.py` | `asyncio.gather` over 3 classifier runs and employer matching; later, the required tools run in parallel too | Real. Latency with and without fan-out goes in the eval report. |
 | Orchestrator agent (tool calling) | `app/pipeline/router.py`, `orchestrator.py`, `tools.py` | Hybrid (D-030): code runs the required route; the LLM may add optional tools; each optional call logged with whether it changed the card | Real only if optional tools sometimes change the card. Evals report that rate honestly; if it is near zero, the README does not claim it. |
 | Text2SQL | `app/data/text2sql.py` | Follow-up questions only, glossary in the prompt, validated SELECT, row limit, FEIN blocked | Real. Reuses feasibility Test 3 questions as tests. |
@@ -208,7 +208,7 @@ Then the overrides in step [7] of the pipeline apply.
 
 - Data: `planted.csv` (84 rows, marked planted), `data/examples/real_sentences.csv` (your 40 to 60 real sentences), the real Airbnb posting, the Palantir "clearance preferred" cases, and the Grainger posting (authorized_to_work_only, evidence_source = platform_field, must not be CLOSED).
 - Split with a fixed seed into few-shot pool and eval set, never overlapping; saved to `evals/datasets/split.json` so it never changes silently. The three few-shot sets for the consistency runs (D-033) are drawn only from the few-shot pool and saved to `evals/datasets/fewshot_sets.json`.
-- Methods: keywords only, LLM only, LLM plus rules, and the 3-run consistency check (disagreement is UNCLEAR). The critic was cut (D-085).
+- Methods: keywords only, LLM only, LLM plus rules, and the 3-run consistency check (disagreement is UNCLEAR). The critic was cut (D-086).
 - Metrics as in the spec, plus accuracy by evidence_source and cost and latency per posting. Every run saved under `evals/runs/<timestamp>/`; `evals/results.md` shows the history.
 - Phase 2 model comparison (D-039): `gemini-3.8-flash` vs `gemini-4-hydrogen` on the same eval rows, plus `gemini-3.5-flash-lite` for the classifier runs only. "Close" is defined before the run: flash-lite is used for the classifier runs if its macro F1 is within 3 points of the main model and it adds no missed hard block and no false OPEN. Valentina can change the threshold before the run.
 - Phase 3 comparisons: low vs high effort on the same rows with accuracy, cost, and latency (D-040); dynamic policy (D-024); consistency disagreement rate and whether disagreement predicts errors (D-033); optional orchestrator tool-call rate and how often it changed the card (D-030).
@@ -224,7 +224,7 @@ Then the overrides in step [7] of the pipeline apply.
 | 0 | PLAN.md, DECISIONS.md, PRECHECKS.md | pre-check results |
 | 1 | Smoke deploy (D-038), then 4-year DB, families, aliases, read-only access, FEIN blocked, fixed history queries, history strength label; smoke deploy re-run with the full DB | live `/health` count matches local count; pytest for dedup counts, permissions, matcher (30 names), history numbers |
 | 2 | Rule pre-scan, classifier, eval harness, first eval run, model comparison (D-039) | `evals/results.md` run 1 and model table |
-| 3 | Consistency with different 8-of-12 subsets in parallel, no critic (D-085); low vs high effort; model comparison of gemini-3.8-flash, gemini-4-hydrogen, and gemini-3.5-flash-lite (D-039), all before Dec 31 | Phase 3 runs in `evals/results.md`, next to run 2 |
+| 3 | Consistency with different 8-of-12 subsets in parallel, no critic (D-086); low vs high effort; model comparison of gemini-3.8-flash, gemini-4-hydrogen, and gemini-3.5-flash-lite (D-039), all before Dec 31 | Phase 3 runs in `evals/results.md`, next to run 2 |
 | 4 | Router, hybrid orchestrator, history card, trend chart, Text2SQL follow-ups | pytest (orchestrator cannot skip the required route), Text2SQL test set |
 | 5 | Guidance RAG after the classifier with citations (re-check fee status and the 17.8% figure first), alternatives with chart | retrieval spot checks, citation check |
 | 6 | One-page UI with 4 sample buttons | manual walkthrough video |

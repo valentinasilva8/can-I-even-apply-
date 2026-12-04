@@ -1,7 +1,7 @@
-"""Three classifier runs at once, each with a different few-shot subset (D-086).
+"""Three classifier runs at once, each with a different few-shot subset (D-087).
 
 The calls run in parallel. If the effective categories differ, or any run fails to parse,
-the verdict is UNCLEAR. The critic is not part of this step (D-085).
+the verdict is UNCLEAR. The critic is not part of this step (D-086).
 """
 import asyncio
 from collections import Counter
