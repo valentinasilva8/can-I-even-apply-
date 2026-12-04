@@ -35,4 +35,6 @@ def test_keywords_only_fixture_reports_verdict_accuracy(tmp_path, capsys):
     assert "LLM only" in text
     report = next((out).rglob("report.md"))
     assert "Overall verdict accuracy" in report.read_text(encoding="utf-8")
+    rows = (report.parent / "rows.jsonl").read_text(encoding="utf-8")
+    assert "no_sponsorship_offered" in rows
     assert "Nothing was called" not in capsys.readouterr().out
