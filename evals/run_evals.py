@@ -5,7 +5,7 @@
   python -m evals.run_evals --full        sentence eval, full postings, and planted.csv
 
 Methods: keywords only, LLM only, and LLM plus the rule combiner.
-The 3-run consistency check is evals/run_phase3.py. The critic was cut (D-085).
+The 3-run consistency check is evals/run_phase3.py. The critic was cut (D-086).
 Real and planted rows are scored separately. Sentence rows and full postings are scored separately.
 """
 import argparse

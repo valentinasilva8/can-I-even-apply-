@@ -126,7 +126,10 @@ def _print_estimates(est: dict) -> int:
 
 def _with_model(cfg, model: str):
     copied = copy.deepcopy(cfg)
-    copied.setdefault("llm", {}).setdefault("models", {})["classifier"] = model
+    llm = copied.setdefault("llm", {})
+    llm.setdefault("models", {})["classifier"] = model
+    # Run 2's slowest call was 54s, so the 60s default cuts off a slow thought.
+    llm["timeout_seconds"] = max(int(llm.get("timeout_seconds") or 60), 120)
     return copied
 
 
@@ -218,7 +221,8 @@ def run_consistency(rows, cfg, out_dir: Path, done_ids: set[str]):
         except Exception as exc:
             item["llm_error"] = _safe_error(exc)
             _append(path, item)
-            return item["llm_error"]
+            print(f"{item['id']} error {item['llm_error']}", flush=True)
+            continue
         clf0 = clfs[0]
         only = combine(silent_prescan(), clf0, row["situation"], row["history_strength"], row["role_type"])
         both = combine(rule, clf0, row["situation"], row["history_strength"], row["role_type"])
@@ -280,7 +284,8 @@ def run_single(rows, cfg, out_dir: Path, done_ids: set[str], effort_override: st
         except Exception as exc:
             item["llm_error"] = _safe_error(exc)
             _append(path, item)
-            return item["llm_error"]
+            print(f"{item['id']} error {item['llm_error']}", flush=True)
+            continue
         only = combine(silent_prescan(), clf, row["situation"], row["history_strength"], row["role_type"])
         both = combine(rule, clf, row["situation"], row["history_strength"], row["role_type"])
         item["llm"] = _llm_block(clf, only, both)

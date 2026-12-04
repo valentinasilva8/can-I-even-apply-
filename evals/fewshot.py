@@ -226,7 +226,7 @@ def build_pool(rows: list[dict] | None = None, split: dict | None = None) -> dic
 SUBSET_SIZE = 8
 SUBSET_SEED = 43
 SUBSET_NOTE = (
-    "PROPOSED (D-086). Each run uses 8 of the 12 pool sentences, not the same 12 reordered. "
+    "PROPOSED (D-087). Each run uses 8 of the 12 pool sentences, not the same 12 reordered. "
     "Seed 43. Every run keeps the first pool sentence of every label, plus both sentences "
     "for two labels. Those extra labels rotate, so each label is doubled in exactly one run."
 )
@@ -273,10 +273,10 @@ def stratified_subsets(pool: dict, n_runs: int = 3, size: int = SUBSET_SIZE,
 
 
 def build_sets(pool: dict) -> dict:
-    """Three different subsets of the pool (D-086). Not three orders of the same 12."""
+    """Three different subsets of the pool (D-087). Not three orders of the same 12."""
     return {
         "status": "PROPOSED",
-        "decision": "D-086",
+        "decision": "D-087",
         "seed": SUBSET_SEED,
         "subset_size": SUBSET_SIZE,
         "note": SUBSET_NOTE,

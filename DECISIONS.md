@@ -830,7 +830,7 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Evidence: feasibility/planted.csv; evals/planted_gold.py; data/examples/LABELING.md.
 - Tradeoff or risk: A keyword false hit in the original text would change gold. The 42-row check found one change, and the quote is the future H-1B sentence.
 
-### D-085: Critic cut
+### D-086: Critic cut
 - Date: 2026-12-04
 - Status: ACCEPTED
 - Supersedes: the critic part of D-010 and the Phase 3 critic step. D-033 (consistency) stays.
@@ -840,7 +840,7 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Evidence: evals/runs/20261203T234029Z-full; PLAN.md section 5.
 - Tradeoff or risk: A later drop in accuracy has no second model arguing the opposite verdict.
 
-### D-086: Each consistency run uses a different 8-of-12 subset
+### D-087: Each consistency run uses a different 8-of-12 subset
 - Date: 2026-12-04
 - Status: PROPOSED
 - Supersedes: the three-orders file named in D-080 (`evals/datasets/fewshot_sets.json`). D-033 stays. The pool and the system prompt do not change.
