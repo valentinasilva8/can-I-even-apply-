@@ -2,9 +2,10 @@
 
 Counts in tests/fixtures/cards are examples for layout. They are not live query results.
 
-Nested models are parts of that object (evidence, history, charts, citations).
-They are not separate cards. `GET /fixtures/cards/{name}` returns one of these
-so the UI can be built before the pipeline fills a live card.
+History and charts are null on a CLOSED card. They are also absent when the employer
+was not found, except for a history block that says so and shows the no-record note.
+The trend chart is the employer overall. The wage chart is the role family nationally,
+or all roles when that family has fewer than 10 filings.
 
 The model rejects any field whose name contains "fein". Entry-level (Level I)
 counts carry the lottery note from D-041. If the 3 classifier runs disagree,
@@ -21,15 +22,17 @@ VERDICTS = ("OPEN", "OPEN WITH RISK", "CLOSED", "NOT MENTIONED", "UNCLEAR")
 VerdictLabel = Literal["OPEN", "OPEN WITH RISK", "CLOSED", "NOT MENTIONED", "UNCLEAR"]
 EvidenceSource = Literal["employer_text", "platform_field", "none"]
 HistoryStrength = Literal["strong entry-level history", "some history", "weak or no history", ""]
-HistoryPurpose = Literal["evidence", "context", "skipped"]
+HistoryPurpose = Literal["explains_wording", "context", "skipped"]
 ReasoningEffort = Literal["low", "high"]
 Situation = Literal["CPT", "OPT", "STEM OPT"]
+WageScope = Literal["role family", "all roles"]
 
 VEGA_LITE_SCHEMA = "https://vega.github.io/schema/vega-lite/v5.json"
 SERIES_ALL = "All certified"
 SERIES_LEVEL_I = "Level I"
 WAGE_LABELS = ("Level I", "Level II", "Level III", "Level IV")
 FISCAL_YEARS = (2023, 2024, 2025, 2026)
+WAGE_ROLE_FAMILY_MIN = 10
 
 # Same sentence as app.data.history.NO_RECORD_NOTE. Tests keep the two copies in step.
 NO_RECORD_NOTE = (
@@ -110,39 +113,76 @@ class YearCount(_Strict):
 
 
 class WageLevelCount(_Strict):
-    """Certified H-1B LCAs at one wage level, for the role family."""
+    """Certified H-1B LCAs at one wage level."""
 
     level: Literal["I", "II", "III", "IV"]
     filings: int = Field(ge=0)
 
 
 class HistoryNumbers(_Strict):
-    """Company history the card shows. No FEIN. Level I counts include the lottery note."""
+    """Company history the card shows. No FEIN.
+
+    When found is false there are no counts and no SOC codes. The no-record note is still set.
+    by_year is the employer overall (all roles, all states). wage_levels is the series on the
+    wage chart: the role family nationally, or all roles when that family has fewer than 10 filings.
+    """
 
     family_name: str = Field(min_length=1)
-    legal_names: list[str] = Field(min_length=1)
+    legal_names: list[str] = []
     found: bool
-    role_family: str = Field(min_length=1)
-    soc_codes: list[str] = Field(min_length=1)
-    state: str = Field(pattern=r"^[A-Z]{2}$")
-    state_name: str = Field(min_length=1)
-    by_year: list[YearCount] = Field(min_length=4, max_length=4)
-    wage_levels: list[WageLevelCount] = Field(min_length=4, max_length=4)
+    role_family: str = ""
+    soc_codes: list[str] = []
+    state: str = ""
+    state_name: str = ""
+    by_year: list[YearCount] = []
+    wage_levels: list[WageLevelCount] = []
+    wage_scope: WageScope | None = None
+    role_family_filings: int | None = Field(default=None, ge=0)
+    role_family_state_level_i: int | None = Field(default=None, ge=0)
     no_record_note: Literal[NO_RECORD_NOTE]
-    lottery_note: Literal[LOTTERY_NOTE]
+    lottery_note: str = ""
 
     @model_validator(mode="after")
     def shape(self):
-        if any(not name.strip() for name in self.legal_names):
-            raise ValueError("Each legal name must be non-empty.")
-        if any(not re.fullmatch(r"\d{2}-\d{4}", code) for code in self.soc_codes):
+        if not self.found:
+            if self.by_year or self.wage_levels or self.soc_codes or self.legal_names:
+                raise ValueError("An employer that was not found has no counts, no SOC codes, and no legal names.")
+            if self.role_family or self.state or self.state_name:
+                raise ValueError("An employer that was not found has no role-family or state counts.")
+            if self.wage_scope is not None or self.role_family_filings is not None or self.role_family_state_level_i is not None:
+                raise ValueError("An employer that was not found has no chart counts.")
+            if self.lottery_note:
+                raise ValueError("No entry-level filings are shown when the employer is not found.")
+            return self
+        if not self.legal_names or any(not name.strip() for name in self.legal_names):
+            raise ValueError("A matched employer lists the legal names.")
+        if not self.role_family.strip():
+            raise ValueError("A matched employer names the role family.")
+        if not self.soc_codes or any(not re.fullmatch(r"\d{2}-\d{4}", code) for code in self.soc_codes):
             raise ValueError("SOC codes must look like 15-2051.")
-        years = [row.fiscal_year for row in self.by_year]
-        if years != list(FISCAL_YEARS):
+        if not re.fullmatch(r"[A-Z]{2}", self.state) or not self.state_name.strip():
+            raise ValueError("A matched employer names the state.")
+        if [row.fiscal_year for row in self.by_year] != list(FISCAL_YEARS):
             raise ValueError("History years must be FY2023, FY2024, FY2025, FY2026 in that order.")
-        levels = [row.level for row in self.wage_levels]
-        if levels != ["I", "II", "III", "IV"]:
+        if [row.level for row in self.wage_levels] != ["I", "II", "III", "IV"]:
             raise ValueError("Wage levels must be I, II, III, IV in that order.")
+        if self.wage_scope is None or self.role_family_filings is None or self.role_family_state_level_i is None:
+            raise ValueError("A matched employer includes the wage scope and the role-family counts.")
+        if self.lottery_note != LOTTERY_NOTE:
+            raise ValueError("History that shows Level I filings must include the lottery note.")
+        if self.role_family_filings < WAGE_ROLE_FAMILY_MIN and self.wage_scope != "all roles":
+            raise ValueError("When the role family has fewer than 10 filings, the wage chart shows all roles.")
+        if self.role_family_filings >= WAGE_ROLE_FAMILY_MIN and self.wage_scope != "role family":
+            raise ValueError("The wage chart shows the role family when that family has at least 10 filings.")
+        wage_total = sum(row.filings for row in self.wage_levels)
+        if self.wage_scope == "role family" and wage_total > self.role_family_filings:
+            raise ValueError("Role-family wage levels cannot exceed the role-family total.")
+        employer_total = sum(row.filings for row in self.by_year)
+        if self.wage_scope == "all roles" and wage_total > employer_total:
+            raise ValueError("All-roles wage levels cannot exceed the employer total.")
+        employer_level_i = sum(row.level_i for row in self.by_year)
+        if self.role_family_state_level_i > employer_level_i:
+            raise ValueError("The role-family and state Level I count cannot exceed the employer total.")
         return self
 
 
@@ -162,6 +202,8 @@ class VegaLiteChart(_Strict):
             raise ValueError("Card charts use a bar or line mark.")
         if not isinstance(spec.get("encoding"), dict):
             raise ValueError("Chart spec needs an encoding.")
+        if not isinstance(spec.get("title"), str) or not spec["title"].strip():
+            raise ValueError("Chart spec needs a title.")
         values = (spec.get("data") or {}).get("values")
         if not isinstance(values, list) or not values:
             raise ValueError("Chart spec needs inline data.values.")
@@ -182,7 +224,7 @@ class VegaLiteChart(_Strict):
 
 
 class ChartSpecs(_Strict):
-    """Trend, wage-level breakdown, the role-family and state line, and the lottery note."""
+    """Employer-wide trend, wage-level breakdown, the role-family and state sentence, and the lottery note."""
 
     trend: VegaLiteChart
     wage_levels: VegaLiteChart
@@ -212,12 +254,13 @@ class Alternative(_Strict):
 
 
 class GuidanceCitation(_Strict):
-    """One official page behind the guidance section."""
+    """One official page behind the guidance section. chunk_id is the retrieved chunk."""
 
     url: str = Field(pattern=r"^https://[^\s]+$")
     page_title: str = Field(min_length=1)
     fetch_date: date
     quoted_claim: str = Field(min_length=1)
+    chunk_id: str = Field(min_length=1)
 
 
 class RunAgreement(_Strict):
@@ -244,7 +287,7 @@ def _row_value(row, key):
 
 
 def build_trend_spec(by_year, title: str) -> dict:
-    """Grouped bar spec: all certified H-1B LCAs, and Level I, for FY2023 to FY2026."""
+    """Grouped bars: all certified H-1B LCAs for the employer, and Level I, FY2023 to FY2026."""
     values = []
     for row in by_year:
         label = f"FY{_row_value(row, 'fiscal_year')}"
@@ -254,8 +297,8 @@ def build_trend_spec(by_year, title: str) -> dict:
         "$schema": VEGA_LITE_SCHEMA,
         "title": title,
         "description": (
-            "Certified H-1B LCAs by fiscal year, FY2023 to FY2026. "
-            "Level I is shown separately from all certified filings."
+            "Certified H-1B LCAs for this employer, all roles and all states, FY2023 to FY2026. "
+            "Level I is its own series. " + LOTTERY_NOTE
         ),
         "data": {"values": values},
         "mark": {"type": "bar"},
@@ -279,7 +322,7 @@ def build_trend_spec(by_year, title: str) -> dict:
 
 
 def build_wage_spec(wage_levels, title: str) -> dict:
-    """Bar spec: Level I through Level IV, filtered to the role family."""
+    """Bars for Level I through Level IV. The title says role family or all roles, and the years."""
     values = [
         {"wage_level": f"Level {_row_value(row, 'level')}", "filings": _row_value(row, "filings")}
         for row in wage_levels
@@ -287,7 +330,7 @@ def build_wage_spec(wage_levels, title: str) -> dict:
     return {
         "$schema": VEGA_LITE_SCHEMA,
         "title": title,
-        "description": "Certified H-1B LCAs by wage level for this role family.",
+        "description": "Certified H-1B LCAs by wage level, FY2023 to FY2026. " + LOTTERY_NOTE,
         "data": {"values": values},
         "mark": {"type": "bar"},
         "encoding": {
@@ -302,13 +345,47 @@ def build_wage_spec(wage_levels, title: str) -> dict:
     }
 
 
-def chart_context_line(role_family: str, soc_codes: list[str], state_name: str) -> str:
-    codes = ", ".join(f"SOC {code}" for code in soc_codes)
+def build_alternatives_spec(alternatives, title: str) -> dict:
+    """Bars comparing Level I filings for the suggested employers."""
+    values = [
+        {"employer": _row_value(row, "employer_name"), "level_i_filings": _row_value(row, "level_i_filings")}
+        for row in alternatives
+    ]
+    return {
+        "$schema": VEGA_LITE_SCHEMA,
+        "title": title,
+        "description": LOTTERY_NOTE,
+        "data": {"values": values},
+        "mark": {"type": "bar"},
+        "encoding": {
+            "x": {"field": "employer", "type": "nominal", "title": "Employer"},
+            "y": {"field": "level_i_filings", "type": "quantitative", "title": "Level I filings"},
+        },
+    }
+
+
+def trend_title(employer: str) -> str:
+    return f"Certified H-1B LCAs for {employer}, all roles and all states, FY2023 to FY2026"
+
+
+def wage_title(employer: str, role_family: str, scope: str) -> str:
+    if scope == "role family":
+        who = f"{role_family}, all states"
+    else:
+        who = f"{employer}, all roles"
+    return f"Certified H-1B LCAs for {who}, by wage level, FY2023 to FY2026"
+
+
+def chart_context_line(employer: str, count: int, role_family: str, state_name: str, years_label: str) -> str:
+    """One sentence: role family and state Level I count."""
     return (
-        f"{role_family} ({codes}) in {state_name}. "
-        "The trend counts certified H-1B LCAs for this role family in this state, "
-        "with Level I shown separately. Wage levels count this role family in all states."
+        f"{employer} filed {count} entry-level (Level I) H-1Bs "
+        f"for {role_family} in {state_name} in {years_label}."
     )
+
+
+def _title_has_years(title: str) -> bool:
+    return "FY2023" in title and "FY2026" in title
 
 
 class Card(_Strict):
@@ -325,9 +402,10 @@ class Card(_Strict):
     history_purpose: HistoryPurpose
     history_strength: HistoryStrength = ""
     history_strength_line: str = ""
-    history: HistoryNumbers
-    charts: ChartSpecs
+    history: HistoryNumbers | None = None
+    charts: ChartSpecs | None = None
     alternatives: list[Alternative] = []
+    alternatives_chart: VegaLiteChart | None = None
     guidance_summary: str = Field(min_length=1)
     guidance: list[GuidanceCitation] = Field(min_length=1)
     ask_recruiter: str = Field(min_length=1)
@@ -363,40 +441,94 @@ class Card(_Strict):
                 raise ValueError("The history strength line must include the strength label.")
         elif self.history_strength and self.history_strength not in self.history_strength_line:
             raise ValueError("The history strength line must include the strength label.")
-        if self.verdict == "NOT MENTIONED" and self.history_purpose != "context":
-            raise ValueError("On NOT MENTIONED, history is context. It does not decide the verdict.")
-        if self.verdict == "CLOSED" and self.history_purpose != "skipped":
-            raise ValueError("A CLOSED card skips company history.")
-        if self.employer_name != self.history.family_name:
-            raise ValueError("The employer name on the card must match the history family name.")
-        line = self.charts.context_line
-        if self.history.role_family not in line or self.history.state_name not in line:
-            raise ValueError("The chart context line must name the role family and the state.")
-        self._charts_match_history()
+        self._purpose_and_blocks()
+        self._alternatives_chart()
         return self
 
+    def _purpose_and_blocks(self):
+        if self.verdict in ("OPEN", "OPEN WITH RISK") and self.history_purpose != "explains_wording":
+            raise ValueError("OPEN cards use history to explain the wording.")
+        if self.verdict in ("NOT MENTIONED", "UNCLEAR") and self.history_purpose != "context":
+            raise ValueError("NOT MENTIONED and UNCLEAR use history as context.")
+        if self.verdict == "CLOSED":
+            if self.history_purpose != "skipped":
+                raise ValueError("A CLOSED card skips company history.")
+            if self.history is not None or self.charts is not None:
+                raise ValueError("A CLOSED card has no history and no charts.")
+            return
+        if self.history is None:
+            raise ValueError("Only a CLOSED card omits the history block.")
+        if self.employer_name != self.history.family_name:
+            raise ValueError("The employer name on the card must match the history family name.")
+        if not self.history.found:
+            if self.charts is not None:
+                raise ValueError("No charts when the employer is not found.")
+            return
+        if self.charts is None:
+            raise ValueError("A matched employer includes the trend and wage charts.")
+        self._charts_match_history()
+
     def _charts_match_history(self):
+        history = self.history
+        charts = self.charts
+        line = charts.context_line.strip()
+        if line.count(".") != 1 or not line.endswith("."):
+            raise ValueError("The chart context line is one sentence with the role family and state count.")
+        if history.role_family not in line or history.state_name not in line:
+            raise ValueError("The chart context line must name the role family and the state.")
+        if f" {history.role_family_state_level_i} " not in f" {line} ":
+            raise ValueError("The chart context line must include the role-family and state count.")
+        trend_title = charts.trend.spec["title"]
+        for bit in (history.family_name, "all roles", "all states", "FY2023", "FY2026"):
+            if bit not in trend_title:
+                raise ValueError(
+                    "The trend chart title must name the employer, all roles, all states, and FY2023 to FY2026."
+                )
+        wage_title = charts.wage_levels.spec["title"]
+        if not _title_has_years(wage_title) or "wage" not in wage_title.lower():
+            raise ValueError("The wage chart title must say it counts wage levels in FY2023 to FY2026.")
+        if history.wage_scope == "role family" and history.role_family not in wage_title:
+            raise ValueError("The wage chart title must say it counts the role family.")
+        if history.wage_scope == "all roles" and "all roles" not in wage_title:
+            raise ValueError("The wage chart title must say it counts all roles.")
         trend = {
             (row["fiscal_year"], row["series"]): row["filings"]
-            for row in self.charts.trend.spec["data"]["values"]
+            for row in charts.trend.spec["data"]["values"]
         }
         if len(trend) != 8:
             raise ValueError("The trend chart needs all certified and Level I for each year FY2023 to FY2026.")
-        for year in self.history.by_year:
+        for year in history.by_year:
             label = f"FY{year.fiscal_year}"
             if trend.get((label, SERIES_ALL)) != year.filings:
-                raise ValueError("The trend chart filings must match the history numbers.")
+                raise ValueError("The trend chart filings must match the employer-wide history.")
             if trend.get((label, SERIES_LEVEL_I)) != year.level_i:
-                raise ValueError("The trend chart Level I counts must match the history numbers.")
-        wage = {
-            row["wage_level"]: row["filings"]
-            for row in self.charts.wage_levels.spec["data"]["values"]
-        }
+                raise ValueError("The trend chart Level I counts must match the employer-wide history.")
+        wage = {row["wage_level"]: row["filings"] for row in charts.wage_levels.spec["data"]["values"]}
         if set(wage) != set(WAGE_LABELS) or len(wage) != 4:
             raise ValueError("The wage chart must show Level I, Level II, Level III, and Level IV.")
-        for row in self.history.wage_levels:
+        for row in history.wage_levels:
             if wage.get(f"Level {row.level}") != row.filings:
-                raise ValueError("The wage chart must match the role-family wage counts.")
+                raise ValueError("The wage chart must match the wage counts on the history block.")
+
+    def _alternatives_chart(self):
+        if len(self.alternatives) >= 2:
+            if self.alternatives_chart is None:
+                raise ValueError("Two or more alternatives need a Level I comparison chart.")
+        elif self.alternatives_chart is not None:
+            raise ValueError("An alternatives chart is only included when there are 2 or more alternatives.")
+        if self.alternatives_chart is None:
+            return
+        title = self.alternatives_chart.spec["title"]
+        if "FY" not in title or "Level I" not in title:
+            raise ValueError("The alternatives chart title must say it counts Level I filings and name the fiscal years.")
+        if LOTTERY_NOTE not in (self.alternatives_chart.spec.get("description") or ""):
+            raise ValueError("The alternatives chart shows Level I filings, so it includes the lottery note.")
+        rows = self.alternatives_chart.spec["data"]["values"]
+        if len(rows) != len(self.alternatives):
+            raise ValueError("The alternatives chart has one bar per suggested employer.")
+        for alt, row in zip(self.alternatives, rows):
+            if row.get("employer") != alt.employer_name or row.get("level_i_filings") != alt.level_i_filings:
+                raise ValueError("The alternatives chart must match each employer's Level I filings.")
 
 
 def load_card_fixture(name: str) -> Card:

@@ -17,9 +17,9 @@
   ],
   "role_title": "Data Science Intern",
   "employer_name": "Grainger",
-  "history_purpose": "evidence",
+  "history_purpose": "explains_wording",
   "history_strength": "strong entry-level history",
-  "history_strength_line": "History strength: strong entry-level history. 13 filings at the entry-level wage tier (Level I) in FY2025 to FY2026, 8 of them for new employment.",
+  "history_strength_line": "History strength: strong entry-level history. 26 filings at the entry-level wage tier (Level I) in FY2025 to FY2026, 13 of them for new employment.",
   "history": {
     "family_name": "Grainger",
     "legal_names": [
@@ -35,35 +35,35 @@
     "by_year": [
       {
         "fiscal_year": 2023,
-        "filings": 8,
-        "level_i": 3,
-        "new_employment": 4,
-        "level_i_new_employment": 2,
-        "worker_positions": 10
+        "filings": 48,
+        "level_i": 9,
+        "new_employment": 20,
+        "level_i_new_employment": 4,
+        "worker_positions": 55
       },
       {
         "fiscal_year": 2024,
-        "filings": 10,
-        "level_i": 4,
-        "new_employment": 5,
-        "level_i_new_employment": 2,
-        "worker_positions": 13
+        "filings": 55,
+        "level_i": 11,
+        "new_employment": 24,
+        "level_i_new_employment": 5,
+        "worker_positions": 64
       },
       {
         "fiscal_year": 2025,
-        "filings": 12,
-        "level_i": 6,
-        "new_employment": 6,
-        "level_i_new_employment": 4,
-        "worker_positions": 16
+        "filings": 62,
+        "level_i": 14,
+        "new_employment": 28,
+        "level_i_new_employment": 7,
+        "worker_positions": 70
       },
       {
         "fiscal_year": 2026,
-        "filings": 13,
-        "level_i": 7,
-        "new_employment": 7,
-        "level_i_new_employment": 4,
-        "worker_positions": 17
+        "filings": 58,
+        "level_i": 12,
+        "new_employment": 26,
+        "level_i_new_employment": 6,
+        "worker_positions": 66
       }
     ],
     "wage_levels": [
@@ -84,6 +84,9 @@
         "filings": 4
       }
     ],
+    "wage_scope": "role family",
+    "role_family_filings": 58,
+    "role_family_state_level_i": 13,
     "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
     "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
   },
@@ -91,49 +94,49 @@
     "trend": {
       "spec": {
         "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-        "title": "Certified H-1B LCAs, Data Scientists in Illinois",
-        "description": "Certified H-1B LCAs by fiscal year, FY2023 to FY2026. Level I is shown separately from all certified filings.",
+        "title": "Certified H-1B LCAs for Grainger, all roles and all states, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs for this employer, all roles and all states, FY2023 to FY2026. Level I is its own series. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
         "data": {
           "values": [
             {
               "fiscal_year": "FY2023",
               "series": "All certified",
-              "filings": 8
+              "filings": 48
             },
             {
               "fiscal_year": "FY2023",
               "series": "Level I",
-              "filings": 3
+              "filings": 9
             },
             {
               "fiscal_year": "FY2024",
               "series": "All certified",
-              "filings": 10
+              "filings": 55
             },
             {
               "fiscal_year": "FY2024",
               "series": "Level I",
-              "filings": 4
+              "filings": 11
             },
             {
               "fiscal_year": "FY2025",
               "series": "All certified",
+              "filings": 62
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "Level I",
+              "filings": 14
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "All certified",
+              "filings": 58
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "Level I",
               "filings": 12
-            },
-            {
-              "fiscal_year": "FY2025",
-              "series": "Level I",
-              "filings": 6
-            },
-            {
-              "fiscal_year": "FY2026",
-              "series": "All certified",
-              "filings": 13
-            },
-            {
-              "fiscal_year": "FY2026",
-              "series": "Level I",
-              "filings": 7
             }
           ]
         },
@@ -177,8 +180,8 @@
     "wage_levels": {
       "spec": {
         "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-        "title": "Wage levels for Data Scientists",
-        "description": "Certified H-1B LCAs by wage level for this role family.",
+        "title": "Certified H-1B LCAs for Data Scientists, all states, by wage level, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs by wage level, FY2023 to FY2026. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
         "data": {
           "values": [
             {
@@ -222,29 +225,33 @@
         }
       }
     },
-    "context_line": "Data Scientists (SOC 15-2051) in Illinois. The trend counts certified H-1B LCAs for this role family in this state, with Level I shown separately. Wage levels count this role family in all states.",
+    "context_line": "Grainger filed 13 entry-level (Level I) H-1Bs for Data Scientists in Illinois in FY2023 to FY2026.",
     "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
   },
   "alternatives": [],
+  "alternatives_chart": null,
   "guidance_summary": "A platform line that only says U.S. work authorization is required does not close the role. CPT can cover the internship. Sponsorship for a later H-1B is a separate question, and entry-level filings are not a promise about the lottery.",
   "guidance": [
     {
       "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
       "page_title": "F-1 Curricular Practical Training (CPT)",
       "fetch_date": "2026-12-04",
-      "quoted_claim": "There are two types of F-1 practical training: curricular practical training (CPT) and optional practical training (OPT)."
+      "quoted_claim": "There are two types of F-1 practical training: curricular practical training (CPT) and optional practical training (OPT).",
+      "chunk_id": "studyinthestates-cpt-f1"
     },
     {
       "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
       "page_title": "Optional Practical Training (OPT) for F-1 Students",
       "fetch_date": "2026-12-04",
-      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study."
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-f1"
     },
     {
       "url": "https://www.uscis.gov/working-in-the-united-states/h-1b-specialty-occupations",
       "page_title": "H-1B Specialty Occupations",
       "fetch_date": "2026-12-04",
-      "quoted_claim": "This nonimmigrant classification applies to people who wish to perform services in a specialty occupation, services of exceptional merit and ability relating to a Department of Defense (DOD) cooperative research and development project, or services as a fashion model of distinguished merit or ability."
+      "quoted_claim": "This nonimmigrant classification applies to people who wish to perform services in a specialty occupation, services of exceptional merit and ability relating to a Department of Defense (DOD) cooperative research and development project, or services as a fashion model of distinguished merit or ability.",
+      "chunk_id": "uscis-h1b-specialty"
     }
   ],
   "ask_recruiter": "Ask the recruiter whether a return offer would include H-1B sponsorship.",

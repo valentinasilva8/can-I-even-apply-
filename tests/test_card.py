@@ -2,6 +2,7 @@
 import json
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
@@ -26,6 +27,8 @@ FIXTURE_NAMES = (
     "unclear",
     "platform_only_welcome",
     "closed_with_alternatives",
+    "not_found",
+    "large_employer",
 )
 OFFICIAL_PREFIXES = (
     "https://www.uscis.gov/",
@@ -60,22 +63,33 @@ def test_every_fixture_is_a_card_and_round_trips():
         assert card.model_dump(mode="json") == raw
         assert card.disclaimer == DISCLAIMER
         assert "fein" not in json.dumps(raw).lower()
-        assert card.charts.lottery_note == LOTTERY_NOTE
-        assert card.history.lottery_note == LOTTERY_NOTE
-        assert card.history.no_record_note == NO_RECORD_NOTE
-        years = {row["fiscal_year"] for row in card.charts.trend.spec["data"]["values"]}
-        series = {row["series"] for row in card.charts.trend.spec["data"]["values"]}
-        assert years == {"FY2023", "FY2024", "FY2025", "FY2026"}
-        assert series == {"All certified", "Level I"}
-        levels = [row["wage_level"] for row in card.charts.wage_levels.spec["data"]["values"]]
-        assert levels == ["Level I", "Level II", "Level III", "Level IV"]
-        assert card.history.role_family in card.charts.context_line
-        assert card.history.state_name in card.charts.context_line
         assert card.guidance
         for cite in card.guidance:
             assert cite.url.startswith(OFFICIAL_PREFIXES)
-            assert cite.page_title and cite.quoted_claim
+            assert cite.page_title and cite.quoted_claim and cite.chunk_id
             assert cite.fetch_date.isoformat() == "2026-12-04"
+        if card.charts is None:
+            assert card.verdict == "CLOSED" or (card.history is not None and card.history.found is False)
+        else:
+            assert card.charts.lottery_note == LOTTERY_NOTE
+            assert card.history.lottery_note == LOTTERY_NOTE
+            assert card.history.found is True
+            years = {row["fiscal_year"] for row in card.charts.trend.spec["data"]["values"]}
+            series = {row["series"] for row in card.charts.trend.spec["data"]["values"]}
+            assert years == {"FY2023", "FY2024", "FY2025", "FY2026"}
+            assert series == {"All certified", "Level I"}
+            assert "all roles" in card.charts.trend.spec["title"]
+            assert "all states" in card.charts.trend.spec["title"]
+            levels = [row["wage_level"] for row in card.charts.wage_levels.spec["data"]["values"]]
+            assert levels == ["Level I", "Level II", "Level III", "Level IV"]
+            assert card.charts.context_line.count(".") == 1
+            assert card.history.role_family in card.charts.context_line
+            assert card.history.state_name in card.charts.context_line
+        if len(card.alternatives) >= 2:
+            assert card.alternatives_chart is not None
+            assert LOTTERY_NOTE in card.alternatives_chart.spec["description"]
+        else:
+            assert card.alternatives_chart is None
     assert seen == set(VERDICTS)
 
 
@@ -88,19 +102,27 @@ def test_fixture_stories_the_ui_needs():
     assert grainger.evidence.quote == "US work authorization required"
     assert "Handshake summary" in grainger.platform_only_note
     assert grainger.history_strength == STRONG
+    assert grainger.history_purpose == "explains_wording"
     assert grainger.situation == "CPT" and grainger.situation_warnings
+    assert grainger.history.wage_scope == "role family"
+    assert "Data Scientists" in grainger.charts.wage_levels.spec["title"]
 
     welcome = cards["platform_only_welcome"]
     assert welcome.verdict == "OPEN"
     assert welcome.platform_only_note == PLATFORM_WELCOME_NOTE
     assert welcome.evidence.source == "platform_field"
+    assert welcome.history.role_family_filings < 10
+    assert welcome.history.wage_scope == "all roles"
+    assert "all roles" in welcome.charts.wage_levels.spec["title"]
 
     closed = cards["closed"]
     assert closed.verdict == "CLOSED" and closed.alternatives == []
+    assert closed.history is None and closed.charts is None
     assert "U.S. citizen" in closed.evidence.quote
     assert closed.history_purpose == "skipped"
 
     alts = cards["closed_with_alternatives"]
+    assert alts.history is None and alts.charts is None
     assert len(alts.alternatives) == 3
     assert alts.note == EXCLUDES_NOTE
     assert {item.employer_name for item in alts.alternatives} == {
@@ -109,18 +131,36 @@ def test_fixture_stories_the_ui_needs():
         "Butler, Fairman & Seufert",
     }
     assert all(item.lottery_note == LOTTERY_NOTE and item.level_i_filings > 0 for item in alts.alternatives)
+    assert "Level I" in alts.alternatives_chart.spec["title"]
+    assert "FY2025" in alts.alternatives_chart.spec["title"]
 
     silent = cards["not_mentioned"]
     assert silent.note.startswith(NOT_MENTIONED_LEAD)
     assert "8 entry-level (Level I) H-1Bs" in silent.note
     assert silent.history_purpose == "context"
     assert silent.history_strength == SOME
+    assert "filed 8 " in silent.charts.context_line
+
+    missing = cards["not_found"]
+    assert missing.verdict == "NOT MENTIONED"
+    assert missing.history.found is False
+    assert missing.history.by_year == [] and missing.history.soc_codes == []
+    assert missing.history.no_record_note == NO_RECORD_NOTE
+    assert missing.charts is None
+    assert missing.history_strength == WEAK
+    assert missing.history_purpose == "context"
 
     unclear = cards["unclear"]
     assert unclear.verdict == "UNCLEAR"
+    assert unclear.history_purpose == "context"
     assert unclear.run_agreement.agreed is False
     assert unclear.run_agreement.runs == 3
     assert len(set(unclear.run_agreement.categories)) == 3
+
+    large = cards["large_employer"]
+    assert large.employer_name == "Adobe"
+    assert max(row.filings for row in large.history.by_year) >= 400
+    assert "FY2023" in large.charts.trend.spec["title"] and "FY2026" in large.charts.trend.spec["title"]
 
 
 def test_model_rejects_fein_disagreement_and_a_platform_close():
@@ -161,6 +201,59 @@ def test_model_rejects_fein_disagreement_and_a_platform_close():
         Card.model_validate(raw)
 
 
+def test_closed_cards_cannot_carry_history_or_charts():
+    raw = _raw("closed")
+    raw["history"] = _raw("open")["history"]
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+    raw = _raw("closed_with_alternatives")
+    raw["charts"] = _raw("open")["charts"]
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+
+def test_missing_employer_has_no_counts_and_no_charts():
+    raw = _raw("not_found")
+    raw["history"]["soc_codes"] = ["15-2051"]
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+    raw = _raw("not_found")
+    raw["charts"] = _raw("open")["charts"]
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+
+def test_wage_chart_falls_back_only_under_ten_role_family_filings():
+    raw = _raw("platform_only_welcome")
+    raw["history"]["wage_scope"] = "role family"
+    raw["charts"]["wage_levels"]["spec"]["title"] = (
+        "Certified H-1B LCAs for Customer Service Representatives, all states, by wage level, FY2023 to FY2026"
+    )
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+
+def test_two_alternatives_require_a_level_i_chart():
+    raw = _raw("closed_with_alternatives")
+    raw["alternatives_chart"] = None
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+    raw = _raw("open")
+    raw["alternatives_chart"] = _raw("closed_with_alternatives")["alternatives_chart"]
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+
+def test_citation_needs_a_chunk_id():
+    raw = _raw("open")
+    del raw["guidance"][0]["chunk_id"]
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+
 def test_unknown_fixture_name_is_rejected():
     with pytest.raises(UnknownCardFixture):
         load_card_fixture("not_a_card")
@@ -170,15 +263,16 @@ def test_unknown_fixture_name_is_rejected():
         load_card_fixture("open.json")
 
 
-def _client(tiny_db, tmp_path, monkeypatch):
+def _client(tiny_db, tmp_path, monkeypatch, env, source_name):
     version = tmp_path / "DB_VERSION"
     version.write_text("object: lca-test.db.gz\nsha256: abc\n")
     cfg = {
+        "env": env,
         "llm": {"route": "vertex_ai", "models": {}},
         "data": {"db_path": str(tiny_db), "db_version_path": str(version)},
         "smoke": {"llm_check_on_startup": False},
     }
-    monkeypatch.setattr(M, "load_config", lambda: (cfg, M.ROOT / "config.prod.yaml"))
+    monkeypatch.setattr(M, "load_config", lambda: (cfg, M.ROOT / source_name))
     return TestClient(M.app)
 
 
@@ -193,11 +287,14 @@ def test_fixture_endpoint_returns_the_card_without_the_database(tiny_db, tmp_pat
         def query(self, *args, **kwargs):
             raise AssertionError("db used")
 
-    with _client(tiny_db, tmp_path, monkeypatch) as client:
+    with _client(tiny_db, tmp_path, monkeypatch, "local", "config.yaml") as client:
         M.STATE["db"] = Boom()
+        paths = [route.path for route in client.app.routes]
         response = client.get("/fixtures/cards/open_with_risk")
         missing = client.get("/fixtures/cards/not_a_card")
         slipped = client.get("/fixtures/cards/open.json")
+    assert M.FIXTURE_ROUTE in paths
+    assert [path for path in paths if path.rstrip("/").endswith("z")] == []
     assert response.status_code == 200
     body = response.json()
     assert body["verdict"] == "OPEN WITH RISK"
@@ -208,7 +305,22 @@ def test_fixture_endpoint_returns_the_card_without_the_database(tiny_db, tmp_pat
     assert slipped.status_code == 404
 
 
-def test_fixture_route_does_not_end_in_z():
-    paths = [route.path for route in M.app.routes]
-    assert "/fixtures/cards/{name}" in paths
-    assert [path for path in paths if path.rstrip("/").endswith("z")] == []
+def test_fixture_route_is_on_for_dev_and_absent_under_prod_config(tiny_db, tmp_path, monkeypatch):
+    with _client(tiny_db, tmp_path, monkeypatch, "dev", "config.yaml") as client:
+        assert M.FIXTURE_ROUTE in [route.path for route in client.app.routes]
+        assert client.get("/fixtures/cards/not_found").status_code == 200
+
+    prod = {
+        "llm": {"route": "vertex_ai", "vertex_project": "p", "vertex_location": "global", "models": {}},
+        "data": {"db_path": str(tiny_db), "db_version_path": str(tmp_path / "DB_VERSION")},
+        "smoke": {"llm_check_on_startup": False},
+    }
+    (tmp_path / "DB_VERSION").write_text("object: lca-test.db.gz\nsha256: abc\n")
+    monkeypatch.setattr(M, "load_config", lambda: (prod, M.ROOT / "config.prod.yaml"))
+    with TestClient(M.app) as client:
+        paths = [route.path for route in client.app.routes]
+        assert M.FIXTURE_ROUTE not in paths
+        assert client.get("/fixtures/cards/open").status_code == 404
+
+    shipped = yaml.safe_load((M.ROOT / "config.prod.yaml").read_text())
+    assert str(shipped.get("env") or "").lower() not in ("local", "dev")

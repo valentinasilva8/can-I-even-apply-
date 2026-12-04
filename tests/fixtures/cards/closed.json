@@ -11,227 +11,27 @@
   "role_title": "Machine Learning Intern",
   "employer_name": "Space Dynamics Laboratory",
   "history_purpose": "skipped",
-  "history_strength": "weak or no history",
-  "history_strength_line": "History strength: weak or no history. 2 H-1B filings in FY2023 to FY2026.",
-  "history": {
-    "family_name": "Space Dynamics Laboratory",
-    "legal_names": [
-      "Space Dynamics Laboratory"
-    ],
-    "found": true,
-    "role_family": "Data Scientists",
-    "soc_codes": [
-      "15-2051"
-    ],
-    "state": "NM",
-    "state_name": "New Mexico",
-    "by_year": [
-      {
-        "fiscal_year": 2023,
-        "filings": 0,
-        "level_i": 0,
-        "new_employment": 0,
-        "level_i_new_employment": 0,
-        "worker_positions": 0
-      },
-      {
-        "fiscal_year": 2024,
-        "filings": 1,
-        "level_i": 0,
-        "new_employment": 0,
-        "level_i_new_employment": 0,
-        "worker_positions": 1
-      },
-      {
-        "fiscal_year": 2025,
-        "filings": 0,
-        "level_i": 0,
-        "new_employment": 0,
-        "level_i_new_employment": 0,
-        "worker_positions": 0
-      },
-      {
-        "fiscal_year": 2026,
-        "filings": 1,
-        "level_i": 1,
-        "new_employment": 1,
-        "level_i_new_employment": 1,
-        "worker_positions": 1
-      }
-    ],
-    "wage_levels": [
-      {
-        "level": "I",
-        "filings": 1
-      },
-      {
-        "level": "II",
-        "filings": 1
-      },
-      {
-        "level": "III",
-        "filings": 0
-      },
-      {
-        "level": "IV",
-        "filings": 0
-      }
-    ],
-    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
-    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
-  },
-  "charts": {
-    "trend": {
-      "spec": {
-        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-        "title": "Certified H-1B LCAs, Data Scientists in New Mexico",
-        "description": "Certified H-1B LCAs by fiscal year, FY2023 to FY2026. Level I is shown separately from all certified filings.",
-        "data": {
-          "values": [
-            {
-              "fiscal_year": "FY2023",
-              "series": "All certified",
-              "filings": 0
-            },
-            {
-              "fiscal_year": "FY2023",
-              "series": "Level I",
-              "filings": 0
-            },
-            {
-              "fiscal_year": "FY2024",
-              "series": "All certified",
-              "filings": 1
-            },
-            {
-              "fiscal_year": "FY2024",
-              "series": "Level I",
-              "filings": 0
-            },
-            {
-              "fiscal_year": "FY2025",
-              "series": "All certified",
-              "filings": 0
-            },
-            {
-              "fiscal_year": "FY2025",
-              "series": "Level I",
-              "filings": 0
-            },
-            {
-              "fiscal_year": "FY2026",
-              "series": "All certified",
-              "filings": 1
-            },
-            {
-              "fiscal_year": "FY2026",
-              "series": "Level I",
-              "filings": 1
-            }
-          ]
-        },
-        "mark": {
-          "type": "bar"
-        },
-        "encoding": {
-          "x": {
-            "field": "fiscal_year",
-            "type": "ordinal",
-            "title": "Fiscal year",
-            "sort": [
-              "FY2023",
-              "FY2024",
-              "FY2025",
-              "FY2026"
-            ]
-          },
-          "y": {
-            "field": "filings",
-            "type": "quantitative",
-            "title": "Certified LCAs"
-          },
-          "color": {
-            "field": "series",
-            "type": "nominal",
-            "title": "Series",
-            "scale": {
-              "domain": [
-                "All certified",
-                "Level I"
-              ]
-            }
-          },
-          "xOffset": {
-            "field": "series"
-          }
-        }
-      }
-    },
-    "wage_levels": {
-      "spec": {
-        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-        "title": "Wage levels for Data Scientists",
-        "description": "Certified H-1B LCAs by wage level for this role family.",
-        "data": {
-          "values": [
-            {
-              "wage_level": "Level I",
-              "filings": 1
-            },
-            {
-              "wage_level": "Level II",
-              "filings": 1
-            },
-            {
-              "wage_level": "Level III",
-              "filings": 0
-            },
-            {
-              "wage_level": "Level IV",
-              "filings": 0
-            }
-          ]
-        },
-        "mark": {
-          "type": "bar"
-        },
-        "encoding": {
-          "x": {
-            "field": "wage_level",
-            "type": "ordinal",
-            "title": "Wage level",
-            "sort": [
-              "Level I",
-              "Level II",
-              "Level III",
-              "Level IV"
-            ]
-          },
-          "y": {
-            "field": "filings",
-            "type": "quantitative",
-            "title": "Certified LCAs"
-          }
-        }
-      }
-    },
-    "context_line": "Data Scientists (SOC 15-2051) in New Mexico. The trend counts certified H-1B LCAs for this role family in this state, with Level I shown separately. Wage levels count this role family in all states.",
-    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
-  },
+  "history_strength": "",
+  "history_strength_line": "",
+  "history": null,
+  "charts": null,
   "alternatives": [],
+  "alternatives_chart": null,
   "guidance_summary": "The employer requires U.S. citizenship and a security clearance. That is a hard block for a student on CPT, OPT, or STEM OPT.",
   "guidance": [
     {
       "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
       "page_title": "F-1 Curricular Practical Training (CPT)",
       "fetch_date": "2026-12-04",
-      "quoted_claim": "There are two types of F-1 practical training: curricular practical training (CPT) and optional practical training (OPT)."
+      "quoted_claim": "There are two types of F-1 practical training: curricular practical training (CPT) and optional practical training (OPT).",
+      "chunk_id": "studyinthestates-cpt-f1"
     },
     {
       "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
       "page_title": "Optional Practical Training (OPT) for F-1 Students",
       "fetch_date": "2026-12-04",
-      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study."
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-f1"
     }
   ],
   "ask_recruiter": "This posting is closed for F-1 students. Confirm that with your DSO before you spend time on an application.",

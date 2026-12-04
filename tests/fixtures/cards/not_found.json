@@ -1,0 +1,68 @@
+{
+  "verdict": "NOT MENTIONED",
+  "note": "This posting doesn't mention sponsorship, OPT, or CPT.",
+  "evidence": {
+    "quote": "",
+    "source": "none"
+  },
+  "platform_only_note": "",
+  "situation": "OPT",
+  "situation_warnings": [],
+  "role_title": "Data Analyst",
+  "employer_name": "Northline Analytics",
+  "history_purpose": "context",
+  "history_strength": "weak or no history",
+  "history_strength_line": "History strength: weak or no history. Employer not found in the data.",
+  "history": {
+    "family_name": "Northline Analytics",
+    "legal_names": [],
+    "found": false,
+    "role_family": "",
+    "soc_codes": [],
+    "state": "",
+    "state_name": "",
+    "by_year": [],
+    "wage_levels": [],
+    "wage_scope": null,
+    "role_family_filings": null,
+    "role_family_state_level_i": null,
+    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
+    "lottery_note": ""
+  },
+  "charts": null,
+  "alternatives": [],
+  "alternatives_chart": null,
+  "guidance_summary": "The posting never mentions sponsorship, OPT, or CPT. This employer was not found in the H-1B records. That is context, not a verdict, and it does not mean they hire no international students.",
+  "guidance": [
+    {
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-optional-practical-training-opt",
+      "page_title": "F-1 Optional Practical Training (OPT)",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training is one type of work permission available for eligible F-1 students.",
+      "chunk_id": "studyinthestates-opt-f1"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "page_title": "Optional Practical Training (OPT) for F-1 Students",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-f1"
+    }
+  ],
+  "ask_recruiter": "Ask the recruiter whether they hire students on OPT and whether they sponsor H-1B later. The filing record did not find this employer.",
+  "reasoning_effort": "high",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "silent",
+      "silent",
+      "silent"
+    ]
+  },
+  "cost_usd": 0.006,
+  "latency_ms": 2100,
+  "input_tokens": 4800,
+  "output_tokens": 640,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

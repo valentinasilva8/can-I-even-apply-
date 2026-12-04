@@ -10,9 +10,9 @@
   "situation_warnings": [],
   "role_title": "Onsite Robot Brand Ambassador",
   "employer_name": "Raise",
-  "history_purpose": "evidence",
+  "history_purpose": "explains_wording",
   "history_strength": "some history",
-  "history_strength_line": "History strength: some history. 9 H-1B filings in FY2023 to FY2026, 2 at Level I in FY2025 to FY2026.",
+  "history_strength_line": "History strength: some history. 16 H-1B filings in FY2023 to FY2026, 3 at Level I in FY2025 to FY2026.",
   "history": {
     "family_name": "Raise",
     "legal_names": [
@@ -28,22 +28,14 @@
     "by_year": [
       {
         "fiscal_year": 2023,
-        "filings": 2,
+        "filings": 4,
         "level_i": 1,
-        "new_employment": 1,
+        "new_employment": 2,
         "level_i_new_employment": 1,
-        "worker_positions": 3
+        "worker_positions": 5
       },
       {
         "fiscal_year": 2024,
-        "filings": 2,
-        "level_i": 0,
-        "new_employment": 1,
-        "level_i_new_employment": 0,
-        "worker_positions": 2
-      },
-      {
-        "fiscal_year": 2025,
         "filings": 3,
         "level_i": 1,
         "new_employment": 1,
@@ -51,18 +43,26 @@
         "worker_positions": 4
       },
       {
-        "fiscal_year": 2026,
-        "filings": 2,
-        "level_i": 1,
-        "new_employment": 1,
+        "fiscal_year": 2025,
+        "filings": 5,
+        "level_i": 2,
+        "new_employment": 2,
         "level_i_new_employment": 1,
-        "worker_positions": 2
+        "worker_positions": 6
+      },
+      {
+        "fiscal_year": 2026,
+        "filings": 4,
+        "level_i": 1,
+        "new_employment": 2,
+        "level_i_new_employment": 1,
+        "worker_positions": 5
       }
     ],
     "wage_levels": [
       {
         "level": "I",
-        "filings": 4
+        "filings": 5
       },
       {
         "level": "II",
@@ -70,13 +70,16 @@
       },
       {
         "level": "III",
-        "filings": 2
+        "filings": 4
       },
       {
         "level": "IV",
         "filings": 1
       }
     ],
+    "wage_scope": "all roles",
+    "role_family_filings": 6,
+    "role_family_state_level_i": 2,
     "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
     "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
   },
@@ -84,14 +87,14 @@
     "trend": {
       "spec": {
         "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-        "title": "Certified H-1B LCAs, Customer Service Representatives in New Jersey",
-        "description": "Certified H-1B LCAs by fiscal year, FY2023 to FY2026. Level I is shown separately from all certified filings.",
+        "title": "Certified H-1B LCAs for Raise, all roles and all states, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs for this employer, all roles and all states, FY2023 to FY2026. Level I is its own series. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
         "data": {
           "values": [
             {
               "fiscal_year": "FY2023",
               "series": "All certified",
-              "filings": 2
+              "filings": 4
             },
             {
               "fiscal_year": "FY2023",
@@ -101,27 +104,27 @@
             {
               "fiscal_year": "FY2024",
               "series": "All certified",
-              "filings": 2
+              "filings": 3
             },
             {
               "fiscal_year": "FY2024",
               "series": "Level I",
-              "filings": 0
+              "filings": 1
             },
             {
               "fiscal_year": "FY2025",
               "series": "All certified",
-              "filings": 3
+              "filings": 5
             },
             {
               "fiscal_year": "FY2025",
               "series": "Level I",
-              "filings": 1
+              "filings": 2
             },
             {
               "fiscal_year": "FY2026",
               "series": "All certified",
-              "filings": 2
+              "filings": 4
             },
             {
               "fiscal_year": "FY2026",
@@ -170,13 +173,13 @@
     "wage_levels": {
       "spec": {
         "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
-        "title": "Wage levels for Customer Service Representatives",
-        "description": "Certified H-1B LCAs by wage level for this role family.",
+        "title": "Certified H-1B LCAs for Raise, all roles, by wage level, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs by wage level, FY2023 to FY2026. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
         "data": {
           "values": [
             {
               "wage_level": "Level I",
-              "filings": 4
+              "filings": 5
             },
             {
               "wage_level": "Level II",
@@ -184,7 +187,7 @@
             },
             {
               "wage_level": "Level III",
-              "filings": 2
+              "filings": 4
             },
             {
               "wage_level": "Level IV",
@@ -215,23 +218,26 @@
         }
       }
     },
-    "context_line": "Customer Service Representatives (SOC 43-4051) in New Jersey. The trend counts certified H-1B LCAs for this role family in this state, with Level I shown separately. Wage levels count this role family in all states.",
+    "context_line": "Raise filed 2 entry-level (Level I) H-1Bs for Customer Service Representatives in New Jersey in FY2023 to FY2026.",
     "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
   },
   "alternatives": [],
+  "alternatives_chart": null,
   "guidance_summary": "The Handshake badge says the role is eligible for visa sponsorship. That welcome is not in the employer's own description, so confirm it with the recruiter. OPT still has to be authorized by USCIS.",
   "guidance": [
     {
       "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-optional-practical-training-opt",
       "page_title": "F-1 Optional Practical Training (OPT)",
       "fetch_date": "2026-12-04",
-      "quoted_claim": "Optional practical training is one type of work permission available for eligible F-1 students."
+      "quoted_claim": "Optional practical training is one type of work permission available for eligible F-1 students.",
+      "chunk_id": "studyinthestates-opt-f1"
     },
     {
       "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
       "page_title": "Optional Practical Training (OPT) for F-1 Students",
       "fetch_date": "2026-12-04",
-      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study."
+      "quoted_claim": "Optional practical training (OPT) is temporary employment that is directly related to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-f1"
     }
   ],
   "ask_recruiter": "Ask the recruiter to confirm the Handshake sponsorship badge. It is not in the job description.",
