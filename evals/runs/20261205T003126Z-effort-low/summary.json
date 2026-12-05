@@ -1,0 +1,27 @@
+{
+  "run_id": "20261205T003126Z-effort-low",
+  "phase3": "effort",
+  "model": "gemini-3.8-flash",
+  "effort": "low",
+  "when_et": "2026-12-04 07:39 PM ET",
+  "n_rows": 196,
+  "n_complete": 196,
+  "llm_status": "called",
+  "cost_usd": 0.800757,
+  "december_cost_usd": 0.400379,
+  "mean_latency_s": 2.308,
+  "macro_f1": 1.0,
+  "verdict_accuracy": 1.0,
+  "false_open": {
+    "count": 0,
+    "denominator": 185,
+    "rate": 0.0
+  },
+  "missed_hard_blocks": {
+    "count": 0,
+    "denominator": 14,
+    "rate": 0.0,
+    "ids": []
+  },
+  "disagreement": null
+}

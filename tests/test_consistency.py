@@ -74,6 +74,12 @@ def test_effort_override_is_what_the_call_sends():
     assert seen["effort"] == "high"
 
 
+def test_billing_error_is_not_a_timeout():
+    from evals.run_phase3 import billing_blocked
+    assert billing_blocked("PaymentRequiredError: prepayment credits are depleted") is True
+    assert billing_blocked("Timeout: read timed out") is False
+
+
 def test_spend_cap_is_five_dollars():
     assert SPEND_CAP == 5.0
     assert over_cap(5.01) is True
