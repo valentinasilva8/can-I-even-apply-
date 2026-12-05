@@ -1,7 +1,7 @@
 "use strict";
 
-// Sample buttons load GET /fixtures/cards/{name}.
-// There is no check route and no /ask route on main. The follow-up box stays in the layout.
+// Sample buttons load GET /fixtures/cards/{name}. There is still no full check route.
+// A follow-up note, and every NOT MENTIONED card, calls POST /history, which runs the orchestrator.
 // Lottery and no-record sentences are copied off the card payload, never retyped here.
 
 const CHECK_SPAN_MS = 40000;
@@ -39,6 +39,7 @@ let generation = 0;
 let raf = 0;
 let lastCard = null;
 let views = [];
+let followGen = 0;
 
 function el(tag, attrs, text) {
   const node = document.createElement(tag);
@@ -477,6 +478,8 @@ function renderCard(card, gen) {
   const cardNode = document.getElementById("card");
   cardNode.hidden = false;
   cardNode.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (card.verdict === "NOT MENTIONED") sendHistory(card, "", "card");
+  else clearFollowUp();
 }
 
 async function loadFixture(name) {
@@ -538,8 +541,129 @@ document.getElementById("more-fixtures").addEventListener("change", (event) => {
   if (name) loadFixture(name);
 });
 
+function clearFollowUp() {
+  followGen += 1;
+  const status = document.getElementById("follow-up-status");
+  const result = document.getElementById("follow-up-result");
+  status.hidden = true;
+  status.textContent = "";
+  result.hidden = true;
+  result.replaceChildren();
+}
+
+function safeLine(text) {
+  const value = String(text || "").trim();
+  if (!value || value.length > 400) return "";
+  if (/api[_-]?key|token|secret|bearer|authorization/i.test(value)) return "";
+  return value;
+}
+
+function historyPayload(card, note) {
+  const history = card.history || {};
+  const runs = card.run_agreement || {};
+  const body = {
+    employer: card.employer_name,
+    verdict: card.verdict,
+    situation: card.situation || "",
+    role_title: card.role_title || "",
+    role_family: history.role_family || "",
+    state: history.state || "",
+    posting: document.getElementById("posting").value.trim(),
+    student_note: note || "",
+  };
+  if (runs.agreed && runs.categories && runs.categories[0]) body.category = runs.categories[0];
+  return body;
+}
+
+function toolLine(item) {
+  const bits = [item.name, item.status].filter(Boolean);
+  if (item.changed_the_card) bits.push("changed the card: " + item.changed_the_card);
+  if (item.reason) bits.push(item.reason);
+  return bits.join(" · ");
+}
+
+function showHistoryResult(responseOk, payload) {
+  const status = document.getElementById("follow-up-status");
+  const result = document.getElementById("follow-up-result");
+  result.replaceChildren();
+  result.hidden = true;
+  if (!payload || typeof payload !== "object") {
+    status.hidden = false;
+    status.textContent = "The follow-up could not be completed.";
+    return;
+  }
+  const budget = safeLine(payload.orchestrator_error);
+  const error = safeLine(payload.error);
+  if (budget) status.textContent = budget;
+  else if (payload.ok === false && error) status.textContent = error;
+  else if (!responseOk) status.textContent = "The follow-up could not be completed.";
+  else status.textContent = "The follow-up ran. No extra comparison was added.";
+  status.hidden = false;
+  const items = []
+    .concat(payload.optional_tools || [])
+    .concat(payload.extras || []);
+  if (!items.length) return;
+  const list = el("ul", { class: "follow-list" });
+  items.forEach((item) => {
+    const line = toolLine(item);
+    if (line) list.appendChild(el("li", null, line));
+  });
+  if (!list.childNodes.length) return;
+  result.hidden = false;
+  result.appendChild(list);
+  if (responseOk && !budget && payload.ok !== false) {
+    status.textContent = "The follow-up ran.";
+  }
+}
+
+async function sendHistory(card, note, reason) {
+  const gen = ++followGen;
+  const status = document.getElementById("follow-up-status");
+  const result = document.getElementById("follow-up-result");
+  result.hidden = true;
+  result.replaceChildren();
+  status.hidden = false;
+  status.textContent = reason === "card"
+    ? "Checking this card. Sponsorship was not mentioned."
+    : "Sending your note.";
+  if (!card || !(card.employer_name || "").trim()) {
+    status.textContent = "Open a card before sending a note.";
+    return;
+  }
+  try {
+    const response = await fetch("/history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify(historyPayload(card, note)),
+    });
+    if (gen !== followGen) return;
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch (err) {
+      payload = null;
+    }
+    if (gen !== followGen) return;
+    showHistoryResult(response.ok, payload);
+  } catch (err) {
+    if (gen !== followGen) return;
+    status.hidden = false;
+    status.textContent = "The follow-up could not be completed.";
+  }
+}
+
 document.getElementById("follow-up-send").addEventListener("click", () => {
   const status = document.getElementById("follow-up-status");
-  status.hidden = false;
-  status.textContent = "Follow-up answers are not available on this page yet.";
+  const note = document.getElementById("follow-up-note").value.trim();
+  if (!lastCard) {
+    status.hidden = false;
+    status.textContent = "Open a card before sending a note.";
+    return;
+  }
+  if (!note) {
+    status.hidden = false;
+    status.textContent = "Write a note first.";
+    return;
+  }
+  sendHistory(lastCard, note, "note");
 });
