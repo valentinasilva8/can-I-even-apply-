@@ -1,14 +1,20 @@
 """Three classifier runs at once, each with a different few-shot subset (D-087).
 
 Every call starts at low effort. If the effective categories differ, or any run fails to
-parse, only the disagreeing runs are called again at high effort. The verdict is UNCLEAR
-only if they still disagree. The critic is not part of this step (D-086).
+parse, only the disagreeing runs are called again at high effort, on the longer timeout
+in llm.escalation_timeout_seconds (D-103). If that call times out, one more low-effort
+run uses a different 8-of-12 subset. The verdict is UNCLEAR only if they still disagree.
+The critic is not part of this step (D-086).
 """
 import asyncio
+import logging
+import time
 from collections import Counter
 
 from app.pipeline.classifier import Classification, classify
 from app.pipeline.verdict import _llm_effective
+
+logger = logging.getLogger(__name__)
 
 N_RUNS = 3
 
@@ -53,16 +59,89 @@ def indexes_to_rerun(clfs: list[Classification]) -> list[int]:
     return list(range(len(clfs)))
 
 
+def escalation_timeout_seconds(cfg) -> float:
+    """The high-effort rerun waits longer than a normal classifier call."""
+    llm = (cfg or {}).get("llm") or {}
+    raw = llm.get("escalation_timeout_seconds")
+    if raw is None:
+        base = float(llm.get("timeout_seconds") or 60)
+        return max(base * 3.0, 180.0)
+    return float(raw)
+
+
+def _timed_out(exc: BaseException) -> bool:
+    if isinstance(exc, TimeoutError):
+        return True
+    if "timeout" in type(exc).__name__.lower():
+        return True
+    text = str(exc).lower()
+    return "timed out" in text or "deadline exceeded" in text
+
+
 def fanout_with_escalation(cfg, posting: str, rule=None, complete_fn=None):
-    """Low effort first. Rerun only the disagreeing runs at high effort."""
+    """Low effort first. Rerun only the disagreeing runs at high effort.
+
+    Returns the three classifications, the rerun indexes, and an escalation record:
+    whether it fired, its latency, and whether the disagreement resolved.
+    """
     clfs = fanout(cfg, posting, rule, complete_fn, effort_override="low")
     rerun = indexes_to_rerun(clfs)
+    record = {
+        "fired": bool(rerun),
+        "indexes": list(rerun),
+        "latency_s": 0.0,
+        "resolved": not runs_disagree(clfs),
+        "timed_out": False,
+        "fallback_used": False,
+        "fallback_ids": [],
+    }
+    if not rerun:
+        return clfs, rerun, record
+
+    high_timeout = escalation_timeout_seconds(cfg)
+    timed_out_at = []
     for index in rerun:
-        clfs[index] = classify(
-            cfg, posting, run_index=index, rule=rule, complete_fn=complete_fn,
-            effort_override="high", skip_pace=True,
-        )
-    return clfs, rerun
+        started = time.perf_counter()
+        try:
+            clfs[index] = classify(
+                cfg, posting, run_index=index, rule=rule, complete_fn=complete_fn,
+                effort_override="high", skip_pace=True, timeout_seconds=high_timeout,
+            )
+            record["latency_s"] += clfs[index].latency_s or (time.perf_counter() - started)
+        except Exception as exc:
+            elapsed = time.perf_counter() - started
+            record["latency_s"] += elapsed
+            if not _timed_out(exc):
+                raise
+            record["timed_out"] = True
+            timed_out_at.append(index)
+    if timed_out_at:
+        from evals.fewshot import fallback_examples
+        examples = fallback_examples()
+        record["fallback_ids"] = [ex["id"] for ex in examples]
+        slot = timed_out_at[0]
+        started = time.perf_counter()
+        try:
+            fallback = classify(
+                cfg, posting, run_index=slot, rule=rule, complete_fn=complete_fn,
+                effort_override="low", skip_pace=True, examples=examples,
+            )
+        except Exception as exc:
+            record["latency_s"] += time.perf_counter() - started
+            if not _timed_out(exc):
+                raise
+        else:
+            record["latency_s"] += fallback.latency_s or (time.perf_counter() - started)
+            record["fallback_used"] = True
+            clfs[slot] = fallback
+    record["latency_s"] = round(record["latency_s"], 3)
+    record["resolved"] = not runs_disagree(clfs)
+    logger.info(
+        "escalation fired indexes=%s latency_s=%.3f resolved=%s timed_out=%s fallback=%s",
+        record["indexes"], record["latency_s"], record["resolved"],
+        record["timed_out"], record["fallback_used"],
+    )
+    return clfs, rerun, record
 
 
 def fanout(cfg, posting: str, rule=None, complete_fn=None, effort_override: str | None = None):

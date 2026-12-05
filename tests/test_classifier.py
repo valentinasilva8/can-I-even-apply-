@@ -222,10 +222,13 @@ def test_cost_uses_the_config_price_table(monkeypatch):
 
     monkeypatch.setattr(llm, "_pace", lambda cfg: None)
 
+    seen = {}
+
     def fake_completion(**kwargs):
         assert kwargs["model"] == "gemini/gemini-3.8-flash"
         assert kwargs["reasoning_effort"] == "low"
         assert kwargs["response_format"]["json_schema"]["schema"]["type"] == "object"
+        seen["timeout"] = kwargs["timeout"]
         return Resp()
 
     import litellm
@@ -240,3 +243,7 @@ def test_cost_uses_the_config_price_table(monkeypatch):
     assert out["input_tokens"] == 1000 and out["output_tokens"] == 100
     assert abs(out["cost_usd"] - (1000 / 1_000_000 * 1.50 + 100 / 1_000_000 * 7.50)) < 1e-9
     assert out["reasoning_content"] == "thought"
+    assert seen["timeout"] == 30
+    llm.complete(cfg, "classifier", [{"role": "user", "content": "hi"}],
+                 reasoning_effort="low", response_schema=SCHEMA, timeout_seconds=240)
+    assert seen["timeout"] == 240

@@ -935,3 +935,13 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: D-085 already defines the object the page renders. A test builds these parts onto a card fixture and validates the card. Valentina approved the schema change so a CLOSED card can skip retrieval and a card with alternatives can show the note.
 - Evidence: tests/test_card.py; tests/fixtures/cards/; app/schemas/card.py; app/notes.py.
 - Tradeoff or risk: A CLOSED card that skips retrieval shows the skip reason instead of a citation. The alternatives note is the same sentence on every card that lists employers.
+
+### D-103: A timed-out high-effort rerun gets one more low-effort subset
+- Date: 2026-12-05
+- Status: PROPOSED
+- Supersedes: nothing already written in D-087 or D-102. Those entries stay as written. This adds what happens when the high-effort rerun in D-102 times out.
+- Decision: The high-effort rerun reads its own timeout from config, llm.escalation_timeout_seconds, and that timeout is longer than the classifier timeout. If the high-effort call times out, the check makes one more low-effort run with a different 8-of-12 subset before it returns UNCLEAR. The log records that escalation ran, its latency, and whether the disagreement resolved.
+- Options considered: keep retrying the same high-effort call; return UNCLEAR as soon as the high-effort call times out.
+- Why: The high-effort rerun of run 1 on w003 and w012 did not return within 120 seconds. That call needs its own longer limit, and a timeout should try one different low-effort subset before the verdict is UNCLEAR.
+- Evidence: evals/runs/20261205T235119Z-escalation-w003-w012. On this re-run both sentences agreed at low effort, no_sponsorship_offered on all three subsets, so escalation did not fire. Both verdicts were OPEN WITH RISK, matching gold. Escalation latency was 0. Table spend $0.0218. Estimate $0.04, under the $5 cap. The timeout path is covered by tests/test_consistency.py. Code: app/pipeline/consistency.py, app/llm.py, evals/fewshot.py.
+- Tradeoff or risk: When the three low runs already agree, the longer timeout is not used. A high-effort call that still times out at 240 seconds waits that long before the extra low-effort subset.

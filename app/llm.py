@@ -129,11 +129,14 @@ def _tool_calls(message):
 
 
 def complete(cfg, step, messages, reasoning_effort=None, response_schema=None, *,
-             schema_name="classification", tools=None, tool_choice=None, skip_pace=False):
+             schema_name="classification", tools=None, tool_choice=None, skip_pace=False,
+             timeout_seconds=None):
     """One chat call. Returns text, token counts, cost, and latency. Does not retry.
 
     The classifier retries once on its own when the JSON does not match the schema.
     skip_pace is for a parallel fan-out that already waited once for the whole group.
+    timeout_seconds overrides llm.timeout_seconds for this call. The high-effort
+    disagreement rerun passes llm.escalation_timeout_seconds.
     """
     import litellm
 
@@ -141,10 +144,12 @@ def complete(cfg, step, messages, reasoning_effort=None, response_schema=None, *
         _pace(cfg)
     llm, _route = _llm(cfg)
     model = model_name(cfg, step)
+    if timeout_seconds is None:
+        timeout_seconds = llm.get("timeout_seconds", 60)
     kwargs = {
         "model": model,
         "messages": messages,
-        "timeout": llm.get("timeout_seconds", 60),
+        "timeout": timeout_seconds,
         "drop_params": True,
         "num_retries": 0,
         **route_kwargs(cfg),
