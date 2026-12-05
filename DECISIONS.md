@@ -829,3 +829,23 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: Valentina said the planted-032 gold was wrong. The original text was already an exclusion.
 - Evidence: feasibility/planted.csv; evals/planted_gold.py; data/examples/LABELING.md.
 - Tradeoff or risk: A keyword false hit in the original text would change gold. The 42-row check found one change, and the quote is the future H-1B sentence.
+
+### D-086: Critic cut
+- Date: 2026-12-04
+- Status: ACCEPTED
+- Supersedes: the critic part of D-010 and the Phase 3 critic step. D-033 (consistency) stays.
+- Decision: Critic cut. Run 2 reached 196/196 without it, so it could not show a measurable gain, and it adds a model call and latency to every check.
+- Options considered: keep the critic and measure it against run 2.
+- Why: Valentina accepted this on 2026-12-04. Run 2 was already 196/196 with no critic, so a critic run could not show a gain, and every check would pay an extra model call.
+- Evidence: evals/runs/20261203T234029Z-full; PLAN.md section 5.
+- Tradeoff or risk: A later drop in accuracy has no second model arguing the opposite verdict.
+
+### D-087: Each consistency run uses a different 8-of-12 subset
+- Date: 2026-12-04
+- Status: PROPOSED
+- Supersedes: the three-orders file named in D-080 (`evals/datasets/fewshot_sets.json`). D-033 stays. The pool and the system prompt do not change.
+- Decision: The three consistency runs no longer reuse the same 12 examples in a different order. Each run keeps the first pool-order sentence of every label and adds the second sentence of two labels. The extras rotate by a seed-43 shuffle of the six labels, so each label is doubled in exactly one run. Every run has 8 examples, every label appears in every run, and the order inside a run follows the pool. The three calls run in parallel. If the effective categories differ, or any run fails to parse, the verdict is UNCLEAR. The eval reports the disagreement rate.
+- Options considered: keep reordering the same 12 examples; drop to one run.
+- Why: Reordering the same 12 examples did not make the runs differ, so disagreement could not be measured. Different membership can.
+- Evidence: evals/fewshot.py; evals/datasets/fewshot_sets.json; evals/runs/20261204T225903Z-consistency. Disagreement rate 2/196 (w003 and w012). Run 0 matched gold on both, and the 3-run verdict became UNCLEAR. The one-call verdict accuracy stayed 196/196.
+- Tradeoff or risk: Each run sees fewer examples than run 2, so a single run can be less accurate than 196/196. Disagreement then becomes UNCLEAR instead of a wrong verdict.

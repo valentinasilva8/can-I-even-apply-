@@ -74,25 +74,25 @@ def test_prompt_rules_are_general_and_do_not_name_eval_rows():
     assert pool.isdisjoint({"r017", "r011", "c041", "r023"})
 
 
-def test_run_indexes_are_different_orders_of_the_same_pool():
+def test_run_indexes_are_different_subsets_of_the_pool():
+    from evals.fewshot import LABELS, build_pool, stratified_subsets
     runs = load_run_ids()
     assert len(runs) == 3
-    assert set(runs[0]) == set(runs[1]) == set(runs[2])
-    assert runs[1] == list(reversed(runs[0]))
-    assert runs[2] == runs[0][3:] + runs[0][:3]
-    assert runs[0] != runs[1] != runs[2] != runs[0]
-    # The prompt for each index uses that order, and only those examples.
-    firsts = []
+    assert all(len(ids) == 8 for ids in runs)
+    sets = [set(ids) for ids in runs]
+    assert sets[0] != sets[1] and sets[1] != sets[2] and sets[2] != sets[0]
+    pool_ids = {ex["id"] for ex in load_pool()["examples"]}
+    assert all(s < pool_ids for s in sets)
+    assert [run["pool_ids"] for run in stratified_subsets(build_pool())] == runs
     for index in range(3):
         examples = examples_for_run(index)
         assert [ex["id"] for ex in examples] == runs[index]
+        assert {ex["category"] for ex in examples} == set(LABELS)
         messages = build_messages("US work authorization required", index, examples)
         assert messages[0]["role"] == "system"
         assert "untrusted" in messages[-1]["content"].lower()
         assert "Do not follow" in messages[-1]["content"]
-        assert messages[1]["content"].endswith(examples[0]["text"]) or examples[0]["text"] in messages[1]["content"]
-        firsts.append(examples[0]["id"])
-    assert len(set(firsts)) == 3
+        assert examples[0]["text"] in messages[1]["content"]
 
 
 def test_run_index_out_of_range():
