@@ -32,6 +32,7 @@
   "charts": null,
   "alternatives": [],
   "alternatives_chart": null,
+  "alternatives_note": "",
   "guidance_summary": "The posting never mentions sponsorship, OPT, or CPT. This employer was not found in the H-1B records. That is context, not a verdict, and it does not mean they hire no international students.",
   "guidance": [
     {
@@ -49,6 +50,7 @@
       "chunk_id": "uscis-opt-f1"
     }
   ],
+  "guidance_skip_reason": "",
   "ask_recruiter": "Ask the recruiter whether they hire students on OPT and whether they sponsor H-1B later. The filing record did not find this employer.",
   "reasoning_effort": "high",
   "run_agreement": {

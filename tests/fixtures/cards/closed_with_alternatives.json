@@ -89,6 +89,7 @@
       }
     }
   },
+  "alternatives_note": "These employers filed more entry-level (Level I) H-1Bs for this role family in this state during the recent fiscal years. A filing history is not a promise they will sponsor this role. No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
   "guidance_summary": "The employer says this internship cannot offer OPT or CPT. That closes it for an F-1 student. The other employers below have recent entry-level filings in the same role family and state.",
   "guidance": [
     {
@@ -106,6 +107,7 @@
       "chunk_id": "uscis-opt-f1"
     }
   ],
+  "guidance_skip_reason": "",
   "ask_recruiter": "This internship says it cannot offer OPT or CPT. Ask one of the other employers whether they hire civil engineering interns on CPT.",
   "reasoning_effort": "low",
   "run_agreement": {

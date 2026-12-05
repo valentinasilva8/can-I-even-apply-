@@ -17,6 +17,7 @@
   "charts": null,
   "alternatives": [],
   "alternatives_chart": null,
+  "alternatives_note": "",
   "guidance_summary": "The employer requires U.S. citizenship and a security clearance. That is a hard block for a student on CPT, OPT, or STEM OPT.",
   "guidance": [
     {
@@ -34,6 +35,7 @@
       "chunk_id": "uscis-opt-f1"
     }
   ],
+  "guidance_skip_reason": "",
   "ask_recruiter": "This posting is closed for F-1 students. Confirm that with your DSO before you spend time on an application.",
   "reasoning_effort": "low",
   "run_agreement": {

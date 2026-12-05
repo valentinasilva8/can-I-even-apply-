@@ -230,6 +230,7 @@
   },
   "alternatives": [],
   "alternatives_chart": null,
+  "alternatives_note": "",
   "guidance_summary": "A platform line that only says U.S. work authorization is required does not close the role. CPT can cover the internship. Sponsorship for a later H-1B is a separate question, and entry-level filings are not a promise about the lottery.",
   "guidance": [
     {
@@ -254,6 +255,7 @@
       "chunk_id": "uscis-h1b-specialty"
     }
   ],
+  "guidance_skip_reason": "",
   "ask_recruiter": "Ask the recruiter whether a return offer would include H-1B sponsorship.",
   "reasoning_effort": "high",
   "run_agreement": {

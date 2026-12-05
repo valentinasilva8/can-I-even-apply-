@@ -227,6 +227,7 @@
   },
   "alternatives": [],
   "alternatives_chart": null,
+  "alternatives_note": "",
   "guidance_summary": "The three reads of this posting did not land on the same category, so the card will not pick OPEN. Use the quoted guidance below, and ask the recruiter before you apply.",
   "guidance": [
     {
@@ -251,6 +252,7 @@
       "chunk_id": "uscis-h1b-specialty"
     }
   ],
+  "guidance_skip_reason": "",
   "ask_recruiter": "Ask the recruiter whether this role is open to students on STEM OPT, and whether they sponsor H-1B.",
   "reasoning_effort": "high",
   "run_agreement": {
