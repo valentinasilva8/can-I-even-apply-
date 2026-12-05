@@ -6,8 +6,10 @@ GET /health proves the deploy path: the baked-in DB opens read-only, the config 
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from app import smoke
@@ -80,10 +82,15 @@ async def lifespan(app):
 
 app = FastAPI(title="Can I Even Apply?", lifespan=lifespan)
 
+_APP_DIR = Path(__file__).resolve().parent
+templates = Jinja2Templates(directory=str(_APP_DIR / "templates"))
+app.mount("/static", StaticFiles(directory=str(_APP_DIR / "static")), name="static")
 
-@app.get("/")
-def index():
-    return {"app": "Can I Even Apply?", "status": "smoke test build", "health": "/health"}
+
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request):
+    """Student page. The browser fills the card from a fixture or, later, a live check."""
+    return templates.TemplateResponse(request, "index.html")
 
 
 @app.get("/health")
