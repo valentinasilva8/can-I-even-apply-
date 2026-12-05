@@ -18,7 +18,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from app.notes import LOTTERY_NOTE, NO_RECORD_NOTE
+from app.notes import ALTERNATIVES_NOTE, LOTTERY_NOTE, NO_RECORD_NOTE
 
 VERDICTS = ("OPEN", "OPEN WITH RISK", "CLOSED", "NOT MENTIONED", "UNCLEAR")
 VerdictLabel = Literal["OPEN", "OPEN WITH RISK", "CLOSED", "NOT MENTIONED", "UNCLEAR"]
@@ -415,8 +415,10 @@ class Card(_Strict):
     charts: ChartSpecs | None = None
     alternatives: list[Alternative] = []
     alternatives_chart: VegaLiteChart | None = None
+    alternatives_note: str = ""
     guidance_summary: str = Field(min_length=1)
-    guidance: list[GuidanceCitation] = Field(min_length=1)
+    guidance: list[GuidanceCitation] = []
+    guidance_skip_reason: str = ""
     ask_recruiter: str = Field(min_length=1)
     reasoning_effort: ReasoningEffort
     run_agreement: RunAgreement
@@ -452,6 +454,8 @@ class Card(_Strict):
             raise ValueError("The history strength line must include the strength label.")
         self._purpose_and_blocks()
         self._alternatives_chart()
+        self._alternatives_note()
+        self._guidance()
         return self
 
     def _purpose_and_blocks(self):
@@ -545,6 +549,26 @@ class Card(_Strict):
         for alt, row in zip(self.alternatives, rows):
             if row.get("employer") != alt.employer_name or row.get("level_i_filings") != alt.level_i_filings:
                 raise ValueError("The alternatives chart must match each employer's Level I filings.")
+
+    def _alternatives_note(self):
+        if self.alternatives:
+            if self.alternatives_note != ALTERNATIVES_NOTE:
+                raise ValueError(
+                    "A card with alternatives includes the filing-history note and the shared no-record note."
+                )
+            return
+        if self.alternatives_note:
+            raise ValueError("The alternatives note is included only when alternatives are shown.")
+
+    def _guidance(self):
+        if self.guidance:
+            if self.guidance_skip_reason.strip():
+                raise ValueError("guidance_skip_reason is set only when guidance is empty.")
+            return
+        if self.verdict != "CLOSED":
+            raise ValueError("Guidance may be empty only when the verdict is CLOSED.")
+        if not self.guidance_skip_reason.strip():
+            raise ValueError("An empty guidance list needs a non-empty guidance_skip_reason.")
 
 
 def load_card_fixture(name: str) -> Card:

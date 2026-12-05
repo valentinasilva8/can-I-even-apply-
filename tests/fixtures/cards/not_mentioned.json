@@ -227,6 +227,7 @@
   },
   "alternatives": [],
   "alternatives_chart": null,
+  "alternatives_note": "",
   "guidance_summary": "The posting never mentions sponsorship, OPT, or CPT. The H-1B counts below are context. They are not the verdict. CPT rules still come from your school.",
   "guidance": [
     {
@@ -244,6 +245,7 @@
       "chunk_id": "studyinthestates-cpt-f1"
     }
   ],
+  "guidance_skip_reason": "",
   "ask_recruiter": "Ask the recruiter whether they hire students on CPT and whether they sponsor H-1B later.",
   "reasoning_effort": "high",
   "run_agreement": {

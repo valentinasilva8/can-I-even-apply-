@@ -223,6 +223,7 @@
   },
   "alternatives": [],
   "alternatives_chart": null,
+  "alternatives_note": "",
   "guidance_summary": "The employer text welcomes OPT and CPT and says the role is eligible for visa sponsorship. OPT is work permission tied to your major. Confirm the timeline with your DSO.",
   "guidance": [
     {
@@ -240,6 +241,7 @@
       "chunk_id": "studyinthestates-opt-f1"
     }
   ],
+  "guidance_skip_reason": "",
   "ask_recruiter": "Ask the recruiter to confirm that visa sponsorship in this posting covers your OPT timeline.",
   "reasoning_effort": "low",
   "run_agreement": {

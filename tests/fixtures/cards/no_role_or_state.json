@@ -221,6 +221,7 @@
   },
   "alternatives": [],
   "alternatives_chart": null,
+  "alternatives_note": "",
   "guidance_summary": "The posting never mentions sponsorship, OPT, or CPT, and it does not name one role family or one state. The charts cover all certified H-1B filings for this employer.",
   "guidance": [
     {
@@ -238,6 +239,7 @@
       "chunk_id": "studyinthestates-opt-f1"
     }
   ],
+  "guidance_skip_reason": "",
   "ask_recruiter": "Ask the recruiter which team this role sits on, and whether they sponsor H-1B later.",
   "reasoning_effort": "high",
   "run_agreement": {

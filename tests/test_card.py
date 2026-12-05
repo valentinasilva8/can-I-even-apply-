@@ -8,7 +8,7 @@ from pydantic import ValidationError
 
 import app.main as M
 from app.data.history import SOME, STRONG, WEAK
-from app.notes import LOTTERY_NOTE, NO_RECORD_NOTE
+from app.notes import ALTERNATIVES_NOTE, LOTTERY_NOTE, NO_RECORD_NOTE
 from app.pipeline.verdict import EXCLUDES_NOTE, NOT_MENTIONED_LEAD, PLATFORM_WELCOME_NOTE
 from app.schemas.card import (
     DISCLAIMER,
@@ -71,11 +71,20 @@ def test_every_fixture_is_a_card_and_round_trips():
         assert card.model_dump(mode="json") == raw
         assert card.disclaimer == DISCLAIMER
         assert "fein" not in json.dumps(raw).lower()
-        assert card.guidance
-        for cite in card.guidance:
-            assert cite.url.startswith(OFFICIAL_PREFIXES)
-            assert cite.page_title and cite.quoted_claim and cite.chunk_id
-            assert cite.fetch_date.isoformat() == "2026-12-04"
+        if card.guidance:
+            assert card.guidance_skip_reason == ""
+            for cite in card.guidance:
+                assert cite.url.startswith(OFFICIAL_PREFIXES)
+                assert cite.page_title and cite.quoted_claim and cite.chunk_id
+                assert cite.fetch_date.isoformat() == "2026-12-04"
+        else:
+            assert card.verdict == "CLOSED"
+            assert card.guidance_skip_reason.strip()
+        if card.alternatives:
+            assert card.alternatives_note == ALTERNATIVES_NOTE
+            assert card.alternatives_note.endswith(NO_RECORD_NOTE)
+        else:
+            assert card.alternatives_note == ""
         if card.charts is None:
             assert card.verdict == "CLOSED" or (card.history is not None and card.history.found is False)
         else:
@@ -291,6 +300,45 @@ def test_found_employer_keeps_charts_on_open_risk_and_unclear():
         raw["charts"] = None
         with pytest.raises(ValidationError):
             Card.model_validate(raw)
+
+
+def test_guidance_is_empty_only_on_closed_with_a_skip_reason():
+    raw = _raw("closed")
+    raw["guidance"] = []
+    raw["guidance_skip_reason"] = "   "
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+    raw["guidance_skip_reason"] = (
+        "This posting requires citizenship, so the card does not retrieve official guidance."
+    )
+    card = Card.model_validate(raw)
+    assert card.verdict == "CLOSED" and card.guidance == []
+
+    raw = _raw("open")
+    raw["guidance"] = []
+    raw["guidance_skip_reason"] = "Skipped."
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+    raw = _raw("open")
+    raw["guidance_skip_reason"] = "Not skipped."
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+
+def test_alternatives_note_uses_the_shared_no_record_sentence():
+    raw = _raw("closed_with_alternatives")
+    assert "A filing history is not a promise they will sponsor this role." in raw["alternatives_note"]
+    assert raw["alternatives_note"] == ALTERNATIVES_NOTE
+    assert raw["alternatives_note"].count(NO_RECORD_NOTE) == 1
+    raw["alternatives_note"] = NO_RECORD_NOTE
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
+
+    raw = _raw("open")
+    raw["alternatives_note"] = ALTERNATIVES_NOTE
+    with pytest.raises(ValidationError):
+        Card.model_validate(raw)
 
 
 def test_citation_needs_a_chunk_id():

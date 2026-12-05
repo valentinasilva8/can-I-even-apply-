@@ -223,6 +223,7 @@
   },
   "alternatives": [],
   "alternatives_chart": null,
+  "alternatives_note": "",
   "guidance_summary": "The Handshake badge says the role is eligible for visa sponsorship. That welcome is not in the employer's own description, so confirm it with the recruiter. OPT still has to be authorized by USCIS.",
   "guidance": [
     {
@@ -240,6 +241,7 @@
       "chunk_id": "uscis-opt-f1"
     }
   ],
+  "guidance_skip_reason": "",
   "ask_recruiter": "Ask the recruiter to confirm the Handshake sponsorship badge. It is not in the job description.",
   "reasoning_effort": "low",
   "run_agreement": {

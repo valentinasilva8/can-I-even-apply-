@@ -223,6 +223,7 @@
   },
   "alternatives": [],
   "alternatives_chart": null,
+  "alternatives_note": "",
   "guidance_summary": "The posting never mentions sponsorship, OPT, or CPT. The charts below are context from this employer's certified H-1B LCAs. They are not the verdict.",
   "guidance": [
     {
@@ -240,6 +241,7 @@
       "chunk_id": "uscis-h1b-specialty"
     }
   ],
+  "guidance_skip_reason": "",
   "ask_recruiter": "Ask the recruiter whether they hire students on OPT and whether they sponsor H-1B later.",
   "reasoning_effort": "high",
   "run_agreement": {
