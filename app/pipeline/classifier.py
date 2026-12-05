@@ -95,10 +95,9 @@ class Classification:
 
 
 def reasoning_effort(rule) -> str:
-    """D-024: low when the pre-scan already found a hard block, a welcome, or a rejection."""
-    if rule is not None and (rule.hard_block or rule.explicit):
-        return "low"
-    return "high"
+    """Low is the default. High is only the disagreement rerun in consistency.py."""
+    del rule
+    return "low"
 
 
 def load_pool(path: Path = POOL_PATH) -> dict:

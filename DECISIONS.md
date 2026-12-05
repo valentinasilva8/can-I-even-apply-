@@ -914,3 +914,13 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: Reordering the same 12 examples did not make the runs differ, so disagreement could not be measured. Different membership can.
 - Evidence: evals/fewshot.py; evals/datasets/fewshot_sets.json; evals/runs/20261204T225903Z-consistency. Disagreement rate 2/196 (w003 and w012). Run 0 matched gold on both, and the 3-run verdict became UNCLEAR. The one-call verdict accuracy stayed 196/196.
 - Tradeoff or risk: Each run sees fewer examples than run 2, so a single run can be less accurate than 196/196. Disagreement then becomes UNCLEAR instead of a wrong verdict.
+
+### D-102: Low effort is the default
+- Date: 2026-12-05
+- Status: PROPOSED
+- Supersedes: the effort rule in D-024, and the sentence in D-087 that returns UNCLEAR as soon as the three subset runs disagree. The 8-of-12 subsets in D-087 stay.
+- Decision: Low effort is the default. High effort runs only when the 3 subset runs disagree: rerun the disagreeing runs at high, and return UNCLEAR only if they still disagree.
+- Options considered: keep D-024, which picks high or low from the pre-scan on every row; leave D-087 as written, so every disagreement is UNCLEAR with no high rerun.
+- Why: All-low matched run 2 at 196/196, with no false OPEN and no missed hard block. A full high-effort pass did not finish. High effort is reserved for the runs that disagree.
+- Evidence: evals/runs/20261205T003126Z-effort-low (196/196, mean 2.31s, table $0.8008). On w003 and w012 the low categories were no_sponsorship_offered, silent, and no_sponsorship_offered, gold was no_sponsorship_offered, and the low verdict was UNCLEAR. The high-effort rerun of the disagreeing run (index 1, gemini-3.8-flash) did not return: w003 timed out at 120 seconds four times, and w012 timed out at 70 seconds. The three categories still disagree, so both stay UNCLEAR. evals/runs/20261205-disagree-high/w003-w012.json. Code: app/pipeline/classifier.py, app/pipeline/consistency.py.
+- Tradeoff or risk: w003 and w012 stay UNCLEAR. A high call that times out does not resolve the row.

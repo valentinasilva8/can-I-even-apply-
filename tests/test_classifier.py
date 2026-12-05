@@ -105,12 +105,12 @@ def test_run_index_out_of_range():
         raise AssertionError("expected ValueError")
 
 
-def test_reasoning_effort_follows_the_pre_scan():
+def test_reasoning_effort_is_low():
     assert reasoning_effort(prescan("Applicants must be U.S. citizens.")) == "low"
     assert reasoning_effort(prescan("We will not sponsor visas.")) == "low"
     assert reasoning_effort(prescan("CPT candidates are welcome.")) == "low"
-    assert reasoning_effort(prescan("US work authorization required")) == "high"
-    assert reasoning_effort(prescan("We build data models.")) == "high"
+    assert reasoning_effort(prescan("US work authorization required")) == "low"
+    assert reasoning_effort(prescan("We build data models.")) == "low"
 
 
 def test_invalid_json_is_retried_once_then_parse_error():

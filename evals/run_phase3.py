@@ -37,9 +37,10 @@ from zoneinfo import ZoneInfo
 
 from app.config import ConfigError, load_config
 from app.pipeline.classifier import classify
-from app.pipeline.consistency import fanout, majority_raw, runs_disagree
+from app.pipeline.consistency import fanout_with_escalation, majority_raw, runs_disagree
 from app.pipeline.prescan import prescan, silent_prescan
 from app.pipeline.verdict import combine
+from evals.fewshot import build_split
 from evals.metrics import score
 from evals.run_evals import (
     RESULTS,
@@ -53,10 +54,12 @@ from evals.run_evals import (
     gold_verdict_of,
     score_methods,
     select_rows,
+    sentence_eval_rows,
 )
 
 SPEND_CAP = 5.0
 RUN2 = RUNS / "20261203T234029Z-full" / "rows.jsonl"
+LOW_RUN = RUNS / "20261205T003126Z-effort-low" / "rows.jsonl"
 DEC_FLASH = (0.75, 3.75)
 
 
@@ -101,6 +104,24 @@ def token_cost(rows: list[dict], price_in: float, price_out: float, effort: str)
     else:
         tout = actual_out
     return tin / 1_000_000 * price_in + tout / 1_000_000 * price_out
+
+
+def sentence_rows() -> list[dict]:
+    return sentence_eval_rows(build_split())
+
+
+def sentence_low_estimate(cfg, model: str) -> float:
+    """One low-effort pass over the sentence eval, from the measured all-low tokens."""
+    if not LOW_RUN.is_file():
+        raise SystemExit(f"Missing {LOW_RUN}. Cannot estimate the sentence run.")
+    ids = {row["id"] for row in sentence_rows()}
+    use = [row for row in _load_jsonl(LOW_RUN) if row["id"] in ids and row.get("llm")]
+    if len(use) != len(ids):
+        raise SystemExit(f"All-low run has {len(use)} of {len(ids)} sentence rows. Not estimating.")
+    tin = sum((row["llm"].get("input_tokens") or 0) for row in use)
+    tout = sum((row["llm"].get("output_tokens") or 0) for row in use)
+    price_in, price_out = _prices(cfg, model)
+    return round(tin / 1_000_000 * price_in + tout / 1_000_000 * price_out, 2)
 
 
 def estimates(cfg) -> dict:
@@ -223,7 +244,9 @@ def run_consistency(rows, cfg, out_dir: Path, done_ids: set[str]):
         rule = prescan(row["text"])
         item = _base_item(row, rule)
         try:
-            clfs = _call_with_retries(lambda rule=rule, text=row["text"]: fanout(cfg, text, rule))
+            clfs, rerun = _call_with_retries(
+                lambda rule=rule, text=row["text"]: fanout_with_escalation(cfg, text, rule)
+            )
         except Exception as exc:
             item["llm_error"] = _safe_error(exc)
             _append(path, item)
@@ -252,6 +275,7 @@ def run_consistency(rows, cfg, out_dir: Path, done_ids: set[str]):
         ]
         item["consistency"] = {
             "disagree": disagree,
+            "rerun_indexes": rerun,
             "categories": [c.category if not c.parse_error else "" for c in clfs],
             "pred_label": pred_label,
             "pred_evidence_source": picked.evidence_source,
@@ -406,6 +430,17 @@ def render_report(summary: dict, results: list[dict]) -> str:
         "| Run 2, LLM plus rules | " + _snapshot(base) + " |",
         "| This run, one call (run 0, LLM plus rules) | " + _snapshot(single) + " |",
     ]
+    if summary.get("sentence_set"):
+        ids = {row["id"] for row in results}
+        same = [row for row in run2 if row["id"] in ids and row.get("llm")]
+        same_views = _views(same, "llm_plus_rules")
+        same_score = _with_label_accuracy(score(same_views), same_views)
+        lines.append("| Run 2 on these same sentences | " + _snapshot(same_score) + " |")
+        lines.append("")
+        lines.append(
+            f"These are the {summary['n_rows']} held-out sentences, one call, run index 0, low effort. "
+            f"Run 2 on the same sentences averaged {_mean([row['llm'].get('latency_s') or 0 for row in same]):.2f}s."
+        )
     if summary["phase3"] == "consistency":
         cons_views = _views(results, "consistency")
         cons = _with_label_accuracy(score(cons_views), cons_views)
@@ -436,7 +471,8 @@ def _fmt_f1(value) -> str:
     return f"{value:.3f}"
 
 
-def finish(out_dir: Path, kind: str, model: str, effort: str, stopped: str, results_path: Path) -> int:
+def finish(out_dir: Path, kind: str, model: str, effort: str, stopped: str, results_path: Path,
+           n_expected: int | None = None, sentence_set: bool = False) -> int:
     results = _load_jsonl(out_dir / "rows.jsonl")
     complete = [row for row in results if row.get("llm")]
     block_name = "consistency" if kind == "consistency" else "llm"
@@ -459,9 +495,10 @@ def finish(out_dir: Path, kind: str, model: str, effort: str, stopped: str, resu
         }
     single = score(_views(complete, "llm_plus_rules"))
     now_et = datetime.now(ZoneInfo("America/New_York"))
+    expected = n_expected if n_expected is not None else len(select_rows("full"))
     if stopped:
         status = "stopped: " + stopped
-    elif complete and len(complete) == len(select_rows("full")):
+    elif complete and len(complete) == expected:
         status = "called"
     else:
         status = "incomplete"
@@ -471,7 +508,8 @@ def finish(out_dir: Path, kind: str, model: str, effort: str, stopped: str, resu
         "model": model,
         "effort": effort,
         "when_et": now_et.strftime("%Y-%m-%d %I:%M %p ET"),
-        "n_rows": len(select_rows("full")),
+        "n_rows": expected,
+        "sentence_set": sentence_set,
         "n_complete": len(complete),
         "llm_status": status,
         "cost_usd": round(spent, 6),
@@ -502,11 +540,14 @@ def main(argv=None):
     parser.add_argument("--consistency", action="store_true")
     parser.add_argument("--effort", choices=("low", "high"))
     parser.add_argument("--model", choices=("gemini-3.8-flash", "gemini-4-hydrogen", "gemini-3.5-flash-lite"))
+    parser.add_argument("--sentences", action="store_true", help="132 held-out sentences, low effort, one call")
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--out-root", type=Path, default=RUNS)
     parser.add_argument("--results", type=Path, default=RESULTS)
     args = parser.parse_args(argv)
     chosen = sum((args.estimate, args.consistency, bool(args.effort), bool(args.model)))
+    if args.sentences and not args.model:
+        parser.error("--sentences runs with --model")
     if chosen != 1 and not args.resume:
         parser.error("pass exactly one of --estimate, --consistency, --effort, or --model")
     try:
@@ -529,6 +570,11 @@ def main(argv=None):
             return 0
         key, kind, model, effort = f"model-{args.model}", "model", args.model, "dynamic"
         override = None
+        if args.sentences:
+            key = f"sentences-low-{args.model}"
+            effort = "low"
+            override = "low"
+            est[key] = sentence_low_estimate(cfg, args.model)
     print(f"Estimate for {key}: ${est[key]:.2f} on the config price table (cap ${SPEND_CAP:.0f}).")
     if over_cap(est[key]):
         print(f"Estimate exceeds ${SPEND_CAP:.0f}. Not running.")
@@ -538,7 +584,7 @@ def main(argv=None):
     else:
         stamp = datetime.now(ZoneInfo("UTC")).strftime("%Y%m%dT%H%M%SZ")
         out_dir = args.out_root / f"{stamp}-{key}"
-    rows = select_rows("full")
+    rows = sentence_rows() if args.sentences else select_rows("full")
     done = {row["id"] for row in _load_jsonl(out_dir / "rows.jsonl") if row.get("llm")}
     call_cfg = _with_model(cfg, model)
     try:
@@ -549,7 +595,10 @@ def main(argv=None):
     except Exception:
         traceback.print_exc()
         return 1
-    return finish(out_dir, kind, model, effort, stopped, args.results)
+    return finish(
+        out_dir, kind, model, effort, stopped, args.results,
+        n_expected=len(rows), sentence_set=args.sentences,
+    )
 
 
 if __name__ == "__main__":

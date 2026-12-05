@@ -4,7 +4,7 @@ import threading
 import time
 
 from app.pipeline.classifier import Classification, classify
-from app.pipeline.consistency import fanout, majority_raw, runs_disagree
+from app.pipeline.consistency import fanout, fanout_with_escalation, indexes_to_rerun, majority_raw, runs_disagree
 from app.pipeline.prescan import prescan
 from evals.run_phase3 import SPEND_CAP, over_cap
 
@@ -71,7 +71,42 @@ def test_effort_override_is_what_the_call_sends():
     classify({}, "We build models.", complete_fn=fake, effort_override="low")
     assert seen["effort"] == "low"
     classify({}, "We build models.", complete_fn=fake)
-    assert seen["effort"] == "high"
+    assert seen["effort"] == "low"
+
+
+def test_only_the_outlier_is_rerun_at_high_effort():
+    agreed = [_clf("silent"), _clf("silent"), _clf("silent")]
+    assert indexes_to_rerun(agreed) == []
+    split = [_clf("no_sponsorship_offered"), _clf("silent"), _clf("no_sponsorship_offered")]
+    assert indexes_to_rerun(split) == [1]
+    tie = [_clf("silent"), _clf("explicitly_welcomes"), _clf("authorized_to_work_only")]
+    assert indexes_to_rerun(tie) == [0, 1, 2]
+
+    efforts = []
+
+    def fake(cfg, step, messages, reasoning_effort="", response_schema=None):
+        efforts.append(reasoning_effort)
+        text = " ".join(m.get("content", "") for m in messages)
+        # Run 1 is the only subset that includes this sentence. It disagrees at low effort.
+        outlier = "not eligible for employment visa sponsorship" in text
+        if reasoning_effort == "high":
+            category = "no_sponsorship_offered"
+        elif outlier:
+            category = "silent"
+        else:
+            category = "no_sponsorship_offered"
+        body = json.loads(_ok_body())
+        body["category"] = category
+        return {"text": json.dumps(body), "cost_usd": 0.0, "latency_s": 0.01, "model": "m",
+                "input_tokens": 1, "output_tokens": 1}
+
+    clfs, rerun = fanout_with_escalation(
+        {}, "Visa sponsorship is not available.", prescan("Visa sponsorship is not available."),
+        complete_fn=fake,
+    )
+    assert rerun == [1]
+    assert efforts.count("high") == 1
+    assert runs_disagree(clfs) is False
 
 
 def test_billing_error_is_not_a_timeout():
