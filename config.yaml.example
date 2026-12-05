@@ -20,7 +20,7 @@ llm:
     text2sql: gemini-3.8-flash
     embedding: gemini-embedding-2
   timeout_seconds: 60
-  # High-effort disagreement rerun only. Longer than timeout_seconds (D-103).
+  # High-effort disagreement rerun only. Longer than timeout_seconds.
   escalation_timeout_seconds: 240
 
 gemini:

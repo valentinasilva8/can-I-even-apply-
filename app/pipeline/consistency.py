@@ -2,7 +2,7 @@
 
 Every call starts at low effort. If the effective categories differ, or any run fails to
 parse, only the disagreeing runs are called again at high effort, on the longer timeout
-in llm.escalation_timeout_seconds (D-103). If that call times out, one more low-effort
+in llm.escalation_timeout_seconds. If that call times out, one more low-effort
 run uses a different 8-of-12 subset. The verdict is UNCLEAR only if they still disagree.
 The critic is not part of this step (D-086).
 """
