@@ -2,9 +2,12 @@
 import json
 from pathlib import Path
 
+import pytest
+from pydantic import ValidationError
+
 from app.data.db import ReadOnlyDB
-from app.notes import LOTTERY_NOTE, NO_RECORD_NOTE
-from app.pipeline.verdict import OPEN_RISK
+from app.notes import ALTERNATIVES_NOTE, LOTTERY_NOTE, NO_RECORD_NOTE
+from app.pipeline.verdict import CLOSED, OPEN_RISK
 from app.rag.after_classifier import run_after_classifier
 from app.schemas.card import Alternative, Card, GuidanceCitation
 from tests.test_alternatives import build
@@ -46,6 +49,7 @@ def test_built_guidance_and_alternatives_validate_on_a_card(tmp_path):
     employers = bundle["alternatives"]["employers"]
     assert len(citations) == 2
     assert len(employers) == 2
+    assert bundle["alternatives"]["note"] == ALTERNATIVES_NOTE
     assert bundle["alternatives"]["note"].endswith(NO_RECORD_NOTE)
     assert bundle["guidance"]["summary"]
 
@@ -53,6 +57,7 @@ def test_built_guidance_and_alternatives_validate_on_a_card(tmp_path):
     raw["guidance_summary"] = bundle["guidance"]["summary"]
     raw["guidance"] = citations
     raw["alternatives"] = employers
+    raw["alternatives_note"] = bundle["alternatives"]["note"]
     raw["alternatives_chart"] = bundle["alternatives"]["chart"]
     card = Card.model_validate(raw)
 
@@ -79,3 +84,30 @@ def test_built_guidance_and_alternatives_validate_on_a_card(tmp_path):
     dumped = card.model_dump_json()
     assert "fein" not in dumped.lower()
     assert "12-3456789" not in dumped
+    assert card.alternatives_note == ALTERNATIVES_NOTE
+
+
+def test_empty_guidance_is_only_valid_on_a_closed_card():
+    closed = json.loads((FIXTURE.parent / "closed.json").read_text(encoding="utf-8"))
+    opened = json.loads((FIXTURE.parent / "open.json").read_text(encoding="utf-8"))
+    bundle = run_after_classifier(
+        verdict=CLOSED,
+        category="excludes_f1_students",
+        situation="OPT",
+        role_type="full_time",
+    )
+    assert bundle["guidance"]["skipped"] is True
+    assert bundle["guidance"]["citations"] == []
+    reason = bundle["guidance"]["reason"]
+    assert reason.strip()
+    closed["guidance"] = []
+    closed["guidance_skip_reason"] = reason
+    card = Card.model_validate(closed)
+    assert card.verdict == "CLOSED"
+    assert card.guidance == []
+    assert card.guidance_skip_reason == reason
+
+    opened["guidance"] = []
+    opened["guidance_skip_reason"] = reason
+    with pytest.raises(ValidationError):
+        Card.model_validate(opened)

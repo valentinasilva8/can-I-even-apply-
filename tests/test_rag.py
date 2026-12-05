@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from app.guardrails import check_citations
-from app.llm import BudgetExceeded
+from app.llm import CostLimit
 from app.pipeline.verdict import CLOSED, OPEN_RISK
 from app.rag.after_classifier import guidance_needed, run_after_classifier
 from app.rag.explain import explain
@@ -172,7 +172,7 @@ def test_budget_stop_runs_before_the_model_call(monkeypatch):
         "prices": {"gemini-3.8-flash": {"input": 1.50, "output": 7.50}},
         "gemini": {"api_key": "test"},
     }
-    with pytest.raises(BudgetExceeded):
+    with pytest.raises(CostLimit):
         explain("OPT", "silent", "full_time", _chunks(), cfg=cfg, complete_fn=None)
     assert called["n"] == 0
 

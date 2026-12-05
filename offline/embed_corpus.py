@@ -15,11 +15,11 @@ sys.path.insert(0, str(ROOT))
 
 from app.config import load_config  # noqa: E402
 from app.llm import (  # noqa: E402
-    BUDGET_USD,
+    CALL_BUDGET_USD,
     embed_texts,
+    ensure_budget,
     estimate_tokens,
     model_name,
-    require_budget,
 )
 from app.rag.corpus_filter import FEE_ONLY_PAGES, citable_chunk  # noqa: E402
 from offline.corpus_text import chunk_page, read_page  # noqa: E402
@@ -56,9 +56,8 @@ def estimate_input_tokens(chunks) -> int:
 
 def embed_all(cfg, chunks, batch=BATCH) -> tuple[list, dict]:
     """Embed every chunk. Returns vectors aligned with chunks, and usage totals."""
-    model = model_name(cfg, "embedding")
     estimate = estimate_input_tokens(chunks)
-    require_budget(cfg, model, estimate, 0, "guidance corpus embedding")
+    ensure_budget(cfg, "embedding", 1, estimate, 0)
     vectors = []
     totals = {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "calls": 0}
     for start in range(0, len(chunks), batch):
@@ -72,8 +71,8 @@ def embed_all(cfg, chunks, batch=BATCH) -> tuple[list, dict]:
         totals["cost_usd"] += result.get("cost_usd") or 0
         totals["calls"] += 1
         spent = totals["cost_usd"]
-        if spent > BUDGET_USD:
-            raise RuntimeError(f"embedding spend reached ${spent:.2f}, over the ${BUDGET_USD:.0f} stop")
+        if spent > CALL_BUDGET_USD:
+            raise RuntimeError(f"embedding spend reached ${spent:.2f}, over the ${CALL_BUDGET_USD:.0f} stop")
     if len(vectors) != len(chunks):
         raise RuntimeError("not every chunk was embedded")
     width = len(vectors[0]) if vectors else 0
@@ -119,7 +118,7 @@ def run(cfg, directory=CORPUS_DIR, pages_dir=PAGES_DIR):
     chunks = all_chunks(pages)
     model = model_name(cfg, "embedding")
     estimate = estimate_input_tokens(chunks)
-    projected = require_budget(cfg, model, estimate, 0, "guidance corpus embedding")
+    projected = ensure_budget(cfg, "embedding", 1, estimate, 0)
     print(
         f"pages {len(pages)}  chunks {len(chunks)}  "
         f"estimated tokens {estimate}  estimated cost ${projected:.4f}"

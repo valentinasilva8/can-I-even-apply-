@@ -3,7 +3,7 @@ import json
 import re
 
 from app.guardrails import check_citations
-from app.llm import BudgetExceeded, estimate_tokens, model_name, require_budget
+from app.llm import estimate_tokens, ensure_budget
 from app.rag.prompts import GUIDANCE_SCHEMA, guidance_messages
 
 # Output budget used only for the pre-call stop. A guidance answer is a few sentences.
@@ -38,9 +38,8 @@ def explain(situation, category, role_type, chunks, cfg=None, complete_fn=None) 
     usage = {"model": None, "cost_usd": None, "input_tokens": 0, "output_tokens": 0, "latency_s": 0.0}
     if complete_fn is None:
         step = guidance_step(cfg)
-        model = model_name(cfg, step)
         input_tokens = estimate_tokens("\n".join(m["content"] for m in messages))
-        require_budget(cfg, model, input_tokens, _OUTPUT_TOKEN_BUDGET, "guidance")
+        ensure_budget(cfg, step, 1, input_tokens, _OUTPUT_TOKEN_BUDGET)
         from app.llm import complete
         raw = complete(
             cfg, step, messages, reasoning_effort="low",
@@ -96,6 +95,6 @@ def guidance_summary_for_card(citations) -> str:
 
 
 __all__ = [
-    "explain", "guidance_step", "parse_guidance", "BudgetExceeded",
+    "explain", "guidance_step", "parse_guidance",
     "citations_for_card", "guidance_summary_for_card",
 ]

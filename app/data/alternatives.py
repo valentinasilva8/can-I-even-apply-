@@ -15,7 +15,7 @@ from app.data.history import (
     company_history,
     db_years,
 )
-from app.notes import LOTTERY_NOTE, NO_RECORD_NOTE
+from app.notes import ALTERNATIVES_NOTE, LOTTERY_NOTE
 
 TOP_N = 5
 _SOC6 = re.compile(r"^\d{2}-\d{4}$")
@@ -23,11 +23,7 @@ _STATE = re.compile(r"^[A-Za-z]{2}$")
 
 ALTERNATIVE_VERDICTS = frozenset({"CLOSED", "OPEN WITH RISK", "UNCLEAR"})
 
-NOTE = (
-    "These employers filed more entry-level (Level I) H-1Bs for this role family in this state "
-    "during the recent fiscal years. A filing history is not a promise they will sponsor this role. "
-    + NO_RECORD_NOTE
-)
+NOTE = ALTERNATIVES_NOTE
 
 
 def _empty(reason, **extra):
