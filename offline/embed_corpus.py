@@ -21,6 +21,7 @@ from app.llm import (  # noqa: E402
     model_name,
     require_budget,
 )
+from app.rag.corpus_filter import FEE_ONLY_PAGES, citable_chunk  # noqa: E402
 from offline.corpus_text import chunk_page, read_page  # noqa: E402
 
 PAGES_DIR = ROOT / "data" / "corpus" / "pages"
@@ -40,7 +41,9 @@ def load_pages(directory=PAGES_DIR) -> list[dict]:
 def all_chunks(pages) -> list[dict]:
     chunks = []
     for page in pages:
-        chunks.extend(chunk_page(page))
+        if page.get("id") in FEE_ONLY_PAGES:
+            continue
+        chunks.extend(chunk for chunk in chunk_page(page) if citable_chunk(chunk))
     ids = [c["id"] for c in chunks]
     if len(ids) != len(set(ids)):
         raise RuntimeError("duplicate chunk ids")

@@ -8,7 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from app.rag.prompts import build_query, fee_query_for
+from app.rag.corpus_filter import citable_chunk
+from app.rag.prompts import build_query
 
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS_DIR = ROOT / "data" / "corpus"
@@ -30,16 +31,23 @@ def load_index(corpus_dir=None):
     if not chunks_path.is_file() or not vectors_path.is_file():
         raise CorpusError(f"guidance corpus is not in {directory}")
     chunks = []
+    keep = []
     with open(chunks_path) as handle:
         for line in handle:
             line = line.strip()
-            if line:
-                chunks.append(json.loads(line))
+            if not line:
+                continue
+            chunk = json.loads(line)
+            chunks.append(chunk)
+            keep.append(citable_chunk(chunk))
     vectors = np.load(vectors_path)
     if len(chunks) != int(vectors.shape[0]):
         raise CorpusError(
             f"corpus has {len(chunks)} chunks and {vectors.shape[0]} embeddings"
         )
+    if not all(keep):
+        chunks = [chunk for chunk, ok in zip(chunks, keep) if ok]
+        vectors = vectors[np.asarray(keep)]
     meta = json.loads(meta_path.read_text()) if meta_path.is_file() else {}
     return CorpusIndex(chunks, vectors, meta)
 
@@ -108,35 +116,15 @@ def retrieve(query: str, index: CorpusIndex, embed_fn, k=TOP_K) -> dict:
     }
 
 
-def _add_usage(total, part):
-    if part.get("cost_usd"):
-        total["cost_usd"] = (total.get("cost_usd") or 0) + part["cost_usd"]
-    total["input_tokens"] = (total.get("input_tokens") or 0) + (part.get("input_tokens") or 0)
-    total["output_tokens"] = (total.get("output_tokens") or 0) + (part.get("output_tokens") or 0)
-    total["latency_s"] = (total.get("latency_s") or 0) + (part.get("latency_s") or 0)
-
-
 def retrieve_for_classifier(index, embed_fn, category, situation, role_type, k=TOP_K) -> dict:
-    """Situation query, plus a short fee and lottery query for categories that need it.
+    """One query from the category, the situation, and the role type. No posting text.
 
-    The two hit lists are merged. A chunk is kept once. The situation hits come first.
+    The guidance card does not cite the $100,000 payment or the $103,265 fee (D-101).
     """
     query = build_query(category, situation, role_type)
-    primary_k = 5 if fee_query_for(category) else k
-    found = retrieve(query, index, embed_fn, k=primary_k)
-    hits = list(found["hits"])
-    extra_query = fee_query_for(category)
-    if extra_query:
-        extra = retrieve(extra_query, index, embed_fn, k=3)
-        seen = {hit["id"] for hit in hits}
-        for hit in extra["hits"]:
-            if hit["id"] not in seen:
-                hits.append(hit)
-                seen.add(hit["id"])
-        _add_usage(found, extra)
-    found["query"] = query
-    found["fee_query"] = extra_query
-    found["hits"] = hits[:k]
+    found = retrieve(query, index, embed_fn, k=k)
+    found["hits"] = [hit for hit in found["hits"] if citable_chunk(hit)]
+    found["fee_query"] = None
     found["category"] = category
     found["situation"] = situation
     found["role_type"] = role_type

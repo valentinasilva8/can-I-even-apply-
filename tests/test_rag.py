@@ -60,31 +60,32 @@ def test_query_is_built_from_category_situation_and_role_not_the_posting():
     assert "https://studyinthestates.dhs.gov/cpt" in messages[1]["content"]
     assert "2026-12-04" in messages[1]["content"]
     assert "Do not use a job posting" in GUIDANCE_SYSTEM
+    assert "Do not mention the $100,000 H-1B payment or the $103,265 fee." in GUIDANCE_SYSTEM
+    assert "include one claim" not in GUIDANCE_SYSTEM
 
 
-def test_fee_query_is_added_only_for_sponsorship_categories():
-    from app.rag.prompts import FEE_QUERY, fee_query_for
+def test_retrieval_does_not_ask_for_the_h1b_fee():
     from app.rag.retrieve import retrieve_for_classifier
 
-    assert fee_query_for("citizenship_or_clearance_required") is None
-    assert fee_query_for("no_sponsorship_offered") == FEE_QUERY
-    assert POSTING not in FEE_QUERY
     calls = {"n": 0}
 
     def embed(texts):
         calls["n"] += 1
+        assert "100,000" not in texts[0]
+        assert "103,265" not in texts[0]
         return _embed(texts)
 
     found = retrieve_for_classifier(
         _index(), embed, "no_sponsorship_offered", "OPT", "full_time", k=8,
     )
-    assert calls["n"] == 2
-    assert found["fee_query"] == FEE_QUERY
+    assert calls["n"] == 1
+    assert found["fee_query"] is None
+    assert "100,000" not in found["query"]
     closed = retrieve_for_classifier(
         _index(), embed, "citizenship_or_clearance_required", "OPT", "full_time", k=4,
     )
     assert closed["fee_query"] is None
-    assert calls["n"] == 3
+    assert calls["n"] == 2
 
 
 def test_search_returns_the_nearest_chunk_with_citation_fields():
@@ -120,6 +121,13 @@ def test_citation_check_drops_unknown_and_mismatched_claims():
         "citation fields do not match the retrieved chunk",
         "claim does not point to a retrieved chunk",
     ]
+    fee = check_citations([
+        {"text": "The $100,000 payment is not being collected.", "chunk_id": "opt-000"},
+        {"text": "A $103,265 fee is only a proposal.", "chunk_id": "opt-000"},
+        {"text": "OPT is permission to work.", "chunk_id": "opt-000"},
+    ], retrieved)
+    assert [c["text"] for c in fee["claims"]] == ["OPT is permission to work."]
+    assert {c["reason"] for c in fee["rejected"]} == {"the guidance card does not mention this fee"}
 
 
 def test_explainer_keeps_only_cited_claims():
@@ -235,3 +243,14 @@ def test_shipped_corpus_matches_its_embeddings():
         assert chunk["title"]
         assert chunk["fetch_date"]
         assert chunk["text"]
+    from app.notes import LOTTERY_NOTE
+    from app.rag.corpus_filter import FEE_ONLY_PAGES, mentions_excluded_fee
+    assert "17.8%" in LOTTERY_NOTE
+    raw_lines = (ROOT / "data" / "corpus" / "chunks.jsonl").read_text().splitlines()
+    assert len(raw_lines) == len(index.chunks)
+    for line in raw_lines:
+        chunk = json.loads(line)
+        assert not mentions_excluded_fee(chunk["text"])
+        assert chunk["page_id"] not in FEE_ONLY_PAGES
+    for page_id in FEE_ONLY_PAGES:
+        assert not (ROOT / "data" / "corpus" / "pages" / f"{page_id}.md").is_file()

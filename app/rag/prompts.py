@@ -17,7 +17,7 @@ Rules:
 - Do not say whether the student can apply. Do not guess what an employer will do.
 - Do not use a job posting. You do not have one.
 - If the excerpts do not support a point, leave it out.
-- If an excerpt states whether the $100,000 H-1B payment is being collected, or how wage level I is treated in cap selection, include one claim for that excerpt.
+- Do not mention the $100,000 H-1B payment or the $103,265 fee.
 - Do not add a claim that only says to ask a DSO. The card already says that.
 """
 
@@ -69,28 +69,6 @@ DEFAULT_FOCUS = "F-1 practical training, OPT, CPT, STEM OPT, and H-1B."
 
 def focus_for(category: str) -> str:
     return QUERY_FOCUS.get(category or "", DEFAULT_FOCUS)
-
-
-# Second query, used only for categories where H-1B cost or the lottery matters.
-# It does not contain the posting. D-096, PROPOSED.
-FEE_QUERY = (
-    "H-1B $100,000 payment, whether it applies to a change of status inside the United States, "
-    "the proposed additional cap-subject fee, and wage level I in the weighted H-1B selection."
-)
-
-FEE_CATEGORIES = frozenset({
-    "excludes_f1_students",
-    "no_sponsorship_offered",
-    "authorized_to_work_only",
-    "explicitly_welcomes",
-    "silent",
-})
-
-
-def fee_query_for(category: str) -> str | None:
-    if category in FEE_CATEGORIES:
-        return FEE_QUERY
-    return None
 
 
 def build_query(category: str, situation: str, role_type: str) -> str:

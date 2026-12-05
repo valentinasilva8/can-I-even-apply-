@@ -989,3 +989,26 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: D-034 builds the query from the classifier output, and the posting is untrusted. Keeping the explainer out of the card module leaves the card schema to the worker who owns it.
 - Evidence: app/rag/prompts.py; app/rag/explain.py; app/rag/after_classifier.py; config.prod.yaml.
 - Tradeoff or risk: The claims explain the official rules for the situation. They do not quote the posting. The card writer has to place them. Until the schema has the fields, the UI cannot show them.
+<<<<<<< HEAD
+=======
+
+### D-100: Guidance and alternatives use the card's field names
+- Date: 2026-12-05
+- Status: PROPOSED
+- Supersedes: the chart shape in D-098, and the field names guessed in D-099. The ranking rule in D-098 stays.
+- Decision: Suggested employers are `Alternative` rows: employer_name, role_family, state, level_i_filings, new_employment_filings (Level I filings that are also new employment), years_label, why, and `LOTTERY_NOTE` from `app/notes.py` when Level I filings are shown. The chart is the card's Level I bar chart, one bar per suggested employer, and only when there are two or more. It does not include the current employer. Kept guidance claims are `GuidanceCitation` rows: url, page_title, fetch_date, quoted_claim, chunk_id. `guidance_summary` is those claims joined. `NO_RECORD_NOTE` is imported from `app/notes.py` and is not copied. The card schema is not edited.
+- Options considered: keep a grouped chart that includes the current employer and ask the schema to change; invent a citation when retrieval returns nothing.
+- Why: D-085 already defines the object the page renders. A test builds these parts onto a card fixture and validates the card.
+- Evidence: tests/test_card_parts.py; app/schemas/card.py; app/notes.py.
+- Tradeoff or risk: `guidance` cannot be empty, and the card has no skip flag, so a CLOSED verdict that skips retrieval still cannot fill the card from this step alone. The alternatives note (a filing history is not a promise, plus `NO_RECORD_NOTE`) has no field. A CLOSED card omits history, so that note is not on the card.
+
+### D-101: The guidance card does not mention the H-1B fee amounts
+- Date: 2026-12-05
+- Status: PROPOSED
+- Supersedes: D-026. D-041 stays. The lottery note on entry-level counts is unchanged.
+- Decision: The guidance card does not mention the $100,000 payment or the $103,265 fee. Three pages that are only about those amounts are out of the corpus: the proposed fee rule (`fr-h1b-fee-proposed`, 19 chunks), the USCIS proclamation alert (`uscis-proclamation`, 2 chunks), and the USCIS H-1B FAQ about that payment (`uscis-h1b-faq`, 3 chunks). Chunks on pages that also cover other rules are not citable when they state either amount: `fr-proclamation-11069-001`, `fr-proclamation-11069-004`, `fr-proclamation-11069-006`, `fr-proclamation-11069-007`, `uscis-h1b-000` through `uscis-h1b-004`, `uscis-h1b-010`, `uscis-h1b-cap-000`, `uscis-h1b-cap-012`, `uscis-weighted-selection-001`, and `uscis-weighted-selection-002`. A claim that names either amount is dropped. Retrieval uses one query and does not ask for the payment. `LOTTERY_NOTE` in `app/notes.py` still shows on Level I counts.
+- Options considered: keep the fee pages and instruct the model not to quote them; leave D-026 in force.
+- Why: The card explains practical training and the entry-level lottery note. It does not explain the fee litigation or the proposed cap fee.
+- Evidence: data/corpus/meta.json; app/rag/corpus_filter.py; app/rag/prompts.py; app/guardrails.py; tests/test_rag.py.
+- Tradeoff or risk: The card does not say whether the $100,000 payment is being collected, or that $103,265 is only a proposal. The 17.8 percent sentence in the proclamation is in a chunk that also names the $100,000 payment, so that chunk is not cited. The lottery note still states 17.8 percent on the counts.
+>>>>>>> f69c51c (Stop the guidance card from citing the H-1B fee amounts.)

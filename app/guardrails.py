@@ -6,6 +6,14 @@ import re
 
 MAX_POSTING_CHARS = 20000
 
+# D-101. The guidance card does not mention these amounts. D-041's lottery note is not checked here.
+_FEE_AMOUNT = re.compile(r"\$100,000|\$103,265|\b100,000\b|\b103,265\b")
+
+
+def mentions_excluded_fee(text: str) -> bool:
+    """True when the text names the $100,000 payment or the $103,265 fee."""
+    return bool(_FEE_AMOUNT.search(text or ""))
+
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
@@ -56,6 +64,13 @@ def check_citations(claims, retrieved) -> dict:
             continue
         text = str(claim.get("text") or "").strip()
         cid = str(claim.get("chunk_id") or "").strip()
+        if mentions_excluded_fee(text):
+            rejected.append({
+                "text": text,
+                "chunk_id": cid,
+                "reason": "the guidance card does not mention this fee",
+            })
+            continue
         if not text or cid not in by_id:
             rejected.append({
                 "text": text,
