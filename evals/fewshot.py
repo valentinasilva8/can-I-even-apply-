@@ -223,25 +223,65 @@ def build_pool(rows: list[dict] | None = None, split: dict | None = None) -> dic
     }
 
 
+SUBSET_SIZE = 8
+SUBSET_SEED = 43
+SUBSET_NOTE = (
+    "PROPOSED (D-087). Each run uses 8 of the 12 pool sentences, not the same 12 reordered. "
+    "Seed 43. Every run keeps the first pool sentence of every label, plus both sentences "
+    "for two labels. Those extra labels rotate, so each label is doubled in exactly one run."
+)
+
+
+def stratified_subsets(pool: dict, n_runs: int = 3, size: int = SUBSET_SIZE,
+                       seed: int = SUBSET_SEED) -> list[dict]:
+    """Three different 8-of-12 subsets, stratified by label.
+
+    The pool has two sentences per label. A subset of 8 keeps one sentence from every
+    label and a second sentence from two labels. The extra labels are a rotation of a
+    seed-43 shuffle, so the three subsets differ and every label is doubled once.
+    """
+    by_label: dict[str, list[str]] = {}
+    for ex in pool["examples"]:
+        by_label.setdefault(ex["category"], []).append(ex["id"])
+    missing = [label for label in LABELS if len(by_label.get(label, [])) != 2]
+    if missing:
+        raise ValueError(f"stratified subsets need two pool sentences per label, got a gap at {missing}")
+    if size != len(LABELS) + 2 or len(LABELS) != n_runs * 2:
+        raise ValueError("this rotation assumes 6 labels, 3 runs, and 8 sentences")
+    label_order = list(LABELS)
+    random.Random(seed).shuffle(label_order)
+    pool_order = [ex["id"] for ex in pool["examples"]]
+    runs = []
+    for index in range(n_runs):
+        extras = [label_order[index], label_order[index + n_runs]]
+        chosen = {by_label[label][0] for label in LABELS}
+        for label in extras:
+            chosen.add(by_label[label][1])
+        ordered = [i for i in pool_order if i in chosen]
+        if len(ordered) != size:
+            raise ValueError(f"run {index} has {len(ordered)} sentences, expected {size}")
+        runs.append({
+            "run_index": index,
+            "order": "stratified subset, extras: " + ", ".join(extras),
+            "extra_labels": extras,
+            "pool_ids": ordered,
+        })
+    signatures = {tuple(sorted(run["pool_ids"])) for run in runs}
+    if len(signatures) != n_runs:
+        raise ValueError("the three subsets are not different")
+    return runs
+
+
 def build_sets(pool: dict) -> dict:
-    """Three fixed orders of the same pool (D-033). Run 0 file order, run 1 reversed, run 2 rotated by 3."""
-    ids = [ex["id"] for ex in pool["examples"]]
-    if len(ids) < 3:
-        raise ValueError("the pool needs at least 3 examples so the three run orders can differ")
-    orders = [
-        (0, "file order", ids),
-        (1, "reversed", list(reversed(ids))),
-        (2, "rotated by 3", ids[3:] + ids[:3]),
-    ]
+    """Three different subsets of the pool (D-087). Not three orders of the same 12."""
     return {
         "status": "PROPOSED",
-        "decision": "D-080",
-        "note": NOTE,
+        "decision": "D-087",
+        "seed": SUBSET_SEED,
+        "subset_size": SUBSET_SIZE,
+        "note": SUBSET_NOTE,
         "pool_file": "evals/datasets/fewshot_pool.proposed.json",
-        "runs": [
-            {"run_index": index, "order": name, "pool_ids": order}
-            for index, name, order in orders
-        ],
+        "runs": stratified_subsets(pool),
     }
 
 

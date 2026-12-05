@@ -5,7 +5,7 @@
   python -m evals.run_evals --full        sentence eval, full postings, and planted.csv
 
 Methods: keywords only, LLM only, and LLM plus the rule combiner.
-LLM + critic + 3-run consistency is Phase 3 and is reported as not run.
+The 3-run consistency check is evals/run_phase3.py. The critic was cut (D-086).
 Real and planted rows are scored separately. Sentence rows and full postings are scored separately.
 """
 import argparse

@@ -1,0 +1,28 @@
+{
+  "run_id": "20261205T232527Z-sentences-low-gemini-4-hydrogen",
+  "phase3": "model",
+  "model": "gemini-4-hydrogen",
+  "effort": "low",
+  "when_et": "2026-12-05 06:34 PM ET",
+  "n_rows": 132,
+  "sentence_set": true,
+  "n_complete": 132,
+  "llm_status": "called",
+  "cost_usd": 0.763866,
+  "december_cost_usd": null,
+  "mean_latency_s": 4.183,
+  "macro_f1": 1.0,
+  "verdict_accuracy": 1.0,
+  "false_open": {
+    "count": 0,
+    "denominator": 126,
+    "rate": 0.0
+  },
+  "missed_hard_blocks": {
+    "count": 0,
+    "denominator": 11,
+    "rate": 0.0,
+    "ids": []
+  },
+  "disagreement": null
+}

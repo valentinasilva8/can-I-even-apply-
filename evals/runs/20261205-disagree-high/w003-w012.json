@@ -1,0 +1,23 @@
+{
+  "rows": [
+    "w003",
+    "w012"
+  ],
+  "model": "gemini-3.8-flash",
+  "run_index": 1,
+  "effort": "high",
+  "low_categories": {
+    "w003": [
+      "no_sponsorship_offered",
+      "silent",
+      "no_sponsorship_offered"
+    ],
+    "w012": [
+      "no_sponsorship_offered",
+      "silent",
+      "no_sponsorship_offered"
+    ]
+  },
+  "low_verdict": "UNCLEAR",
+  "result": "The high-effort rerun of run 1 did not return. w003 timed out at 120 seconds four times. w012 timed out at 70 seconds. The three categories still disagree, so the verdict stays UNCLEAR."
+}

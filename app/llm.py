@@ -129,14 +129,16 @@ def _tool_calls(message):
 
 
 def complete(cfg, step, messages, reasoning_effort=None, response_schema=None, *,
-             schema_name="classification", tools=None, tool_choice=None):
+             schema_name="classification", tools=None, tool_choice=None, skip_pace=False):
     """One chat call. Returns text, token counts, cost, and latency. Does not retry.
 
     The classifier retries once on its own when the JSON does not match the schema.
+    skip_pace is for a parallel fan-out that already waited once for the whole group.
     """
     import litellm
 
-    _pace(cfg)
+    if not skip_pace:
+        _pace(cfg)
     llm, _route = _llm(cfg)
     model = model_name(cfg, step)
     kwargs = {

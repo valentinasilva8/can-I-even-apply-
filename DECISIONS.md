@@ -894,3 +894,33 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: The required route is fixed SQL (D-008, D-030). A follow-up has to stay cheap, and one noisy client should not spend the whole day's budget on a single instance.
 - Evidence: app/ask_budget.py; app/llm.py; app/main.py; config.yaml.example; tests/test_history_api.py; tests/test_text2sql.py.
 - Tradeoff or risk: The estimate can be higher than the real bill, so a cheap call is refused when the price row is missing or the day's remaining room is smaller than the estimate. Another instance does not see this instance's count. The question is capped at 1000 characters and the estimate is deliberately high.
+
+### D-086: Critic cut
+- Date: 2026-12-04
+- Status: ACCEPTED
+- Supersedes: the critic part of D-010 and the Phase 3 critic step. D-033 (consistency) stays.
+- Decision: Critic cut. Run 2 reached 196/196 without it, so it could not show a measurable gain, and it adds a model call and latency to every check.
+- Options considered: keep the critic and measure it against run 2.
+- Why: Valentina accepted this on 2026-12-04. Run 2 was already 196/196 with no critic, so a critic run could not show a gain, and every check would pay an extra model call.
+- Evidence: evals/runs/20261203T234029Z-full; PLAN.md section 5.
+- Tradeoff or risk: A later drop in accuracy has no second model arguing the opposite verdict.
+
+### D-087: Each consistency run uses a different 8-of-12 subset
+- Date: 2026-12-04
+- Status: PROPOSED
+- Supersedes: the three-orders file named in D-080 (`evals/datasets/fewshot_sets.json`). D-033 stays. The pool and the system prompt do not change.
+- Decision: The three consistency runs no longer reuse the same 12 examples in a different order. Each run keeps the first pool-order sentence of every label and adds the second sentence of two labels. The extras rotate by a seed-43 shuffle of the six labels, so each label is doubled in exactly one run. Every run has 8 examples, every label appears in every run, and the order inside a run follows the pool. The three calls run in parallel. If the effective categories differ, or any run fails to parse, the verdict is UNCLEAR. The eval reports the disagreement rate.
+- Options considered: keep reordering the same 12 examples; drop to one run.
+- Why: Reordering the same 12 examples did not make the runs differ, so disagreement could not be measured. Different membership can.
+- Evidence: evals/fewshot.py; evals/datasets/fewshot_sets.json; evals/runs/20261204T225903Z-consistency. Disagreement rate 2/196 (w003 and w012). Run 0 matched gold on both, and the 3-run verdict became UNCLEAR. The one-call verdict accuracy stayed 196/196.
+- Tradeoff or risk: Each run sees fewer examples than run 2, so a single run can be less accurate than 196/196. Disagreement then becomes UNCLEAR instead of a wrong verdict.
+
+### D-102: Low effort is the default
+- Date: 2026-12-05
+- Status: PROPOSED
+- Supersedes: the effort rule in D-024, and the sentence in D-087 that returns UNCLEAR as soon as the three subset runs disagree. The 8-of-12 subsets in D-087 stay.
+- Decision: Low effort is the default. High effort runs only when the 3 subset runs disagree: rerun the disagreeing runs at high, and return UNCLEAR only if they still disagree.
+- Options considered: keep D-024, which picks high or low from the pre-scan on every row; leave D-087 as written, so every disagreement is UNCLEAR with no high rerun.
+- Why: All-low matched run 2 at 196/196, with no false OPEN and no missed hard block. A full high-effort pass did not finish. High effort is reserved for the runs that disagree.
+- Evidence: evals/runs/20261205T003126Z-effort-low (196/196, mean 2.31s, table $0.8008). On w003 and w012 the low categories were no_sponsorship_offered, silent, and no_sponsorship_offered, gold was no_sponsorship_offered, and the low verdict was UNCLEAR. The high-effort rerun of the disagreeing run (index 1, gemini-3.8-flash) did not return: w003 timed out at 120 seconds four times, and w012 timed out at 70 seconds. The three categories still disagree, so both stay UNCLEAR. evals/runs/20261205-disagree-high/w003-w012.json. Code: app/pipeline/classifier.py, app/pipeline/consistency.py.
+- Tradeoff or risk: w003 and w012 stay UNCLEAR. A high call that times out does not resolve the row.
