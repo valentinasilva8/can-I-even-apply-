@@ -832,7 +832,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-085: The UI card is one pydantic model, served from fixtures
 - Date: 2026-12-04
-- Status: PROPOSED
+- Status: ACCEPTED
+- Accepted: 2026-12-05 by Valentina.
 - Updated: 2026-12-04, after review of the card-contract pull request. Still PROPOSED.
 - Updated: 2026-12-04, after a second review. Still PROPOSED. Shared note constants and an optional role-family and state line.
 - Decision: `app/schemas/card.py` defines `Card`, the one object the page renders. It carries the verdict, evidence quote and source, platform-only note, situation warnings, history strength line, optional history numbers, optional Vega-Lite charts, alternatives, an alternatives comparison chart when there are 2 or more, guidance citations (URL, page title, fetch date, quoted claim, and chunk_id), reasoning effort, 3-run agreement, and cost and latency. A disagreement across the 3 runs must be UNCLEAR. History purpose is `explains_wording`, `context`, or `skipped`. OPEN uses `explains_wording`. NOT MENTIONED and UNCLEAR use `context`. CLOSED uses `skipped`, and history and charts must be null. A CLOSED card shows alternatives instead. When the employer is not found, history.found is false, with no counts, no SOC codes, and no charts, and the no-record note is shown. Charts are required on every non-CLOSED card when the employer is found, including OPEN, OPEN WITH RISK, and UNCLEAR. The trend is the employer overall (all roles, all states, FY2023 to FY2026, Level I as its own series). When a role family and a single state are known, context_line gives that Level I count. When either is missing, the line says the charts cover all roles and all states. The wage chart is the role family nationally, and falls back to all roles when that family has fewer than 10 filings. The title says which scope it is and names the fiscal years. `LOTTERY_NOTE` and `NO_RECORD_NOTE` live in `app/notes.py`. The card and `app/data/history.py` both import them. The model rejects any field whose name contains "fein". `GET /fixtures/cards/{name}` returns a JSON fixture and does not call a model or the database. It is registered only when config `env` is `local` or `dev` and the file is not the in-image config. Cloud Run, which loads config.prod.yaml, does not expose the route.
@@ -843,7 +844,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-088: Every non-CLOSED verdict with a found employer gets history and charts
 - Date: 2026-12-05
-- Status: PROPOSED
+- Status: ACCEPTED
+- Accepted: 2026-12-05 by Valentina.
 - Decision: The router is plain code and the orchestrator cannot drop it (D-030). A CLOSED verdict skips history and charts. The required tool is alternatives, named here and deferred to Phase 5. Every other verdict asks for history, the trend, and the wage chart. explicitly_welcomes, no_sponsorship_offered, and UNCLEAR are not a separate no-chart route. When the employer is not found, history.found is false, there are no counts and no charts, and the no-record note is shown (D-085). The trend is the employer overall, all roles and all states, FY2023 to FY2026, with Level I as its own series. The wage chart is the role family nationally when that family has at least 10 filings, and all roles otherwise. The title says which scope it is and names the fiscal years. When a role family and one state are known, the context line gives the Level I count for the last two fiscal years (D-077). When either is missing, the line says the charts cover all roles and all states. The lottery note is the shared sentence in D-092. Preferred clearance (mandatory false, verdict not CLOSED) is still treated as silent. Weak history adds alternatives on the route except for a welcome, a no-sponsorship line, and UNCLEAR. Guidance stays on the route except for UNCLEAR, and both guidance and alternatives are still deferred to Phase 5.
 - Options considered: keep a light route with numbers and no charts for a welcome, a no-sponsorship line, and UNCLEAR; let the model choose which charts to draw.
 - Why: D-085 requires the trend and the wage chart on every non-CLOSED card when the employer is found, including OPEN, OPEN WITH RISK, and UNCLEAR. The main numbers stay on fixed SQL (D-008).
@@ -852,7 +854,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-089: Role families, matched on the title, not on company boilerplate
 - Date: 2026-12-05
-- Status: PROPOSED
+- Status: ACCEPTED
+- Accepted: 2026-12-05 by Valentina.
 - Decision: Role families are matched by phrase, with no model call. data: soc6 15-2051 Data Scientists, 15-2041 Statisticians, 15-2031 Operations Research Analysts. software: 15-1252 Software Developers, 15-1251 Computer Programmers, 15-1253 Software Quality Assurance Analysts and Testers, 15-1254 Web Developers. research: 15-1221 Computer and Information Research Scientists. accountants and auditors: 13-2011. financial analysts: 13-2051. management analysts: 13-1111. market research analysts: 13-1161. civil engineers: 17-2051. mechanical engineers: 17-2141. electrical engineers: 17-2071. The longest matching phrase wins. On a tie, the family listed first wins. The classifier returns role_title. That title is matched when it is present. role_text is the same kind of title when the caller used that name. The posting is read only when there is no title. Sections headed About the company, benefits, compensation, or a similar company line are skipped, and equal-opportunity sentences are skipped. "About the job" is kept. An explicit role_family id wins. An unknown id is an error and does not guess. History still runs on all roles. No match means the wage chart is all roles and the context line does not name a role or a state count.
 - Options considered: ask the model to pick a SOC code; scan the whole posting even when a title is present; treat "About the job" as company boilerplate.
 - Why: The card numbers stay on fixed SQL (D-008). A phrase in an About-the-company paragraph is not the role being hired.
@@ -861,7 +864,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-090: Text2SQL reads one CTE and may only ask for a bar or a line
 - Date: 2026-12-05
-- Status: PROPOSED
+- Status: ACCEPTED
+- Accepted: 2026-12-05 by Valentina.
 - Decision: POST /ask is the follow-up path. The model writes one SQLite SELECT against employer_lca. The module prepends a CTE that selects an explicit column list (no employer_fein) from lca where family_id is the matched family and visa_class is H-1B, then runs the model SQL. There is no outer LIMIT. The row cap is ReadOnlyDB.query, so a truncated result stays visible. The validator blanks comments and single-quoted strings, requires one statement that starts with SELECT, forbids write and schema keywords (including WITH, INTO, and sqlite_master), and rejects any other table name on a word boundary so employer_lca does not count as a read of lca. A query that mentions employer_fein is rejected. The model returns JSON with sql, chart, x, y, and note. chart is bar, line, or none. The Vega-Lite spec is built in code and validated before it is returned. A mark outside that whitelist keeps the rows and sets chart_error. An empty sql means the model declined. One call, no retry, reasoning_effort low. The question is untrusted, wrapped in a question tag, and capped at 1000 characters. "This year" means the latest fiscal year in the database. h_1b_dependent and willful_violator are not columns (D-029). A line is allowed only when x is fiscal_year or source_quarter. An entry-level mention in the question or the SQL adds the lottery note from app/notes.py (D-092). The call is refused when the estimate is over $5 or the instance limits in D-093 are already used.
 - Options considered: let the model return a Vega-Lite spec; wrap the model SQL in SELECT * FROM (...) LIMIT N, which hid truncation; retry once on bad SQL.
 - Why: Fixed SQL already covers the card (D-008). A model-written spec could add transforms, layers, or a URL. One call keeps the follow-up inside the budget (D-093).
@@ -870,7 +874,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-091: Optional tools cannot drop the required route
 - Date: 2026-12-05
-- Status: PROPOSED
+- Status: ACCEPTED
+- Accepted: 2026-12-05 by Valentina.
 - Decision: After the required route has run, the model may add only nearby_state, compare_company, or extra_slice. All three run fixed SQL. The model cannot remove a required tool, skip history when the route ran it, turn history on when the route skipped it, or change the verdict. nearby_state and extra_slice are rejected when history was skipped. compare_company is allowed on a CLOSED posting and looks up a different employer. nearby_state changes the card only when some neighboring state has filings greater than zero. The orchestrator runs when the student writes a follow-up note, and on every NOT MENTIONED card. Other verdicts stay on fixed SQL unless the caller sets run_orchestrator. Each orchestrator run on this instance is counted. The log records the share of runs that made a tool call and the share that changed the card, for the D-035 honesty check. Guidance and alternatives stay on the required list with status deferred, phase 5. The LLM tie-breaker in D-048 is not wired. The 0.6 cutoff still decides not_found.
 - Options considered: let the model pick any tool, including dropping history; call the orchestrator on every verdict; add the D-048 tie-breaker in this phase.
 - Why: D-030 says the route is code. NOT MENTIONED is the card where a comparison is most useful, and a typed note is a request. The rates have to be real counts if a README mentions them (D-035).
@@ -879,7 +884,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-092: Lottery note text, one state, and the neighbor list
 - Date: 2026-12-05
-- Status: PROPOSED
+- Status: ACCEPTED
+- Accepted: 2026-12-05 by Valentina.
 - Decision: LOTTERY_NOTE and NO_RECORD_NOTE live in app/notes.py. History and the card import them. They are not copied. The lottery sentence is: "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections." It is on the history block and on the charts whenever a found employer is shown, because those charts include Level I (D-041, D-085). A state is used only when the text names exactly one US state, or the caller passed one. Full names are matched first, longer names first, so West Virginia is not also Virginia. Postal codes count only as two uppercase letters after a comma or a space, so the words "or" and "in" do not match. An explicit state wins over the posting. Neighbors are a fixed list of shared borders. Arizona does not list Colorado, because a corner is not a border. Alaska and Hawaii have no neighbors.
 - Options considered: keep a second copy of the sentence in the history module; count the Arizona-Colorado corner as a border; accept any two-letter word as a state.
 - Why: D-085 owns the sentence. Two copies would drift. A two-state posting should not pick one of them.
@@ -888,7 +894,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-093: /ask has an instance budget, and a call over $5 is refused
 - Date: 2026-12-05
-- Status: PROPOSED
+- Status: ACCEPTED
+- Accepted: 2026-12-05 by Valentina.
 - Decision: POST /ask calls the model once, after two checks. The price-table estimate uses 8000 input tokens and 2000 output tokens. A missing price refuses the call and does not invoke the model. If that estimate is over $5, the call is refused. config ask.max_calls_per_hour and ask.daily_cap_usd are per process, not shared across Cloud Run instances. The shipped values are 30 calls an hour and $2 a day. Going over either limit returns a short error and does not call the model. The day is a UTC date. A missing ask key adds no extra limit. The orchestrator is priced as 4000 input tokens and 800 output tokens and uses the same $5 check. It runs only in the cases in D-091. An over-budget orchestrator leaves the required card in place and sets orchestrator_error. At the config price for gemini-3.8-flash ($1.50 per million input tokens and $7.50 per million output tokens), one text2sql call is about $0.027 and 15 calls are about $0.41.
 - Options considered: one shared counter for every instance; refuse the call with the raw exception; count a refused call against the hour.
 - Why: The required route is fixed SQL (D-008, D-030). A follow-up has to stay cheap, and one noisy client should not spend the whole day's budget on a single instance.
@@ -907,7 +914,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-087: Each consistency run uses a different 8-of-12 subset
 - Date: 2026-12-04
-- Status: PROPOSED
+- Status: ACCEPTED
+- Accepted: 2026-12-05 by Valentina.
 - Supersedes: the three-orders file named in D-080 (`evals/datasets/fewshot_sets.json`). D-033 stays. The pool and the system prompt do not change.
 - Decision: The three consistency runs no longer reuse the same 12 examples in a different order. Each run keeps the first pool-order sentence of every label and adds the second sentence of two labels. The extras rotate by a seed-43 shuffle of the six labels, so each label is doubled in exactly one run. Every run has 8 examples, every label appears in every run, and the order inside a run follows the pool. The three calls run in parallel. If the effective categories differ, or any run fails to parse, the verdict is UNCLEAR. The eval reports the disagreement rate.
 - Options considered: keep reordering the same 12 examples; drop to one run.
@@ -917,7 +925,8 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 
 ### D-102: Low effort is the default
 - Date: 2026-12-05
-- Status: PROPOSED
+- Status: ACCEPTED
+- Accepted: 2026-12-05 by Valentina.
 - Supersedes: the effort rule in D-024, and the sentence in D-087 that returns UNCLEAR as soon as the three subset runs disagree. The 8-of-12 subsets in D-087 stay.
 - Decision: Low effort is the default. High effort runs only when the 3 subset runs disagree: rerun the disagreeing runs at high, and return UNCLEAR only if they still disagree.
 - Options considered: keep D-024, which picks high or low from the pre-scan on every row; leave D-087 as written, so every disagreement is UNCLEAR with no high rerun.
@@ -935,3 +944,67 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: D-085 already defines the object the page renders. A test builds these parts onto a card fixture and validates the card. Valentina approved the schema change so a CLOSED card can skip retrieval and a card with alternatives can show the note.
 - Evidence: tests/test_card.py; tests/fixtures/cards/; app/schemas/card.py; app/notes.py.
 - Tradeoff or risk: A CLOSED card that skips retrieval shows the skip reason instead of a citation. The alternatives note is the same sentence on every card that lists employers.
+
+### D-094: Guidance corpus adds two Federal Register documents
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: The offline corpus is 21 official pages fetched on 2026-12-04. It adds the Federal Register full text of Proclamation 11069 (91 FR 60497, document 2026-19554) and the proposed $103,265 H-1B fee rule (91 FR 54817, document 2026-17324). Those two documents are not on the USCIS, Study in the States, ICE, or DOL pages in the corpus. Columbia ISSO pages are not included: each returned HTTP 403 from a Cloudflare check, not a login page.
+- Options considered: stay inside USCIS, DHS, DOL, ICE, and ISSO only; add the Federal Register documents so the 17.8 percent figure and the proposed fee can be cited; paste ISSO text from a search snippet after the fetch failed.
+- Why: D-041 and D-026 need a source for the 17.8 percent figure and for the proposed fee. The fetched USCIS pages state the court block on the $100,000 payment and the change-of-status exception. They do not state 17.8 percent. The Federal Register index as of 2026-12-03 listed the $103,265 item as a proposed rule and a correction, not a final rule. ISSO text was not saved because the script did not receive the article.
+- Evidence: data/corpus/meta.json; data/corpus/fetch_report.json; data/corpus/pages/fr-proclamation-11069.md; data/corpus/pages/uscis-h1b.md; results/phase5_fee_recheck.md.
+- Tradeoff or risk: Federal Register is outside the agency list in D-042. If this entry is rejected, drop those two pages and do not state 17.8 percent or $103,265 unless a chunk supports them. The ISSO omission drops Columbia-specific CPT guidance. A later fetch that gets past Cloudflare can add those four URLs.
+
+### D-095: How guidance pages are cut into chunks
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: Each saved page is plain text with the URL, title, and fetch date in front matter. A page longer than 24,000 characters is cut at a paragraph break and marked truncated. Chunks are about 1,400 characters with a 200-character overlap. A fragment under 280 characters is merged into a neighbor. Site banners ("Skip to main content", the .gov notice) and navigation lists are dropped before chunking. Embeddings use gemini-embedding-2 at default settings, with no task type and no dimension override (D-056).
+- Options considered: one chunk per page; token-based chunks; a retrieval task type on the embedding call.
+- Why: The shipped corpus is 21 pages, 174 chunks, and 54,785 embedding tokens (API count), about $0.011. That is too large to paste on every request, which is what makes the retrieval real. Default embedding settings keep the dev route and the Vertex route comparable.
+- Evidence: data/corpus/meta.json; offline/corpus_text.py; offline/embed_corpus.py.
+- Tradeoff or risk: The cap cuts the long H-1B, cap-season, and proposed-fee pages, so a fact that appears only later in those pages is not retrievable. Overlap can repeat a sentence in two chunks.
+
+### D-096: Retrieval uses the situation query plus a fee query
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: After the classifier, retrieval embeds a query built from the category, the situation, and the role type, and keeps the top 5 chunks. For every category except citizenship_or_clearance_required, it also embeds one fixed query about the $100,000 payment, change of status inside the United States, the proposed cap-subject fee, and wage level I, and adds the top 3 chunks from that query. Citizenship and clearance skip the fee query (D-034). CLOSED verdicts other than mandatory citizenship or clearance skip retrieval entirely. The posting text is not part of either query.
+- Options considered: one query only; raise the single top-k until fee pages appear; always run the fee query, including for citizenship.
+- Why: A situation query ranks CPT and OPT pages first. The fee and lottery pages sat around rank 40 to 70 on an OPT query, so a single top-8 list never reached them. The extra query costs one short embedding call.
+- Evidence: results/phase5_retrieval_spots.json; app/rag/prompts.py; app/rag/retrieve.py; tests/test_rag.py.
+- Tradeoff or risk: The fee chunks take three seats that could have been more OPT or CPT text. The fixed query is not tuned per situation.
+
+### D-097: A claim must cite a chunk retrieved for this request
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: The explainer may return only a chunk_id. The citation check drops any claim whose chunk_id is not in the chunks retrieved for this request, including a chunk that exists in the corpus but was not retrieved. URL, title, and fetch date are copied from that chunk. If the model also sends a URL, title, or date and it disagrees with the chunk, the claim is dropped. Dropped sentences are not shown. A JSON parse failure returns no claims.
+- Options considered: trust a URL written by the model; reject the whole answer when one claim fails; allow a citation to any corpus chunk.
+- Why: The model can name an official-looking URL it was not given. Copying the fields from the retrieved chunk makes the card match the file that was fetched.
+- Evidence: app/guardrails.py; app/rag/explain.py; tests/test_rag.py.
+- Tradeoff or risk: The check does not prove the sentence is entailed by the chunk, only that it points at a retrieved chunk. A fluent sentence can still overstate the page.
+
+### D-098: Similar employers are a stricter Level I record in the same role and state
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: Alternatives run for CLOSED, OPEN WITH RISK, and UNCLEAR. A similar employer is a different family with H-1B filings in the same soc6 list and the same worksite state, in the last two fiscal years in the database (the same window as history strength). It must have strictly more Level I filings than the current employer on that slice, and at least 3 H-1B filings on that slice. Rank is Level I, then Level I new employment, then family name. At most 5 are returned. The numbers on the chart are recomputed with company_history. The chart is a Vega-Lite grouped bar of Level I filings and Level I new employment, and it includes the current employer when one was matched. No column named employer_fein is read.
+- Options considered: rank by the history-strength label only; require the strong threshold (10 Level I and 5 new); show alternatives for NOT MENTIONED when history is weak (D-030).
+- Why: "Stronger entry-level history" is a comparison with this employer, not a fixed label. The minimum of 3 filings is the same floor as "some history," so a single Level I filing is not listed. The verdicts are the ones requested for this phase. D-030's weak-history case for a silent posting can call the same function later.
+- Evidence: app/data/alternatives.py; app/charts.py; tests/test_alternatives.py.
+- Tradeoff or risk: An employer with 11 Level I filings is listed above one with 4, even when both would be "strong" or neither would. The test database is a fixture, not the 4-year file. A role family with no soc6 codes returns no employers.
+
+### D-099: The guidance explainer does not see the posting
+- Date: 2026-12-04
+- Status: PROPOSED
+- Decision: Guidance is model step `guidance` (gemini-3.8-flash, same id as the card step). The prompt receives the situation, the category, the role type, and the retrieved excerpts. It does not receive the job posting. The call is refused before it is sent if the price-table estimate is over $5. app/pipeline, the templates, the static files, and the card schema were not changed. The pipeline should call `app.rag.after_classifier.run_after_classifier` after the verdict combiner. The card needs fields for `guidance.claims` (text, chunk_id, url, title, fetch_date) and `alternatives` (employers, current, chart). Those fields are not in the card schema yet.
+- Options considered: put the explainer in the card writer; pass the posting into the prompt so the wording can quote the employer.
+- Why: D-034 builds the query from the classifier output, and the posting is untrusted. Keeping the explainer out of the card module leaves the card schema to the worker who owns it.
+- Evidence: app/rag/prompts.py; app/rag/explain.py; app/rag/after_classifier.py; config.prod.yaml.
+- Tradeoff or risk: The claims explain the official rules for the situation. They do not quote the posting. The card writer has to place them. Until the schema has the fields, the UI cannot show them.
+
+### D-101: The guidance card does not mention the H-1B fee amounts
+- Date: 2026-12-05
+- Status: PROPOSED
+- Supersedes: D-026. D-041 stays. The lottery note on entry-level counts is unchanged.
+- Decision: The guidance card does not mention the $100,000 payment or the $103,265 fee. Three pages that are only about those amounts are out of the corpus: the proposed fee rule (`fr-h1b-fee-proposed`, 19 chunks), the USCIS proclamation alert (`uscis-proclamation`, 2 chunks), and the USCIS H-1B FAQ about that payment (`uscis-h1b-faq`, 3 chunks). Chunks on pages that also cover other rules are not citable when they state either amount: `fr-proclamation-11069-001`, `fr-proclamation-11069-004`, `fr-proclamation-11069-006`, `fr-proclamation-11069-007`, `uscis-h1b-000` through `uscis-h1b-004`, `uscis-h1b-010`, `uscis-h1b-cap-000`, `uscis-h1b-cap-012`, `uscis-weighted-selection-001`, and `uscis-weighted-selection-002`. A claim that names either amount is dropped. Retrieval uses one query and does not ask for the payment. `LOTTERY_NOTE` in `app/notes.py` still shows on Level I counts.
+- Options considered: keep the fee pages and instruct the model not to quote them; leave D-026 in force.
+- Why: The card explains practical training and the entry-level lottery note. It does not explain the fee litigation or the proposed cap fee.
+- Evidence: data/corpus/meta.json; app/rag/corpus_filter.py; app/rag/prompts.py; app/guardrails.py; tests/test_rag.py.
+- Tradeoff or risk: The card does not say whether the $100,000 payment is being collected, or that $103,265 is only a proposal. The 17.8 percent sentence in the proclamation is in a chunk that also names the $100,000 payment, so that chunk is not cited. The lottery note still states 17.8 percent on the counts.

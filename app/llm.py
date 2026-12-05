@@ -173,3 +173,68 @@ def complete(cfg, step, messages, reasoning_effort=None, response_schema=None, *
         "cost_usd": cost_usd(cfg, model, counts),
         **counts,
     }
+
+
+def estimate_tokens(text: str) -> int:
+    """Rough input size used only to decide whether a call is over the stop. Not a bill."""
+    return max(1, len(text or "") // 4)
+
+
+def _embedding_counts(usage) -> dict:
+    counts = usage_counts(usage)
+    if counts["input_tokens"]:
+        return counts
+    if usage is None:
+        return counts
+    total = usage.get("total_tokens") if isinstance(usage, dict) else getattr(usage, "total_tokens", 0)
+    counts["input_tokens"] = int(total or 0)
+    return counts
+
+
+def embed_texts(cfg, texts, step="embedding"):
+    """Embed a list of strings. Same route, price table, and budget check as a chat call.
+
+    Production uses the vertex_ai route (D-044). Cost comes from the config price table.
+    The call is not sent when the estimate is missing or over the budget.
+    """
+    import litellm
+
+    texts = list(texts)
+    model = model_name(cfg, step)
+    if not texts:
+        return {"vectors": [], "model": model, "latency_s": 0.0, "cost_usd": 0.0,
+                "input_tokens": 0, "output_tokens": 0}
+    ensure_budget(cfg, step, 1, sum(estimate_tokens(text) for text in texts), 0)
+    _pace(cfg)
+    llm, _route = _llm(cfg)
+    started = time.time()
+    resp = litellm.embedding(
+        model=model,
+        input=texts,
+        timeout=llm.get("timeout_seconds", 60),
+        **route_kwargs(cfg),
+    )
+    rows = list(resp.data or [])
+
+    def index_of(row, fallback):
+        if isinstance(row, dict):
+            return int(row.get("index", fallback))
+        return int(getattr(row, "index", fallback))
+
+    def vector_of(row):
+        if isinstance(row, dict):
+            return list(row["embedding"])
+        return list(row.embedding)
+
+    ordered = sorted(enumerate(rows), key=lambda pair: index_of(pair[1], pair[0]))
+    vectors = [vector_of(row) for _, row in ordered]
+    if len(vectors) != len(texts):
+        raise RuntimeError(f"embedding API returned {len(vectors)} vectors for {len(texts)} inputs")
+    counts = _embedding_counts(getattr(resp, "usage", None))
+    return {
+        "vectors": vectors,
+        "model": model,
+        "latency_s": time.time() - started,
+        "cost_usd": cost_usd(cfg, model, counts),
+        **counts,
+    }

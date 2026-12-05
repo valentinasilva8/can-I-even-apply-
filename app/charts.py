@@ -4,6 +4,7 @@ Code builds every spec. The follow-up path may only ask for a bar or a line.
 Anything else is rejected before it is returned.
 """
 from app.data.history import LOTTERY_NOTE
+from app.schemas.card import build_alternatives_spec
 
 VEGA_SCHEMA = "https://vega.github.io/schema/vega-lite/v5.json"
 MARKS = ("bar", "line")
@@ -257,3 +258,16 @@ def followup_chart(choice, columns, rows, employer, years_label, mentions_entry_
     title = f"{y} by {x_field}, {years_label}"
     spec = _spec(description, title, values, chart, x_field, x_field, x_type, y, y, sort=sort)
     return _chart("followup", what, years_label, spec, lottery=mentions_entry_level)
+
+
+def alternatives_chart(employers, title: str) -> dict | None:
+    """One Level I bar per suggested employer.
+
+    employers: dicts with employer_name and level_i_filings, already in chart order.
+    Returns {"spec": ...} for Card.alternatives_chart, or None when fewer than two
+    employers are listed. The card shows a chart only in that case.
+    """
+    if len(employers) < 2:
+        return None
+    return {"spec": build_alternatives_spec(employers, title)}
+
