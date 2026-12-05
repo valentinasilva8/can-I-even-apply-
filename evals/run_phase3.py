@@ -64,6 +64,12 @@ def over_cap(usd: float, cap: float = SPEND_CAP) -> bool:
     return usd > cap
 
 
+def billing_blocked(text: str) -> bool:
+    """True when the API refused the call because the account cannot pay."""
+    lowered = (text or "").lower()
+    return "paymentrequired" in lowered or "prepayment credits" in lowered or " 402" in f" {lowered}"
+
+
 def _prices(cfg, model: str) -> tuple[float, float]:
     table = (cfg.get("prices") or {}).get(model)
     if not table:
@@ -222,6 +228,8 @@ def run_consistency(rows, cfg, out_dir: Path, done_ids: set[str]):
             item["llm_error"] = _safe_error(exc)
             _append(path, item)
             print(f"{item['id']} error {item['llm_error']}", flush=True)
+            if billing_blocked(item["llm_error"]):
+                return "stopped: Gemini API returned 402, prepayment credits are depleted"
             continue
         clf0 = clfs[0]
         only = combine(silent_prescan(), clf0, row["situation"], row["history_strength"], row["role_type"])
@@ -285,6 +293,8 @@ def run_single(rows, cfg, out_dir: Path, done_ids: set[str], effort_override: st
             item["llm_error"] = _safe_error(exc)
             _append(path, item)
             print(f"{item['id']} error {item['llm_error']}", flush=True)
+            if billing_blocked(item["llm_error"]):
+                return "stopped: Gemini API returned 402, prepayment credits are depleted"
             continue
         only = combine(silent_prescan(), clf, row["situation"], row["history_strength"], row["role_type"])
         both = combine(rule, clf, row["situation"], row["history_strength"], row["role_type"])

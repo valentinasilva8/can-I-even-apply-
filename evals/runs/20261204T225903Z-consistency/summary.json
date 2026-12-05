@@ -1,0 +1,33 @@
+{
+  "run_id": "20261204T225903Z-consistency",
+  "phase3": "consistency",
+  "model": "gemini-3.8-flash",
+  "effort": "dynamic",
+  "when_et": "2026-12-04 07:31 PM ET",
+  "n_rows": 196,
+  "n_complete": 196,
+  "llm_status": "called",
+  "cost_usd": 3.840874,
+  "december_cost_usd": 1.920437,
+  "mean_latency_s": 8.163,
+  "macro_f1": 1.0,
+  "verdict_accuracy": 1.0,
+  "false_open": {
+    "count": 0,
+    "denominator": 185,
+    "rate": 0.0
+  },
+  "missed_hard_blocks": {
+    "count": 0,
+    "denominator": 14,
+    "rate": 0.0,
+    "ids": []
+  },
+  "disagreement": {
+    "rows": 196,
+    "disagree": 2,
+    "rate": 0.01020408163265306,
+    "errors_when_disagree": 0,
+    "errors_when_agree": 0
+  }
+}
