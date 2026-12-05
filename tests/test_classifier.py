@@ -67,6 +67,7 @@ def test_prompt_rules_are_general_and_do_not_name_eval_rows():
     assert "Work authorization (if applicable)" in text
     assert "verify identity and eligibility to work" in text
     assert "future or different role" in text
+    assert "role_title is the job title" in text
     for rid in ("r017", "r011", "c041", "r023"):
         assert rid not in text
     from evals.fewshot import build_split

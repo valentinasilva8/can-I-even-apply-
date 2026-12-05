@@ -1,4 +1,4 @@
-"""Fixed SQL for wage levels and the extra history slices the charts and tools use (D-008, D-085).
+"""Fixed SQL for wage levels and the extra history slices the charts and tools use (D-008, D-085, D-088).
 
 Values are parameters. The only text that changes is the number of placeholders.
 """

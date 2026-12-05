@@ -1,4 +1,4 @@
-"""Text2SQL for follow-up questions only (D-008, D-023, D-087).
+"""Text2SQL for follow-up questions only (D-008, D-023, D-090).
 
 The model writes one SELECT against employer_lca. That name is a CTE this module
 prepends, limited to the matched family's certified H-1B rows. The model never

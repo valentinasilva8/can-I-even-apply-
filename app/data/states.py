@@ -1,4 +1,4 @@
-"""Worksite state parsing and a fixed neighbor list (D-089, PROPOSED).
+"""Worksite state parsing and a fixed neighbor list (D-092, PROPOSED).
 
 A chart that names a state is built only when the text names exactly one state.
 Two states, or none, means no state filter, so the role-and-state chart is omitted.
@@ -151,6 +151,17 @@ def canonical_state(value):
     if upper in ABBR:
         return upper
     return extract_state(text)
+
+
+def state_name(value):
+    """'IL' or 'Illinois' -> 'Illinois'. Unknown -> ''."""
+    abbr = canonical_state(value)
+    if not abbr:
+        return ""
+    for name, code in STATE_NAMES:
+        if code == abbr:
+            return name
+    return ""
 
 
 def neighbors(state):

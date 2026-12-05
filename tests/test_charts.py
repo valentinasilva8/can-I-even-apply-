@@ -6,10 +6,10 @@ import pytest
 from app.charts import ChartRejected, followup_chart, validate_spec
 from app.data.db import ReadOnlyDB
 from app.data.history import LOTTERY_NOTE, company_history
-from app.data.trend import wage_breakdown
-from app.pipeline.history_card import build_charts
+from app.notes import NO_RECORD_NOTE
 from app.pipeline.orchestrator import run_history
 from app.data.matcher import Matcher
+from app.schemas.card import NO_ROLE_STATE_LINE, Card, ChartSpecs, HistoryNumbers
 from tests.conftest import REAL_DB
 
 
@@ -21,65 +21,65 @@ def _full_card(tiny_db, **req):
     return run_history(db, Matcher(db), body)
 
 
-def test_trend_wage_and_role_state_on_the_tiny_db(tiny_db):
+def _series(spec, name):
+    return [row["filings"] for row in spec["data"]["values"] if row["series"] == name]
+
+
+def test_trend_and_wage_match_the_card_contract_on_the_tiny_db(tiny_db):
     card = _full_card(tiny_db)
     assert card["strength"] == "strong entry-level history"
     assert card["show_strength_line"] is True
     assert card["numbers"]["filings"] == 12  # data roles, not all 15
     assert card["numbers"]["level_i"] == 12
     assert card["lottery_note"] == LOTTERY_NOTE
-    assert "OPT and CPT" in card["note"]
-    assert card["role_state_sentence"] == "12 entry-level filings for data roles in NY in FY2025 to FY2026."
-    ids = [c["id"] for c in card["charts"]]
-    assert ids == ["trend", "wage_levels", "role_state"]
-    for chart in card["charts"]:
-        validate_spec(chart["spec"])
-        assert chart["lottery_note"] == LOTTERY_NOTE
-        assert "FY2025 to FY2026" in chart["spec"]["description"]
-        assert "Counts" in chart["spec"]["description"]
-        assert "17.8%" in chart["spec"]["description"]
-    trend = card["charts"][0]
-    certified = [r for r in trend["spec"]["data"]["values"] if r["series"] == "Certified H-1B LCAs"]
-    level_i = [r for r in trend["spec"]["data"]["values"] if "Level I" in r["series"]]
-    assert [r["filings"] for r in certified] == [3, 12]
-    assert [r["filings"] for r in level_i] == [0, 12]
-    assert trend["spec"]["mark"] == "line"
-    wage = card["charts"][1]
-    assert [r["filings"] for r in wage["spec"]["data"]["values"]] == [12, 0, 0, 0]
-    assert "Filtered to data roles" in wage["spec"]["description"]
-    assert wage["spec"]["mark"] == "bar"
+    assert card["note"] == NO_RECORD_NOTE
+    history = HistoryNumbers.model_validate(card["history"])
+    charts = ChartSpecs.model_validate(card["charts"])
+    assert history.wage_scope == "role family"
+    assert history.role_family_state_level_i == 12
+    assert _series(charts.trend.spec, "All certified") == [0, 0, 3, 12]
+    assert _series(charts.trend.spec, "Level I") == [0, 0, 0, 12]
+    assert charts.trend.spec["mark"]["type"] == "bar"
+    assert [row["filings"] for row in charts.wage_levels.spec["data"]["values"]] == [12, 0, 0, 0]
+    assert "data roles" in charts.wage_levels.spec["title"]
+    assert "Acme filed 12 entry-level (Level I) H-1Bs for data roles in New York in FY2025 to FY2026." == charts.context_line
+    assert "17.8%" in charts.trend.spec["description"]
 
 
 def test_wage_chart_uses_all_roles_when_nothing_matches(tiny_db):
     card = _full_card(tiny_db, role_family="", role_text="office manager", state="")
     assert card["role_family"] is None
-    assert card["charts_omitted"] == ["role_state"]
-    wage = next(c for c in card["charts"] if c["id"] == "wage_levels")
-    assert [r["filings"] for r in wage["spec"]["data"]["values"]] == [12, 3, 0, 0]
-    assert "No role family matched" in wage["spec"]["description"]
+    history = HistoryNumbers.model_validate(card["history"])
+    charts = ChartSpecs.model_validate(card["charts"])
+    assert history.wage_scope == "all roles"
+    assert history.role_family_filings == 0
+    assert charts.context_line == NO_ROLE_STATE_LINE
+    assert [row["filings"] for row in charts.wage_levels.spec["data"]["values"]] == [12, 3, 0, 0]
 
 
-def test_light_history_has_numbers_and_no_charts(tiny_db):
-    card = _full_card(tiny_db, category="explicitly_welcomes", verdict="OPEN")
-    assert card["depth"] == "light"
-    assert card["charts"] == []
-    assert card["show_strength_line"] is True
-    assert card["numbers"]["level_i"] == 12
-    assert card["lottery_note"] == LOTTERY_NOTE
+def test_welcome_and_unclear_still_include_charts(tiny_db):
+    welcome = _full_card(tiny_db, category="explicitly_welcomes", verdict="OPEN")
+    unclear = _full_card(tiny_db, category="silent", verdict="UNCLEAR")
+    assert welcome["depth"] == "full" and welcome["charts"]["trend"]["spec"]
+    assert unclear["charts"]["wage_levels"]["spec"]
+    assert welcome["show_strength_line"] is True
+    assert welcome["numbers"]["level_i"] == 12
+    assert welcome["lottery_note"] == LOTTERY_NOTE
 
 
-def test_two_states_omit_the_role_state_chart(tiny_db):
+def test_two_states_omit_the_role_and_state_line(tiny_db):
     posting = "Data science intern. Offices in New York and California."
     card = _full_card(tiny_db, state="", posting=posting, role_family="")
     assert card["state"] is None
     assert card["role_family"]["id"] == "data"
-    assert "role_state" in card["charts_omitted"]
+    assert card["charts"]["context_line"] == NO_ROLE_STATE_LINE
 
 
 def test_closed_skips_history(tiny_db):
     card = _full_card(tiny_db, category="excludes_f1_students", verdict="CLOSED")
     assert card["history_skipped"] is True
-    assert card["charts"] == []
+    assert card["charts"] is None
+    assert card["history"] is None
     assert card["numbers"] is None
     assert card["show_strength_line"] is False
     assert card["lottery_note"] is None
@@ -130,7 +130,7 @@ def test_no_fein_in_chart_json(tiny_db):
 
 
 @pytest.mark.skipif(not REAL_DB.exists(), reason="data/lca.db not built")
-def test_grainger_charts_match_an_independent_count():
+def test_grainger_history_and_charts_validate_on_a_card():
     db = ReadOnlyDB(REAL_DB)
     matcher = Matcher(db)
     posting = (REAL_DB.parent / "examples" / "postings" / "grainger_ds_intern.txt").read_text()
@@ -138,31 +138,27 @@ def test_grainger_charts_match_an_independent_count():
         "employer": "Grainger",
         "category": "authorized_to_work_only",
         "verdict": "OPEN WITH RISK",
+        "role_title": "Data Science Intern",
         "posting": posting,
     })
     assert card["employer"]["family_name"] == "Grainger"
     assert card["state"] == "IL"
     assert card["role_family"]["id"] == "data"
-    assert card["depth"] == "full"
-    assert "FY2023 to FY2026" in card["charts"][0]["spec"]["description"]
-    history = company_history(db, card["employer"]["family_id"], card["role_family"]["soc6"], "IL")
-    trend = card["charts"][0]["spec"]["data"]["values"]
-    certified = sum(r["filings"] for r in trend if r["series"] == "Certified H-1B LCAs")
-    assert certified == history["all_roles"]["totals"]["filings"]
-    wage = wage_breakdown(db, card["employer"]["family_id"], history["years"], card["role_family"]["soc6"])
-    shown = [r["filings"] for r in card["charts"][1]["spec"]["data"]["values"]]
-    assert shown == [row["filings"] for row in wage["levels"]]
-    sentence = card["role_state_sentence"]
-    assert sentence.startswith(str(card["charts"][2]["sentence"].split()[0]))
-    assert "data roles in IL" in sentence
+    history = HistoryNumbers.model_validate(card["history"])
+    charts = ChartSpecs.model_validate(card["charts"])
+    counted = company_history(db, card["employer"]["family_id"], card["role_family"]["soc6"], "IL")
+    certified = sum(row["filings"] for row in charts.trend.spec["data"]["values"] if row["series"] == "All certified")
+    assert certified == counted["all_roles"]["totals"]["filings"]
+    assert "data roles" in charts.context_line and "Illinois" in charts.context_line
+    assert charts.lottery_note == LOTTERY_NOTE
+    fixture = json.loads((REAL_DB.parent.parent / "tests" / "fixtures" / "cards" / "open_with_risk.json").read_text())
+    fixture["employer_name"] = history.family_name
+    fixture["role_title"] = "Data Science Intern"
+    fixture["history_strength"] = card["strength"]
+    fixture["history_strength_line"] = f"History strength: {card['strength']}."
+    fixture["history"] = history.model_dump(mode="json")
+    fixture["charts"] = charts.model_dump(mode="json")
+    validated = Card.model_validate(fixture)
+    assert validated.history.family_name == "Grainger"
+    assert validated.charts.trend.spec["title"].startswith("Certified H-1B LCAs for Grainger")
     assert "employer_fein" not in json.dumps(card)
-
-
-def test_build_charts_uses_the_history_slice_for_role_state(tiny_db):
-    db = ReadOnlyDB(tiny_db)
-    history = company_history(db, 1, ["15-2051"], "NY", years=[2025, 2026])
-    wage = wage_breakdown(db, 1, [2025, 2026], ["15-2051"])
-    role = {"id": "data", "label": "data roles", "soc6": ("15-2051",)}
-    charts, omitted = build_charts(history, wage, "Acme", role, "NY", [2025, 2026])
-    assert omitted == []
-    assert charts[2]["sentence"].startswith("12 entry-level filings for data roles in NY")

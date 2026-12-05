@@ -1,4 +1,4 @@
-"""Optional tools. Each one runs fixed SQL. None of them writes a query from the model (D-088)."""
+"""Optional tools. Each one runs fixed SQL. None of them writes a query from the model (D-091)."""
 from app.data.history import LOTTERY_NOTE, WEAK, company_history, format_years
 from app.data.states import canonical_state, neighbors
 from app.data.trend import WAGE_LEVELS, level_i_by_state, slice_count

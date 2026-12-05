@@ -1,9 +1,13 @@
-"""Role families for the history card (D-086, PROPOSED).
+"""Role families for the history card (D-089, PROPOSED).
 
-A role family is a fixed list of soc6 codes. history.py already accepts that list.
-Matching is phrase lookup, not an LLM call, so the card numbers stay on fixed SQL.
-No match means the wage chart uses all roles and the role-and-state chart is omitted.
+A role family is a fixed list of soc6 codes. Matching is phrase lookup, not a model call.
+The role title is matched when one is available. The posting is used only when there is no title,
+and company boilerplate in that posting is ignored.
+No match means the wage chart uses all roles and the context line does not name a role.
 """
+import re
+
+from app.pipeline.prescan import is_eeo_sentence, sentences
 
 # Longer phrases win. On a tie, the family listed first wins.
 ROLE_FAMILIES = (
@@ -50,10 +54,64 @@ ROLE_FAMILIES = (
         "soc_titles": ("Computer and Information Research Scientists",),
         "phrases": ("research scientist", "applied scientist"),
     },
+    {
+        "id": "accountants",
+        "label": "accountants and auditors",
+        "soc6": ("13-2011",),
+        "soc_titles": ("Accountants and Auditors",),
+        "phrases": ("accountant", "auditor", "accounting"),
+    },
+    {
+        "id": "financial",
+        "label": "financial analysts",
+        "soc6": ("13-2051",),
+        "soc_titles": ("Financial and Investment Analysts",),
+        "phrases": ("financial analyst", "finance analyst", "investment analyst"),
+    },
+    {
+        "id": "management",
+        "label": "management analysts",
+        "soc6": ("13-1111",),
+        "soc_titles": ("Management Analysts",),
+        "phrases": ("management analyst", "management consultant"),
+    },
+    {
+        "id": "market",
+        "label": "market research analysts",
+        "soc6": ("13-1161",),
+        "soc_titles": ("Market Research Analysts and Marketing Specialists",),
+        "phrases": ("market research", "marketing specialist"),
+    },
+    {
+        "id": "civil",
+        "label": "civil engineers",
+        "soc6": ("17-2051",),
+        "soc_titles": ("Civil Engineers",),
+        "phrases": ("civil engineer",),
+    },
+    {
+        "id": "mechanical",
+        "label": "mechanical engineers",
+        "soc6": ("17-2141",),
+        "soc_titles": ("Mechanical Engineers",),
+        "phrases": ("mechanical engineer",),
+    },
+    {
+        "id": "electrical",
+        "label": "electrical engineers",
+        "soc6": ("17-2071",),
+        "soc_titles": ("Electrical Engineers",),
+        "phrases": ("electrical engineer",),
+    },
 )
 
-# Role phrases are read from this many characters when the caller did not pass a role title.
-ROLE_TEXT_CHARS = 500
+# "About the job" is the role. "About Grainger" is the company.
+_KEEP_HEADING = re.compile(r"^about the (job|role|team|position)\b", re.I)
+_BOILER_HEADING = re.compile(
+    r"^(about\b|who we are|our company|our story|equal (employment )?opportunity|"
+    r"eeo\b|benefits|rewards and benefits|compensation)\b",
+    re.I,
+)
 
 
 def family_by_id(family_id):
@@ -82,20 +140,48 @@ def match_role_family(text):
     return best
 
 
-def role_source(role_text, posting):
-    if (role_text or "").strip():
-        return role_text
-    return (posting or "")[:ROLE_TEXT_CHARS]
+def _heading(line):
+    text = (line or "").strip()
+    if not text or len(text) > 80 or not text.endswith(":"):
+        return None
+    return text[:-1].strip()
 
 
-def resolve_role(role_text="", posting="", role_family_id=""):
-    """Returns (family or None, error). An unknown id is an error and does not guess."""
+def posting_without_boilerplate(text):
+    """Posting text with company sections and equal-opportunity sentences removed."""
+    kept = []
+    skipping = False
+    for line in (text or "").splitlines():
+        heading = _heading(line)
+        if heading is not None:
+            if _KEEP_HEADING.match(heading):
+                skipping = False
+            elif _BOILER_HEADING.match(heading):
+                skipping = True
+            else:
+                skipping = False
+            continue
+        if not skipping:
+            kept.append(line)
+    body = "\n".join(kept)
+    return " ".join(sent for sent in sentences(body) if not is_eeo_sentence(sent))
+
+
+def resolve_role(role_title="", posting="", role_family_id="", role_text=""):
+    """Returns (family or None, error). An unknown id is an error and does not guess.
+
+    role_title wins. role_text is the same kind of title when the caller used that name.
+    The posting is read only when both are empty, and company boilerplate is not matched.
+    """
     if (role_family_id or "").strip():
         fam = family_by_id(role_family_id.strip())
         if fam is None:
             return None, f"unknown role family: {role_family_id.strip()}"
         return fam, ""
-    return match_role_family(role_source(role_text, posting)), ""
+    title = (role_title or role_text or "").strip()
+    if title:
+        return match_role_family(title), ""
+    return match_role_family(posting_without_boilerplate(posting)), ""
 
 
 def glossary_text():

@@ -97,6 +97,24 @@ def test_extra_slice_uses_fixed_sql_and_rejects_a_bad_year(tiny_db):
     assert card["numbers"]["filings"] == 12
 
 
+def test_orchestrator_log_counts_a_tool_call_that_changes_the_card(tiny_db):
+    from app.pipeline.orchestrator import reset_orchestrator_log
+
+    reset_orchestrator_log()
+
+    def choose(summary, note):
+        return [{"name": "compare_company", "arguments": {"employer_name": "Beta"}}], None
+
+    card = _run(tiny_db, choose, student_note="Compare this with Beta.")
+    snap = card["orchestrator_log"]
+    assert snap["runs"] == 1
+    assert snap["with_tool_call"] == 1
+    assert snap["changed_card"] == 1
+    assert snap["tool_call_rate"] == 1.0
+    assert snap["changed_card_rate"] == 1.0
+    reset_orchestrator_log()
+
+
 def test_over_budget_chooser_leaves_the_required_card(tiny_db):
     def choose(summary, note):
         raise CostLimit("estimated $9.00 is over $5.00")

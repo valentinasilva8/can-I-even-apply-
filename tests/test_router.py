@@ -5,15 +5,18 @@ from app.pipeline.router import plan_route, with_weak_alternatives
 from app.data.history import WEAK, SOME, STRONG
 
 
+CHARTS = ["trend", "wage_levels"]
+
+
 @pytest.mark.parametrize("category,verdict,mandatory,depth,history,charts", [
     ("citizenship_or_clearance_required", "CLOSED", True, "skip", True, []),
     ("excludes_f1_students", "CLOSED", True, "skip", True, []),
-    ("explicitly_welcomes", "OPEN", True, "light", False, []),
-    ("no_sponsorship_offered", "OPEN WITH RISK", True, "light", False, []),
-    ("authorized_to_work_only", "OPEN WITH RISK", True, "full", False, ["trend", "wage_levels", "role_state"]),
-    ("silent", "NOT MENTIONED", True, "full", False, ["trend", "wage_levels", "role_state"]),
-    ("citizenship_or_clearance_required", "NOT MENTIONED", False, "full", False, ["trend", "wage_levels", "role_state"]),
-    ("silent", "UNCLEAR", True, "light", False, []),
+    ("explicitly_welcomes", "OPEN", True, "full", False, CHARTS),
+    ("no_sponsorship_offered", "OPEN WITH RISK", True, "full", False, CHARTS),
+    ("authorized_to_work_only", "OPEN WITH RISK", True, "full", False, CHARTS),
+    ("silent", "NOT MENTIONED", True, "full", False, CHARTS),
+    ("citizenship_or_clearance_required", "NOT MENTIONED", False, "full", False, CHARTS),
+    ("silent", "UNCLEAR", True, "full", False, CHARTS),
 ])
 def test_route_by_branch(category, verdict, mandatory, depth, history, charts):
     route = plan_route(category, verdict, mandatory=mandatory)
@@ -38,8 +41,9 @@ def test_weak_full_history_adds_alternatives_and_some_does_not():
     assert "history" in weak["required"] and "history" in some["required"]
 
 
-def test_light_route_does_not_add_alternatives_when_weak():
+def test_welcome_still_has_charts_and_does_not_add_alternatives_when_weak():
     route = plan_route("explicitly_welcomes", "OPEN")
     out = with_weak_alternatives(route, WEAK, WEAK)
-    assert out["required"] == ["history", "guidance"]
-    assert out["charts"] == []
+    assert "alternatives" not in out["required"]
+    assert out["charts"] == ["trend", "wage_levels"]
+    assert "guidance" not in plan_route("silent", "UNCLEAR")["required"]

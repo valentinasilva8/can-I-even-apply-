@@ -1,4 +1,4 @@
-"""Vega-Lite specs for the history card and for Text2SQL answers (D-025, D-085, D-087).
+"""Vega-Lite specs for the history card and for Text2SQL answers (D-025, D-085, D-090).
 
 Code builds every spec. The follow-up path may only ask for a bar or a line.
 Anything else is rejected before it is returned.

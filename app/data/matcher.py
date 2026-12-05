@@ -8,7 +8,7 @@ Upgraded from feasibility/matcher.py:
     family's H-1B filings as the popularity prior
   - the runner-up is the best candidate from a different family
   - below NOT_FOUND_BELOW the answer is "not found" (history becomes UNCLEAR), never a guess
-The LLM tie-breaker is not wired (D-088). The 0.6 cutoff still decides not_found.
+The LLM tie-breaker is not wired (D-091). The 0.6 cutoff still decides not_found.
 """
 import math
 

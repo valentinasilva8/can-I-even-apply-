@@ -13,8 +13,10 @@ from pydantic import BaseModel
 from app import smoke
 from app.config import ROOT, config_source_label, load_config
 from app.data.db import ReadOnlyDB
+from app.ask_budget import ASK
 from app.data.matcher import Matcher
-from app.data.text2sql import answer_question
+from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, answer_question
+from app.llm import estimate_cost
 from app.pipeline.orchestrator import run_history
 from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
 
@@ -116,10 +118,11 @@ class HistoryIn(BaseModel):
     situation: str = ""
     state: str = ""
     role_text: str = ""
+    role_title: str = ""
     role_family: str = ""
     posting: str = ""
     student_note: str = ""
-    # Off unless the caller asks. The required route does not need a model call (D-090).
+    # Also runs when the student writes a note, and on every NOT MENTIONED card (D-091, D-093).
     run_orchestrator: bool = False
 
 
@@ -144,4 +147,13 @@ def ask(body: AskIn):
     match = STATE["matcher"].match(body.employer)
     if match.get("status") != "found":
         return {"ok": False, "error": "employer not found", "family_id": None}
-    return answer_question(STATE["db"], match, body.question, cfg=STATE.get("cfg"))
+    cfg = STATE.get("cfg")
+    estimate = estimate_cost(cfg, "text2sql", ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS) or 0
+    blocked = ASK.refusal(cfg, estimate)
+    if blocked:
+        return {"ok": False, "error": blocked, "rows": [], "chart": None}
+    result = answer_question(STATE["db"], match, body.question, cfg=cfg)
+    usage = result.get("usage") or {}
+    if usage.get("calls"):
+        ASK.record(usage.get("cost_usd") or 0)
+    return result

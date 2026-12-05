@@ -26,7 +26,7 @@ ALLOWED = {
     "aliases": {"alias_norm", "alias_text", "family_id"},
     "dba_keys": {"dba_norm", "dba_text", "family_id", "n_h1b"},
     "meta": {"key", "value"},
-    # Text2SQL names its family filter CTE employer_lca (D-087). It is not a stored table.
+    # Text2SQL names its family filter CTE employer_lca (D-090). It is not a stored table.
     # Current SQLite authorizes the underlying lca read. This entry covers a build that
     # authorizes the CTE name instead. Alias columns such as n are not table reads.
     "employer_lca": {

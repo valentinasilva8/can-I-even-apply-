@@ -15,6 +15,8 @@ from tests.conftest import REAL_DB
 
 def test_prompt_defines_the_glossary_and_blocks_fein():
     assert "data roles: soc6 in (15-2051 Data Scientists, 15-2041 Statisticians, 15-2031 Operations Research Analysts)" in SYSTEM
+    assert "13-2011 Accountants and Auditors" in SYSTEM
+    assert "17-2071 Electrical Engineers" in SYSTEM
     assert "A filing is one row" in SYSTEM
     assert "Worker positions are total_worker_positions" in SYSTEM
     assert "Entry-level means pw_wage_level = 'I'" in SYSTEM

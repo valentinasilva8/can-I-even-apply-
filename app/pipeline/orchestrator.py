@@ -1,20 +1,29 @@
-"""Hybrid orchestrator (D-030, D-088).
+"""Hybrid orchestrator (D-030, D-091).
 
 Code runs the required route first. The model may add optional tools from a fixed list.
 It cannot drop a required tool, skip history when the route ran it, or change the verdict.
 Guidance and alternatives stay on the route and are deferred to Phase 5.
+
+The model runs when the student writes a note, and on every NOT MENTIONED card.
+Each of those runs is counted so the tool-call rate and the card-change rate can be checked (D-035).
 """
 import json
+import logging
 
 from app.data.history import WEAK, company_history, db_years
 from app.data.roles import resolve_role
 from app.data.states import canonical_state, extract_state
-from app.data.trend import wage_breakdown
 from app.guardrails import prepare_posting
 from app.llm import CostLimit, ensure_budget
 from app.pipeline.history_card import assemble
 from app.pipeline.router import plan_route, with_weak_alternatives
 from app.pipeline.tools import OPTIONAL, apply_optional, deferred_record
+from app.pipeline.verdict import NOT_MENTIONED
+
+log = logging.getLogger(__name__)
+
+# In-process counts for this instance. D-035 checks that a README claim matches these rates.
+_LOG = {"runs": 0, "with_tool_call": 0, "changed_card": 0}
 
 # Priced high on purpose. One optional-tool call stays well under $5 at the config rates.
 ESTIMATE_INPUT_TOKENS = 4000
@@ -138,6 +147,46 @@ def _parse_calls(resp):
     return out
 
 
+def orchestrator_should_run(verdict, note):
+    """A follow-up note, or a NOT MENTIONED card. Other verdicts stay on fixed SQL."""
+    if (note or "").strip():
+        return True
+    return verdict == NOT_MENTIONED
+
+
+def reset_orchestrator_log():
+    _LOG["runs"] = 0
+    _LOG["with_tool_call"] = 0
+    _LOG["changed_card"] = 0
+
+
+def orchestrator_log():
+    runs = _LOG["runs"]
+    return {
+        "runs": runs,
+        "with_tool_call": _LOG["with_tool_call"],
+        "changed_card": _LOG["changed_card"],
+        "tool_call_rate": (_LOG["with_tool_call"] / runs) if runs else 0.0,
+        "changed_card_rate": (_LOG["changed_card"] / runs) if runs else 0.0,
+    }
+
+
+def _record_orchestrator(optional):
+    """Count this run, then log the rates. A tool call is one the fixed SQL actually ran."""
+    _LOG["runs"] += 1
+    ran = [item for item in optional or [] if item.get("status") == "ok"]
+    if ran:
+        _LOG["with_tool_call"] += 1
+    if any(item.get("changed_the_card") == "yes" for item in optional or []):
+        _LOG["changed_card"] += 1
+    snapshot = orchestrator_log()
+    log.info(
+        "orchestrator runs=%s tool_call_rate=%.3f changed_card_rate=%.3f",
+        snapshot["runs"], snapshot["tool_call_rate"], snapshot["changed_card_rate"],
+    )
+    return snapshot
+
+
 def choose_with_llm(cfg, summary, note):
     """One tool-calling completion. Refuses the call when the estimate is over $5 or unpriced."""
     ensure_budget(cfg, "orchestrator", 1, ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS)
@@ -192,25 +241,33 @@ def run_history(db, matcher, req, cfg=None, chooser=None):
     mandatory = req.get("mandatory", True)
     route = plan_route(category, verdict, mandatory=mandatory)
     match = matcher.match(employer)
-    role, role_error = resolve_role(req.get("role_text") or "", req.get("posting") or "",
-                                    req.get("role_family") or "")
+    role, role_error = resolve_role(
+        role_title=req.get("role_title") or "",
+        posting=req.get("posting") or "",
+        role_family_id=req.get("role_family") or "",
+        role_text=req.get("role_text") or "",
+    )
     state = canonical_state(req.get("state")) or extract_state(req.get("posting") or "")
     years = db_years(db)
     history = None
-    wage = None
     soc = list(role["soc6"]) if role else None
-    if not route["skip_history"]:
+    if not route["skip_history"] and match.get("status") == "found":
         history = company_history(db, match.get("family_id"), soc, state, years=years)
         route = with_weak_alternatives(route, history.get("strength"), WEAK)
-        if history.get("found") and route["charts"] and years:
-            wage = wage_breakdown(db, match["family_id"], years, soc)
-    card = assemble(history, route, verdict, (match.get("family_name") or employer), role, state, years, wage)
+    elif not route["skip_history"]:
+        history = company_history(db, None, soc, state, years=years)
+    card = assemble(
+        history, route, verdict, (match.get("family_name") or employer), role, state, years,
+        db, family_id=match.get("family_id"),
+    )
     summary = _summary(route, verdict, category, match, role, state, history)
     calls = []
     usage = {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "calls": 0}
     orchestrator_error = ""
     note = req.get("student_note") or ""
+    ran_orchestrator = False
     if chooser is not None:
+        ran_orchestrator = True
         try:
             calls, extra = chooser(summary, note)
             if extra:
@@ -218,7 +275,8 @@ def run_history(db, matcher, req, cfg=None, chooser=None):
         except CostLimit as exc:
             orchestrator_error = str(exc)
             calls = []
-    elif req.get("run_orchestrator") and cfg is not None:
+    elif cfg is not None and (req.get("run_orchestrator") or orchestrator_should_run(verdict, note)):
+        ran_orchestrator = True
         try:
             calls, usage = choose_with_llm(cfg, summary, note)
         except CostLimit as exc:
@@ -246,10 +304,12 @@ def run_history(db, matcher, req, cfg=None, chooser=None):
     ran = []
     if not route["skip_history"]:
         ran.append({"name": "history", "required": True, "status": "ran", "changed_the_card": "yes" if history and history.get("found") else "no"})
-    if "trend" in route["charts"] and any(c["id"] == "trend" for c in card["charts"]):
+    charts = card.get("charts") or {}
+    if "trend" in route["charts"] and charts.get("trend"):
         ran.append({"name": "trend", "required": True, "status": "ran", "changed_the_card": "yes"})
-    if "wage_levels" in route["charts"] and any(c["id"] == "wage_levels" for c in card["charts"]):
+    if "wage_levels" in route["charts"] and charts.get("wage_levels"):
         ran.append({"name": "wage_levels", "required": True, "status": "ran", "changed_the_card": "yes"})
+    snapshot = _record_orchestrator(optional) if ran_orchestrator else orchestrator_log()
     return {
         "ok": True,
         "verdict": verdict,
@@ -262,6 +322,7 @@ def run_history(db, matcher, req, cfg=None, chooser=None):
         "optional_tools": optional,
         "extras": extras,
         "orchestrator_error": orchestrator_error,
+        "orchestrator_log": snapshot,
         "usage": usage,
         **card,
     }

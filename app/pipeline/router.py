@@ -1,13 +1,15 @@
-"""Required route for each branch. Plain code. The orchestrator cannot drop it (D-030, D-085).
+"""Required route for each branch. Plain code. The orchestrator cannot drop it (D-030, D-088).
 
 Feature A (guidance) and Feature B (alternatives) are named here and built in Phase 5.
 This phase still keeps them on the route so a later step cannot pretend they were not required.
+
+Every verdict other than CLOSED asks for history and the trend and wage charts (D-085, D-088).
+The history builder drops the charts when the employer is not found.
 """
 from app.pipeline.verdict import CLOSED, NOT_MENTIONED, UNCLEAR
 
 LIGHT_CATEGORIES = {"explicitly_welcomes", "no_sponsorship_offered"}
-FULL_CATEGORIES = {"authorized_to_work_only", "silent"}
-CLOSED_CATEGORIES = {"citizenship_or_clearance_required", "excludes_f1_students"}
+CHARTS = ["trend", "wage_levels"]
 
 
 def _skip():
@@ -21,6 +23,23 @@ def _skip():
     }
 
 
+def _with_charts(guidance, alternatives_if_weak, reason=None):
+    required = ["history", "trend", "wage_levels"]
+    if guidance:
+        required.append("guidance")
+    out = {
+        "depth": "full",
+        "skip_history": False,
+        "required": required,
+        "charts": list(CHARTS),
+        "alternatives_if_weak": alternatives_if_weak,
+        "guidance": guidance,
+    }
+    if reason:
+        out["reason"] = reason
+    return out
+
+
 def plan_route(category, verdict, mandatory=True):
     """Return the required tools and which charts to build. Does not query the database."""
     category = category or "silent"
@@ -29,47 +48,11 @@ def plan_route(category, verdict, mandatory=True):
         category = "silent"
     if verdict == CLOSED:
         return _skip()
-    # UNCLEAR is uncertainty about the posting, not a request for the full trend.
+    # A welcome or a no-sponsorship line still gets the charts. Weak history does not add alternatives.
+    light_verdict = category in LIGHT_CATEGORIES and verdict != NOT_MENTIONED
     if verdict == UNCLEAR:
-        return {
-            "depth": "light",
-            "skip_history": False,
-            "required": ["history"],
-            "charts": [],
-            "alternatives_if_weak": False,
-            "guidance": False,
-            "reason": "unclear",
-        }
-    if category in CLOSED_CATEGORIES and verdict != NOT_MENTIONED:
-        return _skip()
-    if category in LIGHT_CATEGORIES and verdict != NOT_MENTIONED:
-        return {
-            "depth": "light",
-            "skip_history": False,
-            "required": ["history", "guidance"],
-            "charts": [],
-            "alternatives_if_weak": False,
-            "guidance": True,
-        }
-    if category in FULL_CATEGORIES or verdict == NOT_MENTIONED:
-        return {
-            "depth": "full",
-            "skip_history": False,
-            "required": ["history", "trend", "wage_levels", "guidance"],
-            "charts": ["trend", "wage_levels", "role_state"],
-            "alternatives_if_weak": True,
-            "guidance": True,
-        }
-    # UNCLEAR and any other label: numbers only. They do not change the verdict.
-    return {
-        "depth": "light",
-        "skip_history": False,
-        "required": ["history"],
-        "charts": [],
-        "alternatives_if_weak": False,
-        "guidance": False,
-        "reason": "unclear_or_other",
-    }
+        return _with_charts(False, False, reason="unclear")
+    return _with_charts(guidance=True, alternatives_if_weak=not light_verdict)
 
 
 def with_weak_alternatives(route, strength, weak_label):
