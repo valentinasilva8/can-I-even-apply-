@@ -3,20 +3,20 @@
 The pipeline (owned separately) should pass the verdict, the classifier category,
 the student's situation, and the role type. This module does not read the posting.
 
-Fields the card can display, once app/schemas/card.py has room for them:
-  guidance.claims[]: text, chunk_id, url, title, fetch_date
-  guidance.rejected[]: text, chunk_id, reason (do not show these sentences)
-  guidance.chunks[]: the retrieved excerpts, with the same citation fields and score
-  alternatives.employers[]: family_id, family_name, level_i, level_i_new_employment,
-      filings, strength
-  alternatives.current: the same fields for the matched employer, or null
-  alternatives.chart: a Vega-Lite spec, or null
-  alternatives.note: the sentence that a filing history is not a promise
+Card fields this step fills, from app/schemas/card.py:
+  guidance[]: url, page_title, fetch_date, quoted_claim, chunk_id
+  guidance_summary: the kept claims, joined
+  alternatives[]: employer_name, role_family, state, level_i_filings,
+      new_employment_filings, years_label, why, lottery_note
+  alternatives_chart: {"spec": ...} when there are 2 or more alternatives, else null
+
+The card has no field for a skipped retrieval, for rejected claims, or for the
+alternatives note. Those stay on this result and are not copied onto the card.
 No field here is employer_fein.
 """
 from app.data.alternatives import alternatives_for_verdict
 from app.pipeline.verdict import CLOSED
-from app.rag.explain import explain
+from app.rag.explain import citations_for_card, explain, guidance_summary_for_card
 from app.rag.retrieve import TOP_K, retrieve_for_classifier
 
 # D-034: skip retrieval on CLOSED unless the card needs a source for the rule.
@@ -38,6 +38,7 @@ def run_after_classifier(
     db=None,
     family_id=None,
     role_soc6=None,
+    role_family=None,
     state=None,
     years=None,
     cfg=None,
@@ -96,10 +97,13 @@ def run_after_classifier(
             guidance["output_tokens"] = written.get("output_tokens") or 0
         elif explain_guidance:
             guidance["reason"] = "Chunks were retrieved. No explainer was configured."
+    guidance["citations"] = citations_for_card(guidance["claims"])
+    guidance["summary"] = guidance_summary_for_card(guidance["citations"])
 
     alternatives = None
     if db is not None:
         alternatives = alternatives_for_verdict(
-            db, verdict, family_id=family_id, role_soc6=role_soc6, state=state, years=years,
+            db, verdict, family_id=family_id, role_soc6=role_soc6, role_family=role_family,
+            state=state, years=years,
         )
     return {"guidance": guidance, "alternatives": alternatives}

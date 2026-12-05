@@ -67,4 +67,35 @@ def explain(situation, category, role_type, chunks, cfg=None, complete_fn=None) 
     return checked
 
 
-__all__ = ["explain", "guidance_step", "parse_guidance", "BudgetExceeded"]
+def citations_for_card(claims) -> list[dict]:
+    """Accepted claims as GuidanceCitation fields. URL, title, and date already come from the chunk."""
+    citations = []
+    for claim in claims or []:
+        citations.append({
+            "url": claim.get("url"),
+            "page_title": claim.get("title") or claim.get("page_title"),
+            "fetch_date": claim.get("fetch_date"),
+            "quoted_claim": claim.get("text") or claim.get("quoted_claim"),
+            "chunk_id": claim.get("chunk_id"),
+        })
+    return citations
+
+
+def guidance_summary_for_card(citations) -> str:
+    """The card's guidance_summary is the kept claims, in order."""
+    parts = []
+    for citation in citations or []:
+        if isinstance(citation, dict):
+            text = citation.get("quoted_claim") or ""
+        else:
+            text = getattr(citation, "quoted_claim", "") or ""
+        text = str(text).strip()
+        if text:
+            parts.append(text)
+    return " ".join(parts)
+
+
+__all__ = [
+    "explain", "guidance_step", "parse_guidance", "BudgetExceeded",
+    "citations_for_card", "guidance_summary_for_card",
+]

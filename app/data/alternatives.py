@@ -3,19 +3,19 @@
 Same role family (a list of soc6 codes) and same worksite state. "Stronger entry-level
 history" means more Level I H-1B filings than the current employer in the recent fiscal
 years, using the same recent window and the same Level I definition as history.py.
-Numbers shown on the chart are recomputed with company_history so they match the card.
+Numbers are recomputed with company_history. Each row is an Alternative for the card.
+The chart is one Level I bar per suggested employer, and only when there are two or more.
 """
 import re
 
 from app.charts import alternatives_chart
 from app.data.history import (
-    NO_RECORD_NOTE,
     RECENT_YEARS,
     SOME_MIN_FILINGS,
     company_history,
     db_years,
-    strength,
 )
+from app.notes import LOTTERY_NOTE, NO_RECORD_NOTE
 
 TOP_N = 5
 _SOC6 = re.compile(r"^\d{2}-\d{4}$")
@@ -37,7 +37,6 @@ def _empty(reason, **extra):
         "note": NOTE,
         "employers": [],
         "current": None,
-        "comparison": [],
         "chart": None,
         "years": [],
         "state": extra.get("state"),
@@ -73,17 +72,45 @@ def _recent_totals(hist, years):
     }
 
 
-def _row(hist, totals, is_current, years):
-    # Strength for this chart is the role-and-state slice, not all states.
-    label, _reason = strength(hist.get("same_role_same_state"), years)
+def _role_label(db, codes, state, years, role_family):
+    given = (role_family or "").strip()
+    if given:
+        return given
+    sql = f"""
+SELECT soc_title
+FROM lca
+WHERE visa_class = 'H-1B'
+  AND worksite_state = ?
+  AND fiscal_year IN ({_marks(len(years))})
+  AND soc6 IN ({_marks(len(codes))})
+  AND soc_title IS NOT NULL
+  AND TRIM(soc_title) != ''
+GROUP BY soc_title
+ORDER BY COUNT(*) DESC, soc_title ASC
+LIMIT 1
+"""
+    row = db.one(sql, (state, *years, *codes))
+    if row and str(row[0]).strip():
+        return str(row[0]).strip()
+    return ", ".join(codes)
+
+
+def _alternative(name, totals, role_family, state, years_label):
+    level_i = int(totals["level_i"])
+    new_employment = int(totals["level_i_new_employment"])
+    employer_name = (name or "").strip() or "Unknown employer"
     return {
-        "family_id": hist["family_id"],
-        "family_name": hist.get("family_name"),
-        "level_i": totals["level_i"],
-        "level_i_new_employment": totals["level_i_new_employment"],
-        "filings": totals["filings"],
-        "strength": label,
-        "is_current": is_current,
+        "employer_name": employer_name,
+        "role_family": role_family,
+        "state": state,
+        "level_i_filings": level_i,
+        "new_employment_filings": new_employment,
+        "years_label": years_label,
+        "why": (
+            f"{level_i} entry-level (Level I) H-1B filings for {role_family} in {state} "
+            f"in {years_label}, {new_employment} of them new employment."
+        ),
+        "lottery_note": LOTTERY_NOTE if level_i > 0 else "",
     }
 
 
@@ -121,7 +148,9 @@ def _family_name(db, family_id):
     return row[0] if row else None
 
 
-def similar_employers(db, family_id=None, role_soc6=None, state=None, years=None, limit=TOP_N):
+def similar_employers(
+    db, family_id=None, role_soc6=None, state=None, years=None, role_family=None, limit=TOP_N,
+):
     """Employers in the same role family and state with a stronger Level I record."""
     codes = [c for c in (role_soc6 or []) if c]
     state_norm = (state or "").strip().upper()
@@ -152,25 +181,21 @@ def similar_employers(db, family_id=None, role_soc6=None, state=None, years=None
     sql = _candidate_sql(len(codes), len(window), family_id is not None)
     _cols, rows, _truncated = db.query(sql, params, max_rows=max(int(limit), 1))
 
+    label = _role_label(db, codes, state_norm, window, role_family)
+    span = _year_span(window)
     employers = []
     for row in rows:
-        fid = row[0]
-        hist = company_history(db, fid, role_soc6=codes, state=state_norm, years=years)
-        hist["family_name"] = row[1]
+        hist = company_history(db, row[0], role_soc6=codes, state=state_norm, years=years)
         totals = _recent_totals(hist, window)
         if totals["level_i"] <= baseline or totals["filings"] < SOME_MIN_FILINGS:
             continue
-        employers.append(_row(hist, totals, False, years))
-    employers.sort(key=lambda r: (-r["level_i"], -r["level_i_new_employment"], r["family_name"] or ""))
+        employers.append(_alternative(row[1], totals, label, state_norm, span))
+    employers.sort(key=lambda r: (-r["level_i_filings"], -r["new_employment_filings"], r["employer_name"]))
     employers = employers[: int(limit)]
 
     current = None
-    comparison = []
     if family_id is not None:
-        current = _row(current_hist, current_totals, True, years)
-        comparison.append(current)
-    comparison.extend(employers)
-    span = _year_span(window)
+        current = _alternative(current_hist.get("family_name"), current_totals, label, state_norm, span)
     if not employers:
         reason = (
             f"No other employer in {state_norm} has more entry-level filings for this role "
@@ -181,14 +206,16 @@ def similar_employers(db, family_id=None, role_soc6=None, state=None, years=None
     else:
         reason = f"Similar employers in {state_norm} for this role family, {span}."
         shown = True
-        chart = alternatives_chart(comparison, span)
+        title = (
+            f"Entry-level (Level I) certified H-1B filings for {label} in {state_norm}, {span}"
+        )
+        chart = alternatives_chart(employers, title)
     return {
         "shown": shown,
         "reason": reason,
         "note": NOTE,
         "employers": employers,
         "current": current,
-        "comparison": comparison,
         "chart": chart,
         "years": window,
         "state": state_norm,

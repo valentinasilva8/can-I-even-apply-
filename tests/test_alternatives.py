@@ -3,7 +3,7 @@ import json
 
 from app.data.alternatives import ALTERNATIVE_VERDICTS, alternatives_for_verdict, similar_employers
 from app.data.db import ReadOnlyDB
-from app.data.history import SOME, STRONG, WEAK
+from app.notes import LOTTERY_NOTE, NO_RECORD_NOTE
 from app.pipeline.verdict import CLOSED, NOT_MENTIONED, OPEN, OPEN_RISK, UNCLEAR
 from tests.conftest import lca_row, make_db
 
@@ -57,21 +57,22 @@ def test_ranks_stronger_level_i_in_the_same_role_and_state(tmp_path):
     assert result["shown"] is True
     assert result["years"] == [2025, 2026]
     assert result["state"] == "NY"
-    names = [row["family_name"] for row in result["employers"]]
+    assert result["note"].endswith(NO_RECORD_NOTE)
+    names = [row["employer_name"] for row in result["employers"]]
     assert names == ["Stronger Co", "Middle Co"]
-    assert result["employers"][0]["level_i"] == 12
-    assert result["employers"][0]["level_i_new_employment"] == 12
-    assert result["employers"][0]["strength"] == STRONG
-    assert result["employers"][1]["level_i"] == 8
-    assert result["employers"][1]["filings"] == 9
-    assert result["current"]["family_name"] == "Current Co"
-    assert result["current"]["level_i"] == 4
-    assert result["current"]["strength"] == SOME
-    assert result["current"]["is_current"] is True
-    chart_names = [row["employer"] for row in result["chart"]["data"]["values"]]
-    assert "Current Co (this employer)" in chart_names
-    assert "Stronger Co" in chart_names
-    assert "Texas Co" not in chart_names
+    assert result["employers"][0]["level_i_filings"] == 12
+    assert result["employers"][0]["new_employment_filings"] == 12
+    assert result["employers"][0]["lottery_note"] == LOTTERY_NOTE
+    assert result["employers"][1]["level_i_filings"] == 8
+    assert result["employers"][1]["new_employment_filings"] == 8
+    assert result["current"]["employer_name"] == "Current Co"
+    assert result["current"]["level_i_filings"] == 4
+    assert result["current"]["lottery_note"] == LOTTERY_NOTE
+    chart_rows = result["chart"]["spec"]["data"]["values"]
+    assert [row["employer"] for row in chart_rows] == ["Stronger Co", "Middle Co"]
+    assert [row["level_i_filings"] for row in chart_rows] == [12, 8]
+    assert result["chart"]["spec"]["description"] == LOTTERY_NOTE
+    assert "Level I" in result["chart"]["spec"]["title"] and "FY2025" in result["chart"]["spec"]["title"]
     blob = json.dumps(result)
     assert "employer_fein" not in blob
     assert "12-3456789" not in blob
@@ -81,8 +82,8 @@ def test_unknown_employer_still_lists_stronger_filers(tmp_path):
     db = ReadOnlyDB(build(tmp_path))
     result = similar_employers(db, family_id=None, role_soc6=["15-2051"], state="NY", years=[2026])
     assert result["current"] is None
-    assert result["employers"][0]["family_name"] == "Stronger Co"
-    assert "Tiny Co" not in [row["family_name"] for row in result["employers"]]
+    assert result["employers"][0]["employer_name"] == "Stronger Co"
+    assert "Tiny Co" not in [row["employer_name"] for row in result["employers"]]
 
 
 def test_no_stronger_employer_has_no_chart(tmp_path):
@@ -91,7 +92,8 @@ def test_no_stronger_employer_has_no_chart(tmp_path):
     assert result["shown"] is False
     assert result["employers"] == []
     assert result["chart"] is None
-    assert result["current"]["strength"] == STRONG
+    assert result["current"]["employer_name"] == "Stronger Co"
+    assert result["current"]["level_i_filings"] == 12
 
 
 def test_missing_role_or_bad_code_does_not_query(tmp_path):
@@ -109,7 +111,7 @@ def test_verdicts_that_get_alternatives(tmp_path):
     for verdict in (CLOSED, OPEN_RISK, UNCLEAR):
         result = alternatives_for_verdict(db, verdict, **kwargs)
         assert result["shown"] is True
-        assert result["employers"][0]["family_name"] == "Stronger Co"
+        assert result["employers"][0]["employer_name"] == "Stronger Co"
     for verdict in (OPEN, NOT_MENTIONED):
         result = alternatives_for_verdict(db, verdict, **kwargs)
         assert result["shown"] is False
@@ -119,5 +121,12 @@ def test_verdicts_that_get_alternatives(tmp_path):
 def test_weak_current_employer_label(tmp_path):
     db = ReadOnlyDB(build(tmp_path))
     result = similar_employers(db, family_id=4, role_soc6=["15-2051"], state="NY", years=[2026])
-    assert result["current"]["strength"] == WEAK
-    assert result["current"]["filings"] == 2
+    assert result["current"]["employer_name"] == "Tiny Co"
+    assert result["current"]["level_i_filings"] == 2
+
+
+def test_one_alternative_has_no_chart(tmp_path):
+    db = ReadOnlyDB(build(tmp_path))
+    result = similar_employers(db, family_id=3, role_soc6=["15-2051"], state="NY", years=[2026])
+    assert [row["employer_name"] for row in result["employers"]] == ["Stronger Co"]
+    assert result["chart"] is None
