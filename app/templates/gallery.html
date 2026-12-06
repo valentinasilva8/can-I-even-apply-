@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Saved cards · Can I Even Apply?</title>
+  <link rel="stylesheet" href="/static/page.css">
+</head>
+<body>
+  <a class="skip" href="#gallery">Skip to the cards</a>
+  <div class="wrap">
+    <header class="site">
+      <p class="eyebrow">For F-1 students</p>
+      <h1 class="site-title">Saved cards</h1>
+      <p class="site-lead">Every card on this page was saved from a finished check. Opening it does not call a model.</p>
+      <p class="gallery-link"><a href="/">Back to the check</a></p>
+    </header>
+
+    <section id="chart-examples" class="gallery-charts">
+      <h2 class="gallery-heading">Charts</h2>
+      {% for chart in examples %}
+      <article class="gallery-chart chart-{{ chart.size }}" id="chart-{{ chart.key }}">
+        <h3 class="chart-title">{{ chart.title }}</h3>
+        {% if chart.description %}
+        <p class="chart-description">{{ chart.description }}</p>
+        {% endif %}
+        <div class="chart-panel">
+          <div class="vega-host" data-spec-id="{{ chart.key }}"></div>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+
+    <div id="gallery" class="gallery-stack">
+      {% for block in blocks %}
+      {% set card = block.card %}
+      <article class="panel demo-card" id="demo-{{ block.stem }}">
+        <p class="saved-example">saved example</p>
+        <header class="verdict-band {{ block.verdict_class }}">
+          <p class="verdict-kicker">Verdict</p>
+          <h2 class="verdict-word">{{ card.verdict }}</h2>
+          <p class="role">{{ card.role_title }}</p>
+          <p class="employer">{{ card.employer_name }} · {{ card.situation }}</p>
+        </header>
+        {% if card.note %}
+        <p class="note">{{ card.note }}</p>
+        {% endif %}
+        {% if card.platform_only_note %}
+        <p class="platform-note">{{ card.platform_only_note }}</p>
+        {% endif %}
+        {% if card.evidence.quote %}
+        <blockquote class="evidence">{{ card.evidence.quote }}</blockquote>
+        {% endif %}
+        {% for warning in card.situation_warnings %}
+        <p class="warning">{{ warning.text }}</p>
+        {% endfor %}
+        {% if card.history_strength_line %}
+        <p class="strength">{{ card.history_strength_line }}</p>
+        {% endif %}
+        {% if card.charts and card.charts.context_line %}
+        <p class="context-line">{{ card.charts.context_line }}</p>
+        {% endif %}
+        {% for chart in block.charts %}
+        <article class="gallery-chart chart-large">
+          <h3 class="chart-title">{{ chart.title }}</h3>
+          {% if chart.description %}
+          <p class="chart-description">{{ chart.description }}</p>
+          {% endif %}
+          <div class="chart-panel">
+            <div class="vega-host" data-spec-id="{{ chart.key }}"></div>
+          </div>
+        </article>
+        {% endfor %}
+        {% if card.alternatives_note %}
+        <p class="alternatives-note">{{ card.alternatives_note }}</p>
+        {% endif %}
+        {% if card.guidance %}
+        <section class="citations">
+          <h3 class="chart-title">{{ card.guidance_summary }}</h3>
+          {% for cite in card.guidance %}
+          <p><a href="{{ cite.url }}">{{ cite.page_title }}</a> {{ cite.quoted_claim }}</p>
+          {% endfor %}
+        </section>
+        {% elif card.guidance_skip_reason %}
+        <p class="guidance-skip">{{ card.guidance_skip_reason }}</p>
+        {% endif %}
+        {% if card.more_context %}
+        <section class="more-context">
+          {% for item in card.more_context %}
+          <p class="more-context-item">{{ item.text }} <span class="tool">{{ item.tool }}</span></p>
+          {% endfor %}
+        </section>
+        {% endif %}
+        <p class="ask-recruiter">{{ card.ask_recruiter }}</p>
+        <footer class="card-footer">
+          <p>{{ card.disclaimer }}</p>
+          <p>Effort {{ card.reasoning_effort }}. Cost ${{ "%.6f"|format(card.cost_usd) }}. {{ card.latency_ms }} ms.</p>
+        </footer>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  <script id="gallery-specs" type="application/json">{{ specs_json }}</script>
+  <script src="https://cdn.jsdelivr.net/npm/vega@5.30.0/build/vega.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@5.21.0/build/vega-lite.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6.26.0/build/vega-embed.min.js"></script>
+  <script src="/static/gallery.js"></script>
+</body>
+</html>

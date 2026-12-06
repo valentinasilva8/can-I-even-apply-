@@ -17,6 +17,7 @@ from pydantic import BaseModel
 from app import smoke
 from app.ask_budget import ASK, CHECK, UNPRICED_MESSAGE
 from app.config import ROOT, config_source_label, load_config
+from app.gallery import gallery_view
 from app.data.db import ReadOnlyDB
 from app.data.matcher import Matcher
 from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, answer_question
@@ -113,6 +114,12 @@ def demo_card(name: str):
     except Exception as exc:
         raise HTTPException(status_code=404, detail="No saved example with that name.") from exc
     return card.model_dump(mode="json")
+
+
+@app.get("/gallery", response_class=HTMLResponse)
+def gallery(request: Request):
+    """Every saved card, full size, plus chart examples. No model call."""
+    return templates.TemplateResponse(request, "gallery.html", gallery_view())
 
 
 @app.get("/health")

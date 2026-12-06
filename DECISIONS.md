@@ -1046,3 +1046,12 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: A student should still see the verdict when the corpus has no sentence that fits. An optional tool is real only if the student can see what it returned. The sample buttons should open immediately.
 - Evidence: app/schemas/card.py; app/pipeline/check.py; app/main.py; evals/results.md.
 - Tradeoff or risk: A non-CLOSED card can ship with no official citation. The saved sample cards can go stale until someone runs those postings again.
+
+### D-107: GET /gallery shows saved cards and does not call a model
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: GET /gallery is available in production. It reads every JSON file in data/demo_cards and shows each card at full size. It also shows the trend chart, the wage-level chart, the role-and-state chart, an alternatives chart, and one Text2SQL chart example, each with a title and a description. The Microsoft trend is drawn again at three sizes: big, medium, and tiny. The page does not call a model. The alternatives chart on this page uses three sample bars, because the saved cards did not include one. The Text2SQL chart uses fixed rows.
+- Options considered: build the gallery only on the check page; call the model again when the gallery opens.
+- Why: The saved cards and the chart sizes should be reviewable without another check.
+- Evidence: app/gallery.py; app/templates/gallery.html; tests/test_gallery.py.
+- Tradeoff or risk: The sample alternatives bars are not filings for a named employer. The role-and-state chart uses the one recent count stored on the Grainger card, not a year-by-year series.
