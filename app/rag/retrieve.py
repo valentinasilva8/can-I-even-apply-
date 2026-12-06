@@ -3,7 +3,7 @@
 Loads data/corpus/chunks.jsonl and the embedding file for the query route.
 Dev and evals use embeddings.gemini.npy. Production uses embeddings.vertex.npy.
 The query embedding is the one network call, and only when the caller asks for it.
-A corpus file whose recorded route is not the query route is refused (D-112).
+A corpus file whose recorded route is not the query route is refused (D-114).
 """
 import json
 from pathlib import Path
