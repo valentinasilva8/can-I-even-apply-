@@ -5,6 +5,8 @@
     "quote": "Must be a U.S. citizen with the ability to obtain and maintain a U.S. Government security clearance",
     "source": "employer_text"
   },
+  "category": "citizenship_or_clearance_required",
+  "evidence_source": "employer_text",
   "platform_only_note": "",
   "situation": "CPT",
   "situation_warnings": [],

@@ -3,23 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Can I Even Apply?</title>
+  <title>Can I even apply?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/page.css">
 </head>
 <body>
-  <a class="skip" href="#card">Skip to the card</a>
-  <div class="wrap">
-    <header class="site">
-      <p class="eyebrow">For F-1 students</p>
+  <a class="skip" href="#verdict-sheet">Skip to the verdict</a>
+  <div class="wrap" id="top">
+    <header class="site prose">
       <h1 class="site-title">Can I even apply?</h1>
-      <p class="site-lead">Paste a job posting and pick CPT, OPT, or STEM OPT. The card answers that question, then puts the employer’s H-1B filings and the official guidance on the page.</p>
-      <p class="gallery-link"><a href="/gallery">Saved cards</a></p>
+      <p class="site-lead">Paste a job posting and pick the work authorization you'd use for this job, CPT during your degree, OPT after you graduate, or STEM OPT if you have the 24-month STEM extension. The page tells you whether the posting lets you apply and shows the company's history with H-1B visas.</p>
+      <p class="h1b-line">What's an H-1B? It's the work visa most international graduates move to when OPT runs out. The employer has to sponsor it by filing paperwork for you and entering you in a yearly lottery. A company's past H-1B filings show whether it has done that before, and for whom.</p>
     </header>
 
-    <form id="check-form" class="panel">
+    <form id="check-form" class="sheet form-sheet">
       <label class="field-label" for="posting">Job posting</label>
-      <textarea id="posting" name="posting" rows="8" required placeholder="Paste the full posting."></textarea>
-
+      <textarea id="posting" name="posting" rows="8" required placeholder="Paste the whole job posting here, including the 'At a glance' box if there is one."></textarea>
       <fieldset class="situation-field">
         <legend class="field-label">Your situation</legend>
         <div class="situations">
@@ -28,84 +29,102 @@
           <label class="situation"><input type="radio" name="situation" value="STEM OPT"> STEM OPT</label>
         </div>
       </fieldset>
-
       <p id="form-error" class="form-error" hidden></p>
-      <button class="primary" type="submit">Check this posting</button>
+      <button class="primary" id="check-button" type="submit">Check this posting</button>
     </form>
 
-    <section class="samples-section" aria-labelledby="samples-heading">
-      <h2 id="samples-heading">Sample postings</h2>
-      <div class="samples">
-        <button type="button" class="sample" data-sample="open" aria-pressed="false">
-          <span class="sample-kicker">Open</span>
-          <span class="sample-title">Welcomes sponsorship</span>
-          <span class="sample-meta">Bridge Legal · saved example</span>
-        </button>
-        <button type="button" class="sample" data-sample="open_with_risk" aria-pressed="false">
-          <span class="sample-kicker">Open with risk</span>
-          <span class="sample-title">Authorization only</span>
-          <span class="sample-meta">Grainger · saved example</span>
-        </button>
-        <button type="button" class="sample" data-sample="closed" aria-pressed="false">
-          <span class="sample-kicker">Closed</span>
-          <span class="sample-title">Citizenship required</span>
-          <span class="sample-meta">Space Dynamics Laboratory · saved example</span>
-        </button>
-        <button type="button" class="sample" data-sample="not_mentioned" aria-pressed="false">
-          <span class="sample-kicker">Not mentioned</span>
-          <span class="sample-title">Posting is silent</span>
-          <span class="sample-meta">Clearwater Analytics · saved example</span>
-        </button>
-      </div>
-    </section>
+    <p class="examples">
+      <a href="/demo-cards/open" data-sample="open">Bridge Legal</a>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="/demo-cards/open_with_risk" data-sample="open_with_risk">Grainger</a>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="/demo-cards/closed" data-sample="closed">Space Dynamics Laboratory</a>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="/demo-cards/not_mentioned" data-sample="not_mentioned">Clearwater Analytics</a>
+      <span class="dot" aria-hidden="true">·</span>
+      <a href="/gallery">Saved cards</a>
+    </p>
 
-    <p id="empty-hint" class="empty-hint">Paste a posting, or open a sample card.</p>
     <p id="page-status" class="page-status" role="status" hidden></p>
 
-    <section id="loading" class="loading panel" hidden>
-      <h2 id="loading-heading">Checking this posting</h2>
-      <p id="loading-copy">A full check usually takes 10 to 50 seconds.</p>
-      <div id="loading-bar" class="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="loading-heading">
-        <span id="loading-bar-fill" class="loading-bar-fill"></span>
-      </div>
-      <p id="loading-elapsed" class="loading-elapsed">0 seconds</p>
-      <ol id="loading-stages" class="loading-stages">
-        <li>Reading the posting</li>
-        <li>Checking the wording</li>
-        <li>Matching the employer</li>
-        <li>Reading the H-1B filings</li>
-        <li>Writing the guidance</li>
-      </ol>
-      <button type="button" class="secondary" id="loading-cancel">Cancel</button>
+    <section id="loading" class="loading" hidden>
+      <p id="loading-steps" class="loading-steps">Reading the posting · Checking three times · Looking up filings</p>
+      <button type="button" class="text-button" id="loading-cancel">Cancel</button>
     </section>
 
-    <article id="card" class="card" hidden aria-labelledby="verdict-word">
-      <p id="saved-example" class="saved-example" hidden>saved example</p>
-      <header id="verdict-band" class="verdict-band"></header>
-      <div id="decision"></div>
-      <section id="history" class="history" hidden></section>
-      <section id="charts" class="charts" hidden></section>
-      <section id="alternatives" class="alternatives" hidden></section>
-      <section id="more-context" class="more-context" hidden></section>
-      <section id="guidance" class="guidance" hidden></section>
-      <section id="ask" class="ask" hidden></section>
-      <footer id="card-meta" class="card-meta"></footer>
+    <article id="verdict-sheet" class="sheet verdict-sheet prose" hidden>
+      <h2 id="verdict-word" class="verdict-word"></h2>
+      <p class="role" id="role-line"></p>
+      <p class="employer" id="employer-line"></p>
+      <p id="means" class="means"></p>
+      <blockquote id="evidence" class="evidence" hidden></blockquote>
+      <p id="evidence-caption" class="caption" hidden></p>
+      <h3 class="ask-heading">A question to ask the recruiter</h3>
+      <p id="ask-recruiter"></p>
     </article>
 
-    <section id="follow-up" class="follow-up" aria-labelledby="follow-up-heading">
-      <h2 id="follow-up-heading">Follow-up</h2>
-      <p class="follow-lead">Ask a question about this employer’s H-1B filings.</p>
-      <label class="field-label" for="follow-up-note">Question</label>
-      <textarea id="follow-up-note" rows="3" placeholder="For example: compare this employer with another company."></textarea>
-      <button type="button" class="secondary" id="follow-up-send">Send follow-up</button>
-      <p id="follow-up-status" class="page-status" role="status" hidden></p>
-      <div id="follow-up-result" hidden></div>
+    <section id="takeaway-section" class="takeaway-section" hidden>
+      <div id="takeaway" class="takeaway prose"></div>
+      <div id="more-context" class="more-context prose" hidden></div>
+      <div id="chart-row" class="chart-row"></div>
+      <p id="lottery-caption" class="caption" hidden></p>
+      <label class="numbers-toggle" id="numbers-toggle" hidden>
+        <input type="checkbox" id="numbers-check" role="switch" aria-controls="numbers" aria-expanded="false">
+        <span class="switch" aria-hidden="true"></span>
+        <span class="switch-label" id="numbers-label">See the numbers</span>
+      </label>
+      <div id="numbers" class="numbers" hidden></div>
     </section>
+
+    <section id="alternatives" class="alternatives" hidden>
+      <div id="alternatives-chart" class="chart-row chart-row-single"></div>
+      <p id="alternatives-note" class="prose alternatives-note" hidden></p>
+      <p id="alternatives-lottery" class="caption" hidden></p>
+    </section>
+
+    <section id="follow-up" class="follow-up" hidden>
+      <h2 class="section-title">Ask a follow-up</h2>
+      <label class="field-label" for="follow-up-note">Question</label>
+      <input id="follow-up-note" class="follow-input" type="text" placeholder="Ask about this employer, another company, or the rules.">
+      <p class="examples" id="follow-examples"></p>
+      <p id="follow-up-status" class="page-status" role="status" hidden></p>
+    </section>
+
+    <section id="rules" class="rules" hidden>
+      <details id="rules-details">
+        <summary id="rules-summary"></summary>
+        <p class="rules-sub">What official USCIS and DHS pages say about your situation.</p>
+        <div id="rules-body"></div>
+      </details>
+    </section>
+
+    <section class="about-row">
+      <div class="prose">
+        <h2 class="section-title">About</h2>
+        <p>Built by an international student, for international applicants.</p>
+      </div>
+      <div>
+        <h2 class="section-title">How it was tested</h2>
+        <p class="tested">
+          <a href="https://github.com/valentinasilva8/can-I-even-apply-/blob/main/evals/results.md">196 test cases</a>
+          <span aria-hidden="true"> · </span>
+          <a href="https://github.com/valentinasilva8/can-I-even-apply-/blob/main/evals/results.md">0 told a student they could apply when they couldn't</a>
+          <span aria-hidden="true"> · </span>
+          <a href="https://github.com/valentinasilva8/can-I-even-apply-/blob/main/evals/results.md">about 2 cents per check</a>
+        </p>
+      </div>
+    </section>
+
+    <footer class="site-footer prose">
+      <p>Not legal advice. Confirm with your DSO.</p>
+      <a class="to-top" href="#top">Back to top</a>
+    </footer>
   </div>
-  <noscript><p class="noscript">This page needs JavaScript to load a card.</p></noscript>
+  <noscript><p class="noscript">This page needs JavaScript to check a posting.</p></noscript>
   <script src="https://cdn.jsdelivr.net/npm/vega@5.30.0/build/vega.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vega-lite@5.21.0/build/vega-lite.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vega-embed@6.26.0/build/vega-embed.min.js"></script>
+  <script src="/static/means.js"></script>
   <script src="/static/page.js"></script>
 </body>
 </html>

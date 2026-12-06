@@ -1,6 +1,6 @@
 const VEGA_CONFIG = {
-  mark: { color: "#0c5c5c" },
-  range: { category: ["#0c5c5c", "#d4a017"] },
+  mark: { color: "#2F5D5B" },
+  range: { category: ["#2F5D5B", "#B9C7C3"] },
   axis: {
     labelFont: "system-ui, sans-serif",
     titleFont: "system-ui, sans-serif",

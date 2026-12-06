@@ -5,6 +5,8 @@
     "quote": "H-1B Visa Sponsorship offered and prioritized by the company",
     "source": "employer_text"
   },
+  "category": "explicitly_welcomes",
+  "evidence_source": "employer_text",
   "platform_only_note": "",
   "situation": "OPT",
   "situation_warnings": [],

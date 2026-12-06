@@ -5,11 +5,11 @@ import app.main as M
 from app.gallery import gallery_view
 
 EXPECTED = {
-    "jpr_civil_engineering_intern": "CLOSED",
-    "microsoft_ai_strategy_operations_associate": "NOT MENTIONED",
-    "sdl_ml_llm_intern": "CLOSED",
-    "raise_robot_brand_ambassador": "OPEN",
-    "grainger_ds_intern": "OPEN WITH RISK",
+    "jpr_civil_engineering_intern": "Closed",
+    "microsoft_ai_strategy_operations_associate": "Not mentioned",
+    "sdl_ml_llm_intern": "Closed",
+    "raise_robot_brand_ambassador": "Open",
+    "grainger_ds_intern": "Open, with risk",
 }
 
 
@@ -27,7 +27,7 @@ def test_gallery_lists_every_saved_card_and_the_chart_examples(tiny_db, monkeypa
     for stem, verdict in EXPECTED.items():
         assert f'id="demo-{stem}"' in page
         assert verdict in page
-    assert page.count("saved example") >= len(EXPECTED)
+    assert "saved example" not in page
     assert "Text2SQL chart example" in page
     assert "Example alternatives chart" in page
     assert "Microsoft (big)" in page
