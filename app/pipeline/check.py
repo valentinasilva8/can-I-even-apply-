@@ -67,12 +67,12 @@ _VEGA = "https://vega.github.io/schema/vega-lite/v5.json"
 PLATFORM_OTHER_NOTE = "This line is a job-board field, not the employer's own description."
 ASK_RECRUITER = {
     CLOSED: "This posting is closed for F-1 students. Confirm that with your DSO before you spend time on an application.",
-    OPEN: "Ask the recruiter to confirm that the sponsorship in this posting covers your timeline.",
-    OPEN_RISK: "Ask the recruiter whether they will sponsor an H-1B after this role.",
-    NOT_MENTIONED: "Ask the recruiter whether they hire students on {situation} and whether they sponsor an H-1B later.",
-    "UNCLEAR": "Ask the recruiter whether this role is open to students on {situation}, and whether they sponsor an H-1B.",
+    OPEN: "Does the sponsorship in this posting cover your timeline?",
+    OPEN_RISK: "Will you sponsor an H-1B after this role?",
+    NOT_MENTIONED: "Do you hire students on {situation}, and will you sponsor an H-1B later?",
+    "UNCLEAR": "Is this role open to students on {situation}, and will you sponsor an H-1B?",
 }
-PLATFORM_ASK = "Ask the recruiter to confirm the Handshake sponsorship badge. It is not in the job description."
+PLATFORM_ASK = "Can you confirm the Handshake sponsorship badge? It is not in the job description."
 
 
 class CheckFailed(RuntimeError):
@@ -266,10 +266,25 @@ def _add_usage(total, source):
         total["cost_usd"] += float(cost)
 
 
-def _step(on_progress, name):
+def _step(on_progress, name, **fields):
     """Tell the page which real stage is starting. No-op when the caller did not ask."""
-    if on_progress is not None:
-        on_progress(name)
+    if on_progress is None:
+        return
+    event = {"progress": name}
+    for key, value in fields.items():
+        if value:
+            event[key] = value
+    on_progress(event)
+
+
+def _agreement_meta(clfs, disagree):
+    """What the three readings actually did. Empty when no reading came back."""
+    count = len(clfs or [])
+    if not count:
+        return ""
+    if disagree:
+        return "the readings differ"
+    return f"{count} of {count} agree"
 
 
 def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
@@ -298,11 +313,17 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
     if clfs and all(clf.timed_out for clf in clfs):
         raise ModelNoResponse()
     disagree = runs_disagree(clfs)
+    _step(on_progress, "asking", meta=_agreement_meta(clfs, disagree))
     picked = _pick(clfs)
     category = _category(rule, picked, disagree)
     query = _employer_query(clfs)
+    _step(on_progress, "matching")
     match = matcher.match(query) if query else {"status": "not_found", "family_id": None, "family_name": None}
     found = match.get("status") == "found"
+    matched = (match.get("family_name") or "").strip() if found else ""
+    if not matched:
+        matched = query or "the employer"
+    _step(on_progress, "matching", label=f"Matching {matched} to its filings")
     role_type = picked.role_type if picked and not picked.parse_error else "unknown"
     verdict = combine(
         rule, None if picked is None or picked.parse_error else picked, situation, "",

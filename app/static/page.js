@@ -452,24 +452,101 @@ function fillFollow(card) {
   section.hidden = false;
 }
 
-function stampVerdict(word) {
-  const stamp = document.getElementById("verdict-stamp");
-  document.getElementById("verdict-word").textContent = word;
-  stamp.classList.remove("is-stamping");
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  void stamp.offsetWidth;
-  stamp.classList.add("is-stamping");
+const VERDICT_HEADLINES = {
+  "OPEN": "This posting lets you apply.",
+  "OPEN WITH RISK": "You can apply, with a risk.",
+  "CLOSED": "This posting rules you out.",
+  "NOT MENTIONED": "The posting doesn't say.",
+  "UNCLEAR": "The wording doesn't settle it.",
+};
+
+const STAMP_LINES = {
+  "OPEN": ["Open"],
+  "OPEN WITH RISK": ["Open", "with risk"],
+  "CLOSED": ["Closed"],
+  "NOT MENTIONED": ["Not", "mentioned"],
+  "UNCLEAR": ["Unclear"],
+};
+
+function checkedOn(when) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).formatToParts(when || new Date());
+  const pick = (type) => parts.find((part) => part.type === type).value;
+  return "Checked " + pick("month") + " " + pick("day") + ", " + pick("year");
+}
+
+function recruiterQuestion(text) {
+  const value = (text || "").trim();
+  if (!value || /\?\s*$/.test(value)) return value;
+  const whether = value.match(/^Ask the recruiter whether (.+?)\.?$/i);
+  if (whether) {
+    let body = whether[1];
+    body = body.replace(/ and whether they /i, ", and will they ");
+    body = body.replace(/, and whether they /i, ", and will they ");
+    if (/^they will /i.test(body)) return "Will they " + body.slice("they will ".length) + "?";
+    if (/^they hire /i.test(body)) return "Do " + body + "?";
+    if (/^this role is open /i.test(body)) return "Is this role open " + body.slice("this role is open ".length) + "?";
+    return body.charAt(0).toUpperCase() + body.slice(1) + "?";
+  }
+  const confirm = value.match(/^Ask the recruiter to confirm (?:that )?(.+?)\.?$/i);
+  if (confirm) {
+    const body = confirm[1];
+    return "Can you confirm " + body.charAt(0).toLowerCase() + body.slice(1) + "?";
+  }
+  return value;
+}
+
+function stampSvg(uid, verdict) {
+  const lines = STAMP_LINES[verdict] || ["Unclear"];
+  const spoken = verdict === "OPEN WITH RISK" ? "Open, with risk" : verdict === "NOT MENTIONED" ? "Not mentioned" : lines[0];
+  const center = lines.length === 1
+    ? '<text x="115" y="122" fill="#2F5D5B" stroke="none" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="22" font-weight="500">' + lines[0] + "</text>"
+    : '<text x="115" y="110" fill="#2F5D5B" stroke="none" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="21" font-weight="500">' + lines[0] + "</text>"
+      + '<text x="115" y="134" fill="#2F5D5B" stroke="none" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="500">' + lines[1] + "</text>";
+  return '<svg id="verdict-stamp" class="stamp" role="img" aria-label="Verdict: ' + spoken + '" viewBox="0 0 230 230">'
+    + "<defs>"
+    + '<filter id="' + uid + '-ink" x="-5%" y="-5%" width="110%" height="110%">'
+    + '<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>'
+    + '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" result="d"/>'
+    + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.55" result="speck"/>'
+    + '<feComposite in="d" in2="speck" operator="in"/>'
+    + "</filter>"
+    + '<path id="' + uid + '-arc-top" d="M 40 115 A 75 75 0 0 1 190 115"/>'
+    + '<path id="' + uid + '-arc-bot" d="M 36 115 A 79 79 0 0 0 194 115"/>'
+    + "</defs>"
+    + '<g filter="url(#' + uid + '-ink)" fill="none" stroke="#2F5D5B" opacity="0.9">'
+    + '<circle cx="115" cy="115" r="106" stroke-width="5"/>'
+    + '<circle cx="115" cy="115" r="97" stroke-width="1.6"/>'
+    + '<circle cx="115" cy="115" r="58" stroke-width="1.6"/>'
+    + '<text fill="#2F5D5B" stroke="none" font-family="IBM Plex Mono, monospace" font-size="13" letter-spacing="2"><textPath href="#' + uid + '-arc-top" startOffset="50%" text-anchor="middle">Can I even apply?</textPath></text>'
+    + '<text fill="#2F5D5B" stroke="none" font-family="IBM Plex Mono, monospace" font-size="12" letter-spacing="1.5"><textPath href="#' + uid + '-arc-bot" startOffset="50%" text-anchor="middle">' + checkedOn() + "</textPath></text>"
+    + center
+    + "</g></svg>";
+}
+
+function mountStamp(verdict) {
+  const current = document.getElementById("verdict-stamp");
+  const holder = document.createElement("div");
+  holder.innerHTML = stampSvg("s" + generation, verdict);
+  current.replaceWith(holder.firstElementChild);
 }
 
 function renderCard(card, gen) {
   if (!still(gen)) return;
   dropViews();
   lastCard = card;
-  stampVerdict(verdictWords(card.verdict));
+  mountStamp(card.verdict);
+  document.getElementById("verdict-headline").textContent = VERDICT_HEADLINES[card.verdict] || verdictWords(card.verdict);
   document.getElementById("role-line").textContent = card.role_title || "";
   document.getElementById("employer-line").textContent = (card.employer_name || "") + " · " + (card.situation || "");
   document.getElementById("means").textContent = window.meansFor(card);
-  document.getElementById("ask-recruiter").textContent = card.ask_recruiter || "";
+  const closed = card.verdict === "CLOSED";
+  document.getElementById("ask-block").hidden = closed;
+  if (!closed) document.getElementById("ask-recruiter").textContent = recruiterQuestion(card.ask_recruiter);
 
   const quote = ((card.evidence && card.evidence.quote) || "").trim();
   const evidence = document.getElementById("evidence");
@@ -497,7 +574,6 @@ function renderCard(card, gen) {
   takeaway.replaceChildren();
   chartRow.replaceChildren();
   more.replaceChildren();
-  const closed = card.verdict === "CLOSED";
   if (!closed && card.history) {
     const paragraph = el("p");
     paragraph.textContent = takeawayParagraph(card, null);
@@ -574,24 +650,52 @@ function showFailure(gen, message) {
   status.textContent = message;
 }
 
+const STEP_ICONS = {
+  done: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M3 9.5 L7.5 14 L15 4" stroke="#2F5D5B" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  now: '<svg class="dot-now" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="5" fill="#B4532A"/></svg>',
+  pending: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="4.5" stroke="#B9C7C3" stroke-width="1.6" fill="none"/></svg>',
+};
+
+function paintStep(item) {
+  const state = item.dataset.state || "pending";
+  const icon = item.querySelector(".step-icon");
+  if (!icon || icon.dataset.drawn === state) return;
+  icon.innerHTML = STEP_ICONS[state] || STEP_ICONS.pending;
+  icon.dataset.drawn = state;
+}
+
 function resetSteps() {
   document.querySelectorAll("#loading-steps [data-step]").forEach((item) => {
-    item.classList.remove("is-current", "is-done");
+    item.dataset.state = "pending";
+    const label = item.querySelector(".step-label");
+    if (label && item.dataset.label) label.textContent = item.dataset.label;
+    const meta = item.querySelector(".meta");
+    if (meta) meta.textContent = "";
+    const icon = item.querySelector(".step-icon");
+    if (icon) icon.dataset.drawn = "";
+    paintStep(item);
   });
 }
 
-function showStep(name) {
+function showStep(name, extra) {
   const items = [...document.querySelectorAll("#loading-steps [data-step]")];
   let reached = false;
   items.forEach((item) => {
     if (item.dataset.step === name) {
-      item.classList.add("is-current");
-      item.classList.remove("is-done");
+      item.dataset.state = "now";
       reached = true;
-    } else if (!reached && (item.classList.contains("is-current") || item.classList.contains("is-done"))) {
-      item.classList.remove("is-current");
-      item.classList.add("is-done");
+      if (extra && extra.label) {
+        const label = item.querySelector(".step-label");
+        if (label) label.textContent = extra.label;
+      }
+      if (extra && extra.meta) {
+        const meta = item.querySelector(".meta");
+        if (meta) meta.textContent = extra.meta;
+      }
+    } else if (!reached && item.dataset.state === "now") {
+      item.dataset.state = "done";
     }
+    paintStep(item);
   });
 }
 
@@ -634,7 +738,7 @@ async function readEvents(response, gen) {
         let event = null;
         try { event = JSON.parse(data); } catch (err) { event = null; }
         if (event && still(gen)) {
-          if (event.progress) showStep(event.progress);
+          if (event.progress) showStep(event.progress, event);
           if (event.card) card = event.card;
           if (event.ok === false) failed = event.error || "This check could not be completed.";
         }
@@ -694,7 +798,7 @@ async function loadSaved(name, gen) {
 document.getElementById("check-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const posting = document.getElementById("posting").value.trim();
-  const situation = document.querySelector('input[name="situation"]:checked');
+  const situation = document.querySelector('.pill[aria-pressed="true"]');
   const error = document.getElementById("form-error");
   if (!posting || !situation) {
     error.hidden = false;
@@ -703,7 +807,7 @@ document.getElementById("check-form").addEventListener("submit", (event) => {
   }
   error.hidden = true;
   const gen = beginCheck();
-  postCheck(posting, situation.value, gen);
+  postCheck(posting, situation.dataset.situation, gen);
 });
 
 document.getElementById("loading-cancel").addEventListener("click", () => {
@@ -780,6 +884,15 @@ function setupGhost() {
 }
 
 setupGhost();
+resetSteps();
+
+document.querySelectorAll(".pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll(".pill").forEach((other) => {
+      other.setAttribute("aria-pressed", other === pill ? "true" : "false");
+    });
+  });
+});
 
 document.querySelectorAll("[data-fill]").forEach((link) => {
   link.addEventListener("click", (event) => {
@@ -792,8 +905,9 @@ document.querySelectorAll("[data-fill]").forEach((link) => {
       const box = document.getElementById("posting");
       box.value = payload.posting;
       box.dispatchEvent(new Event("input"));
-      const radio = document.querySelector('input[name="situation"][value="' + payload.situation + '"]');
-      if (radio) radio.checked = true;
+      document.querySelectorAll(".pill").forEach((pill) => {
+        pill.setAttribute("aria-pressed", pill.dataset.situation === payload.situation ? "true" : "false");
+      });
       document.getElementById("form-error").hidden = true;
     }).catch(() => {});
   });

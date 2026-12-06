@@ -242,7 +242,7 @@ def check(body: CheckIn, request: Request):
         try:
             card = check_posting(
                 STATE["db"], STATE["matcher"], cfg, body.posting, body.situation, body.student_note,
-                on_progress=lambda name: events.put(("progress", name)),
+                on_progress=lambda event: events.put(("progress", event)),
             )
         except ModelNoResponse:
             events.put(("error", MODEL_UNAVAILABLE))
@@ -264,7 +264,8 @@ def check(body: CheckIn, request: Request):
                 break
             kind, payload = item
             if kind == "progress":
-                yield _event({"progress": payload})
+                body = payload if isinstance(payload, dict) else {"progress": payload}
+                yield _event(body)
             elif kind == "card":
                 CHECK.record(payload.cost_usd)
                 yield _event({"card": payload.model_dump(mode="json")})

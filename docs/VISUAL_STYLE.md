@@ -29,11 +29,11 @@ Warm paper and dark ink, one accent, no traffic lights. The verdict is carried b
 | `#D8D1C4` | Rule | Lines: borders, dividers, chart gridlines |
 | `#2F5D5B` | Deep teal | Data: Level I bars and lines in charts, links |
 | `#B9C7C3` | Mist | Data: "other wage levels" and any secondary series in charts |
-| `#B4532A` | Clay | Accent: the "Check this posting" button, the one highlighted phrase in the evidence quote, and the hand-drawn underline under "what they do" |
+| `#B4532A` | Clay | Accent: the "Check this posting" button, the one highlighted phrase in the evidence quote, the underline under "what they do", and the dot on the loading step that is running now |
 
 Rules:
 - No gradients anywhere.
-- Clay appears in three places only: the main button, the highlighted words inside the quoted evidence, and the underline under "what they do".
+- Clay appears in four places only: the main button, the highlighted words inside the quoted evidence, the underline under "what they do", and the current loading step.
 - Charts use only Deep teal and Mist, with Rule for gridlines and Graphite for labels.
 - Verdict differences come from wording, not color. Every verdict uses Ink.
 
@@ -41,12 +41,13 @@ Rules:
 
 Two fonts, both free on Google Fonts, both with full Latin support.
 
-- **Newsreader** (serif) for headlines, explanations, and body text. Editorial and readable, close in spirit to the NYT without its licensed fonts. The verdict is the exception: it is a passport stamp set in IBM Plex Mono, because it is a mark rather than a sentence.
+- **Newsreader** (serif) for headlines, explanations, and body text. Editorial and readable, close in spirit to the NYT without its licensed fonts. The verdict mark is a teal passport stamp set in IBM Plex Mono. The sentence beside it stays in Newsreader.
 - **IBM Plex Mono** for anything quoted from the posting, numbers in tables, SQL, chart labels, source names, and fetch dates. It plays the same role as Stripe's code blocks: the evidence.
 
 | Use | Font | Desktop | Phone | Weight |
 |---|---|---|---|---|
-| Verdict stamp ("Open, with risk") | IBM Plex Mono | 15px / 1.25 | 13px / 1.25 | 500 |
+| Verdict headline | Newsreader | 38px / 1.12 | 38px / 1.12 | 600 |
+| Stamp center ("Open" / "with risk") | IBM Plex Mono | 22px, or 21px over 15px | same | 500 |
 | Section headline | Newsreader | 30px / 1.2 | 24px / 1.25 | 600 |
 | Subheading | Newsreader | 22px / 1.3 | 19px / 1.3 | 500 |
 | Body | Newsreader | 19px / 1.55 | 17px / 1.55 | 400 |
@@ -63,9 +64,9 @@ Two fonts, both free on Google Fonts, both with full Latin support.
 
 **The intro.** The headline is one sentence, "The posting tells you what they say. Their H-1B filings tell you what they do.", with a hand-drawn Clay underline under "what they do". Under it, one smaller Graphite line: "Most postings never say whether they hire international applicants. When this one doesn't, we show you what the company has actually done." "What's an H-1B?" is a small teal link that expands the explanation. It is closed on arrival.
 
-**The form.** One large paste box on Sheet with a 1px Rule border and a 2px Deep teal border on focus. While the box is empty and not focused, a Graphite IBM Plex Mono line cycles through three real posting snippets: a citizenship requirement, a "now or in the future" line, and a line that welcomes OPT/CPT. The cycle stops on focus. When the person prefers reduced motion, the first snippet stays still. Under the box, a "Try one" row of three text links (Silent, Closed, Welcoming) fills the box with a saved posting and selects the matching situation. It does not submit. The situation picker is three separate pills, CPT, OPT, and STEM OPT, each with one short line under the name: "During your degree", "After you graduate", "The 24-month extension". The selected pill is Ink with Sheet text. No dropdowns, no extra fields.
+**The form.** The situation picker sits above the paste box. Three pills, CPT, OPT, and STEM OPT, each with the name in IBM Plex Mono and one short line under it: "During your degree", "After you graduate", "The 24-month extension". CPT is selected on arrival. A selected pill is Ink with Sheet text and `aria-pressed="true"`. On a narrow screen the pills stack. The paste box is Sheet with a 1px Rule border and a 2px Deep teal border on focus. While the box is empty and not focused, a Graphite IBM Plex Mono line cycles through three real posting snippets: a citizenship requirement, a "now or in the future" line, and a line that welcomes OPT/CPT. The cycle stops on focus. When the person prefers reduced motion, the first snippet stays still. Under the box, a "Try one" row of three text links (Silent, Closed, Welcoming) fills the box with a saved posting and selects the matching situation. It does not submit.
 
-**The verdict sheet.** One Sheet panel with a 1px Rule border. Inside, in order: the verdict as a passport stamp, one sentence on what it means for this student's situation, then the evidence quote in a mono block with a 3px Ink left rule, the deciding words highlighted in Clay. The stamp is sentence-case IBM Plex Mono inside a rough double ring, rotated about seven degrees, in Ink for every verdict. A short press animation plays once. Reduced motion leaves the stamp still. Under the quote, one Graphite mono caption: "From the employer's text" or "From a job-board field, not the employer's text."
+**The verdict sheet.** One Sheet panel with a 1px Rule border. The header is a row: the text on the left, the stamp on the right. On a narrow screen the stamp moves above the text. The text is the employer and situation in mono, a short headline, then the sentence on what the verdict means. The stamp is teal (`#2F5D5B`) for every verdict: "Can I even apply?" on the top arc, the date of the check on the bottom arc, and the verdict in the center. Two-word verdicts split onto two lines ("Open" / "with risk", "Not" / "mentioned"). It tilts four degrees and plays one short thump. Reduced motion leaves it still. Then the evidence quote in a mono block with a 3px Ink left rule, the deciding words highlighted in Clay. Under the quote, one Graphite mono caption: "From the employer's text" or "From a job-board field, not the employer's text." A closed card shows other employers there, in place of the recruiter question. Every other verdict shows one actual question to ask the recruiter.
 
 **Chart panels.** Each chart sits in a Sheet panel with its title in Newsreader 22px saying exactly what it counts and which fiscal years. Above the charts, a two- to three-sentence company takeaway in body text. Bars are flat, no rounded tops, horizontal axis labels, gridlines in Rule only on the value axis. The lottery note sits under the chart as a Graphite caption, not a banner.
 
@@ -120,9 +121,9 @@ Flat. Depth comes from the Paper vs Sheet contrast and 1px Rule borders, never f
 
 **Don't: how it moves**
 - No confetti or celebration when the verdict is Open.
-- No fake progress bars and no timer that advances on its own. While a check runs, the lines wait until that stage actually starts: "Reading the fine print", "Asking three times to be sure", "Pulling four years of filings", "Checking the official rules". A closed posting never marks the last two, because those stages do not run.
+- No fake progress bars and no timer that advances on its own. While a check runs, each line waits until that stage actually starts: "Reading the fine print", "Asking three times to be sure", "Matching [the employer] to its filings", "Pulling four years of filings", "Checking the official rules". A finished line gets a teal check. The line in progress gets a Clay dot. A line that has not started stays pending. A closed posting never marks the last two, because those stages do not run.
 - No parallax, scroll-triggered fades, or bouncing elements.
-- No auto-playing anything, except the empty paste box cycling three quoted lines until it is focused. That cycle does not run when the person prefers reduced motion. The stamp plays one short press and then stays still. Charts appear without animation.
+- No auto-playing anything, except the empty paste box cycling three quoted lines until it is focused, and the stamp's one thump. Neither runs when the person prefers reduced motion. Charts appear without animation.
 
 **Don't: how the copy sounds**
 - No italic one-liners between sections.

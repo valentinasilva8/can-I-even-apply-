@@ -22,6 +22,11 @@
     </header>
 
     <form id="check-form" class="sheet form-sheet">
+      <div class="pills" role="group" aria-label="Your situation">
+        <button type="button" class="pill" data-situation="CPT" aria-pressed="true"><b>CPT</b><span>During your degree</span></button>
+        <button type="button" class="pill" data-situation="OPT" aria-pressed="false"><b>OPT</b><span>After you graduate</span></button>
+        <button type="button" class="pill" data-situation="STEM OPT" aria-pressed="false"><b>STEM OPT</b><span>The 24-month extension</span></button>
+      </div>
       <label class="field-label" for="posting">Job posting</label>
       <div class="paste">
         <textarea id="posting" name="posting" rows="8" required></textarea>
@@ -34,26 +39,6 @@
         <span class="dot" aria-hidden="true">·</span>
         <a href="/samples/welcoming" data-fill="welcoming">Welcoming</a>
       </p>
-      <fieldset class="situation-field">
-        <legend class="field-label">Your situation</legend>
-        <div class="pills" role="radiogroup" aria-label="Your situation">
-          <label class="pill">
-            <input type="radio" name="situation" value="CPT" required>
-            <span class="pill-name">CPT</span>
-            <span class="pill-note">During your degree</span>
-          </label>
-          <label class="pill">
-            <input type="radio" name="situation" value="OPT">
-            <span class="pill-name">OPT</span>
-            <span class="pill-note">After you graduate</span>
-          </label>
-          <label class="pill">
-            <input type="radio" name="situation" value="STEM OPT">
-            <span class="pill-name">STEM OPT</span>
-            <span class="pill-note">The 24-month extension</span>
-          </label>
-        </div>
-      </fieldset>
       <p id="form-error" class="form-error" hidden></p>
       <button class="primary" id="check-button" type="submit">Check this posting</button>
     </form>
@@ -61,40 +46,37 @@
     <p id="page-status" class="page-status" role="status" hidden></p>
 
     <section id="loading" class="loading" hidden>
-      <ol id="loading-steps" class="loading-steps">
-        <li data-step="reading">Reading the fine print</li>
-        <li data-step="asking">Asking three times to be sure</li>
-        <li data-step="filings">Pulling four years of filings</li>
-        <li data-step="rules">Checking the official rules</li>
+      <ol id="loading-steps" class="steps">
+        <li data-step="reading" data-state="pending"><span class="step-icon"></span><span class="step-label">Reading the fine print</span></li>
+        <li data-step="asking" data-state="pending"><span class="step-icon"></span><span class="step-label">Asking three times to be sure</span><span class="meta"></span></li>
+        <li data-step="matching" data-state="pending" data-label="Matching the employer to its filings"><span class="step-icon"></span><span class="step-label">Matching the employer to its filings</span></li>
+        <li data-step="filings" data-state="pending"><span class="step-icon"></span><span class="step-label">Pulling four years of filings</span></li>
+        <li data-step="rules" data-state="pending"><span class="step-icon"></span><span class="step-label">Checking the official rules</span></li>
       </ol>
       <button type="button" class="text-button" id="loading-cancel">Cancel</button>
     </section>
 
-    <article id="verdict-sheet" class="sheet verdict-sheet prose" hidden>
-      <div class="stamp-slot">
-        <div id="verdict-stamp" class="stamp">
-          <svg class="stamp-ring" viewBox="0 0 200 200" aria-hidden="true">
-            <defs>
-              <filter id="stamp-ink" x="-8%" y="-8%" width="116%" height="116%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="7" result="noise"/>
-                <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
-              </filter>
-            </defs>
-            <g fill="none" stroke="currentColor" stroke-linecap="round" filter="url(#stamp-ink)">
-              <path stroke-width="2.8" d="M100 14c22 1 41 6 55 18 16 14 24 32 27 52 3 22-2 42-14 58-13 17-32 28-54 31-24 3-46-4-62-18-17-15-26-36-27-56-1-22 6-42 20-56 13-13 32-22 55-29z"/>
-              <path stroke-width="1.35" d="M100 28c18 1 34 6 46 16 13 12 20 27 22 44 2 18-2 35-12 48-11 14-27 23-46 25-20 2-38-4-51-16-14-13-22-30-22-47-1-18 6-35 17-46 11-11 27-18 46-24z"/>
-            </g>
-          </svg>
-          <h2 id="verdict-word" class="stamp-word"></h2>
+    <article id="verdict-sheet" class="sheet verdict-sheet" hidden>
+      <div class="verdict">
+        <div class="text">
+          <span id="employer-line" class="verdict-kicker"></span>
+          <h3 id="verdict-headline"></h3>
+          <p id="means" class="means"></p>
         </div>
+        <svg id="verdict-stamp" class="stamp" role="img" viewBox="0 0 230 230" aria-label=""></svg>
       </div>
       <p class="role" id="role-line"></p>
-      <p class="employer" id="employer-line"></p>
-      <p id="means" class="means"></p>
       <blockquote id="evidence" class="evidence" hidden></blockquote>
       <p id="evidence-caption" class="caption" hidden></p>
-      <h3 class="ask-heading">A question to ask the recruiter</h3>
-      <p id="ask-recruiter"></p>
+      <div id="ask-block">
+        <h3 class="ask-heading">A question to ask the recruiter</h3>
+        <p id="ask-recruiter"></p>
+      </div>
+      <section id="alternatives" class="alternatives" hidden>
+        <div id="alternatives-chart" class="chart-row chart-row-single"></div>
+        <p id="alternatives-note" class="prose alternatives-note" hidden></p>
+        <p id="alternatives-lottery" class="caption" hidden></p>
+      </section>
     </article>
 
     <section id="takeaway-section" class="takeaway-section" hidden>
@@ -108,12 +90,6 @@
         <span class="switch-label" id="numbers-label">See the numbers</span>
       </label>
       <div id="numbers" class="numbers" hidden></div>
-    </section>
-
-    <section id="alternatives" class="alternatives" hidden>
-      <div id="alternatives-chart" class="chart-row chart-row-single"></div>
-      <p id="alternatives-note" class="prose alternatives-note" hidden></p>
-      <p id="alternatives-lottery" class="caption" hidden></p>
     </section>
 
     <section id="follow-up" class="follow-up" hidden>

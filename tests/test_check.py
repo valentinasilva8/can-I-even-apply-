@@ -383,6 +383,8 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert "Asking three times to be sure" in html
     assert "Pulling four years of filings" in html
     assert "Checking the official rules" in html
+    assert "Matching the employer to its filings" in html
+    assert 'aria-pressed="true"' in html
     assert "now or in the future" in script
     assert "prefers-reduced-motion" in script
     assert "text/event-stream" in script
@@ -398,6 +400,17 @@ def _events(response):
         if line:
             events.append(json.loads(line[len("data:"):].strip()))
     return events
+
+
+def _stages(events):
+    stages = []
+    for event in events:
+        name = event.get("progress")
+        if not isinstance(name, str):
+            continue
+        if not stages or stages[-1] != name:
+            stages.append(name)
+    return stages
 
 
 def test_streamed_check_reports_the_stages_it_runs(tiny_db, monkeypatch):
@@ -416,8 +429,11 @@ def test_streamed_check_reports_the_stages_it_runs(tiny_db, monkeypatch):
     assert response.status_code == 200
     assert "text/event-stream" in response.headers["content-type"]
     events = _events(response)
-    steps = [event["progress"] for event in events if "progress" in event]
-    assert steps == ["reading", "asking", "filings", "rules"]
+    assert _stages(events) == ["reading", "asking", "matching", "filings", "rules"]
+    asking = [event for event in events if event.get("progress") == "asking" and event.get("meta")]
+    assert asking and "agree" in asking[0]["meta"]
+    matching = [event for event in events if event.get("label")]
+    assert matching and matching[0]["label"].startswith("Matching ")
     cards = [event["card"] for event in events if "card" in event]
     assert len(cards) == 1
     assert cards[0]["verdict"] != "CLOSED"
@@ -435,8 +451,9 @@ def test_a_closed_stream_skips_filings_and_rules(tiny_db, monkeypatch):
             headers={"Accept": "text/event-stream"},
         )
     events = _events(response)
-    steps = [event["progress"] for event in events if "progress" in event]
-    assert steps == ["reading", "asking"]
+    assert _stages(events) == ["reading", "asking", "matching"]
+    assert "filings" not in _stages(events)
+    assert "rules" not in _stages(events)
     assert events[-1]["card"]["verdict"] == "CLOSED"
 
 
