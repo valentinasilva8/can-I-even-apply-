@@ -36,11 +36,12 @@ from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
 
 FIXTURE_ROUTE = "/fixtures/cards/{name}"
 
-# Saved postings for the "Try one" links. The names are the three kinds of posting, not file paths.
+# Saved postings for the "Try one" links. The names are the kinds of posting, not file paths.
 SAMPLES = {
     "silent": ("clearwater_product_management_intern.txt", "CPT"),
     "closed": ("sdl_ml_llm_intern.txt", "CPT"),
     "welcoming": ("bridgelegal_product_manager.txt", "OPT"),
+    "risk": ("grainger_ds_intern.txt", "CPT"),
 }
 
 

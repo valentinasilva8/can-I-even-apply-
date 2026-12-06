@@ -4,7 +4,7 @@ An F-1 student pastes a job posting and picks CPT, OPT, or STEM OPT. The page sa
 
 Live app: https://can-i-apply-jq4klbcf7q-ue.a.run.app
 
-A check calls the model and usually finishes within a minute. The status line under the form shows the server's limit message when a check is refused.
+A check calls the model and usually finishes in about 10 seconds, longer on the first check after the site is idle. The status line under the form shows the server's limit message when a check is refused.
 
 ## 1. Closed posting, via Try one
 
@@ -21,40 +21,40 @@ You should see:
 - No yearly filing history and no wage-level chart. The "A question to ask the recruiter" block stays hidden.
 - Under **Rules for CPT**, the line **This posting is closed, so official guidance is not retrieved.**
 
-## 2. Open with risk: history, charts, and a follow-up question
+## 2. Open with risk, via Try one
 
-**Try one** has Silent, Closed, and Welcoming. The open-with-risk example is the Grainger posting in the repo, `data/examples/postings/grainger_ds_intern.txt`. Its "At a glance" box says **US work authorization required**.
-
-1. Copy that whole file into the posting box.
-2. Leave **CPT** selected.
-3. Click **Check this posting**.
+1. On the same page, next to **Try one**, click **With a risk**. The box fills with the Grainger data science intern posting, and **CPT** is selected. This step only fills the box.
+2. Click **Check this posting**.
 
 You should see:
 
 - A stamp that reads **Open** / **with risk**, and the headline **You can apply, with a risk.**
-- **Grainger · CPT** and the role **Data Science Intern (Summer 2027)**.
-- **You can likely do this internship on CPT, since CPT is work authorization, but the posting never says whether they sponsor.**
+- Grainger, the situation CPT, and a role line for the data science internship.
+- A sentence that CPT can cover this internship because it is work authorization, and that the posting does not say whether the employer sponsors.
 - The quote **US work authorization required**, captioned **From a job-board field, not the employer's text.**
-- **Will you sponsor an H-1B after this role?**
-- A history paragraph on Grainger's certified H-1B filings (about 90 a year across FY2023 to FY2026, with a small entry-level share). After the baseline lookup returns, the same paragraph can add how Grainger compares with other sponsors.
-- Two bar charts: certified filings by fiscal year, and filings by wage level. A **See the numbers** switch opens the yearly table.
-- Under **Ask a follow-up**, the question **How many entry-level H-1Bs did Grainger file?**
+- A recruiter question asking whether they will sponsor an H-1B after this role.
+- A history paragraph about Grainger's certified H-1B filings over the years in the database, including how small the entry-level share is. After the baseline lookup returns, that paragraph can add how Grainger compares with other sponsors.
+- Two bar charts: certified filings by fiscal year, and filings by wage level. **See the numbers** opens the yearly table.
+- Under **Ask a follow-up**, suggested questions, including one about Grainger's entry-level H-1B filings.
 
-## 3. A rules question in the follow-up box
+## 3. Two follow-ups on the Grainger card
 
-Stay on the Grainger card from task 2.
+Stay on the card from task 2. Type each question into **Ask a follow-up** and press Enter. A suggested question calls the same path.
 
-1. Under **Ask a follow-up**, find **What do the official pages say about CPT?**
-2. Click that question, or type it into the box and press Enter.
+1. `How many entry-level H-1Bs did Grainger file each year?`
 
-The status line under the box reads **Coming soon.** The same three suggested questions are links; each one shows that status. The official sentences for this check, when retrieval finds them, are in the **Rules for CPT** disclosure above the footer, each with a source link and a fetch date.
+You should see a short answer, a bar or line chart of the yearly counts, and a collapsed **See the query** block. Open it to read the SQL. The wording of the answer is written for that result.
+
+2. `How many days of unemployment are allowed on OPT?`
+
+You should see an answer that the limit is 90 days, then the cited sentences, each with a source link and a fetch date. Those sentences are taken from the official pages the app retrieved.
 
 ## Where the concepts live
 
 | Concept | File | Function |
 |---|---|---|
 | Structured output | `app/llm.py` | `complete` |
-| Guardrails | `app/guardrails.py` | `wrap_untrusted` |
+| Guardrails | `app/guardrails.py`, `app/pipeline/verdict.py` | `wrap_untrusted`, `combine`, `_clamp` |
 | Dynamic reasoning effort | `app/pipeline/consistency.py` | `fanout_with_escalation` |
 | Offline eval suite | `evals/run_evals.py` | `run` |
 | Semantic RAG | `app/rag/retrieve.py` | `retrieve` |
@@ -64,7 +64,7 @@ The status line under the box reads **Coming soon.** The same three suggested qu
 | Parallel fan-out | `app/pipeline/consistency.py` | `fanout` |
 | Router pattern | `app/pipeline/ask_route.py` | `choose_route` |
 
-`complete` sends a strict JSON schema. The classifier, the ask router, and Text2SQL pass their schemas into it. `wrap_untrusted` marks the posting as data the model must not obey. `check_citations` in the same file drops a guidance claim that does not match a retrieved chunk. `fanout_with_escalation` starts the three classifier runs at low effort and reruns only a disagreement at high effort. `run` scores a fixed posting set and writes `evals/runs/` plus `evals/results.md`. `retrieve` embeds the query and ranks corpus chunks by similarity. `answer_question` turns one follow-up into a single checked `SELECT`. `connect` opens the database read-only and installs an authorizer that allows only whitelisted reads and denies `employer_fein`. `followup_chart` builds a Vega-Lite bar or line from the model's choice and rejects any other mark. The history charts on a card are `trend_chart` and `wage_chart` in the same file. `fanout` runs classifier indexes 0, 1, and 2 with `asyncio.gather`. `choose_route` sends a follow-up to employer SQL, market SQL, official rules, or a refusal. `plan_route` in `app/pipeline/router.py` is the separate code router that decides which sections a check card includes.
+`complete` sends a strict JSON schema. The classifier, the ask router, and Text2SQL pass their schemas into it. `wrap_untrusted` marks the posting as data the model must not obey. `check_citations` in the same file drops a guidance claim that does not match a retrieved chunk. `combine` turns a disagreement between the pre-scan and the classifier, or between the three classifier runs, into UNCLEAR. `_clamp` keeps a hard block from becoming OPEN, and it turns a CLOSED verdict into UNCLEAR unless the evidence is employer text. `fanout_with_escalation` starts the three classifier runs at low effort and reruns only a disagreement at high effort. `run` scores a fixed posting set and writes `evals/runs/` plus `evals/results.md`. `retrieve` embeds the query and ranks corpus chunks by similarity. `answer_question` turns one follow-up into a single checked `SELECT`. `connect` opens the database read-only and installs an authorizer that allows only whitelisted reads and denies `employer_fein`. `followup_chart` builds a Vega-Lite bar or line from the model's choice and rejects any other mark. The history charts on a card are `trend_chart` and `wage_chart` in the same file. `fanout` runs classifier indexes 0, 1, and 2 with `asyncio.gather`. `choose_route` sends a follow-up to employer SQL, market SQL, official rules, or a refusal. `plan_route` in `app/pipeline/router.py` is the separate code router that decides which sections a check card includes.
 
 ## Run locally / run evals
 

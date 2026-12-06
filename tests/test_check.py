@@ -341,7 +341,7 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
         html = client.get("/").text
     script = (ROOT / "app" / "static" / "page.js").read_text(encoding="utf-8")
     assert 'fetch("/check"' in script
-    assert 'fetch("/ask"' not in script
+    assert 'fetch("/ask"' in script
     assert 'fetch("/baselines?"' in script
     assert "a large sponsor" in script
     assert "a regular sponsor" in script
@@ -355,12 +355,18 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert "Their H-1B filings tell you" in html
     assert "what they do" in html
     assert "do-underline" in html
+    assert "The job hunt is exhausting enough. You shouldn't spend it on applications that were never open to you." in html
     assert (
         "Most postings never say whether they hire international applicants. "
-        "When this one doesn't, we show you what the company has actually done."
+        "Paste one in, and we'll tell you what it says, then show you what the company has actually done, "
+        "using four years of its H-1B filings."
     ) in html
+    assert "Paste a posting." in html
+    assert "We read the fine print." in html
+    assert "We check the record." in html
     assert "companies filing for " in script
-    assert "Coming soon." in script
+    assert "Coming soon." not in script
+    assert "See the query" in html
     assert "A question to ask the recruiter" in html
     assert html.index("ask-recruiter") < html.index('id="follow-up"')
     assert "What's an H-1B?" in html
@@ -376,6 +382,8 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert 'data-fill="silent"' in html
     assert 'data-fill="closed"' in html
     assert 'data-fill="welcoming"' in html
+    assert 'data-fill="risk"' in html
+    assert "With a risk" in html
     assert "During your degree" in html
     assert "After you graduate" in html
     assert "The 24-month extension" in html
@@ -468,6 +476,7 @@ def test_samples_fill_the_three_saved_postings(tiny_db, monkeypatch):
         silent = client.get("/samples/silent")
         closed = client.get("/samples/closed")
         welcoming = client.get("/samples/welcoming")
+        risk = client.get("/samples/risk")
         missing = client.get("/samples/grainger")
     assert silent.status_code == 200
     assert silent.json()["posting"].strip()
@@ -476,6 +485,8 @@ def test_samples_fill_the_three_saved_postings(tiny_db, monkeypatch):
     assert closed.json()["situation"] == "CPT"
     assert "OPT/CPT" in welcoming.json()["posting"]
     assert welcoming.json()["situation"] == "OPT"
+    assert "US work authorization required" in risk.json()["posting"]
+    assert risk.json()["situation"] == "CPT"
     assert missing.status_code == 404
 
 

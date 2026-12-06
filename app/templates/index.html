@@ -14,7 +14,22 @@
   <div class="wrap" id="top">
     <header class="site prose">
       <h1 class="site-title">The posting tells you what they say. Their H-1B filings tell you <span class="do-mark">what they do<svg class="do-underline" viewBox="0 0 140 14" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 C 16 4, 28 12, 44 7 S 72 3, 90 8 S 118 12, 138 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span>.</h1>
-      <p class="site-aside">Most postings never say whether they hire international applicants. When this one doesn't, we show you what the company has actually done.</p>
+      <p class="site-aside">The job hunt is exhausting enough. You shouldn't spend it on applications that were never open to you.</p>
+      <p class="site-aside">Most postings never say whether they hire international applicants. Paste one in, and we'll tell you what it says, then show you what the company has actually done, using four years of its H-1B filings.</p>
+      <ol class="how">
+        <li>
+          <span class="how-num">1</span>
+          <p><b>Paste a posting.</b> And pick CPT, OPT, or STEM OPT.</p>
+        </li>
+        <li>
+          <span class="how-num">2</span>
+          <p><b>We read the fine print.</b> We quote the exact line that rules you in or out.</p>
+        </li>
+        <li>
+          <span class="how-num">3</span>
+          <p><b>We check the record.</b> The company's H-1B filings, how many were entry level, and similar companies that do sponsor. Then ask a follow-up about the company or the rules.</p>
+        </li>
+      </ol>
       <details class="h1b-more">
         <summary>What's an H-1B?</summary>
         <p>It's the work visa most international graduates move to when OPT runs out. The employer has to sponsor it by filing paperwork for you and entering you in a yearly lottery. A company's past H-1B filings show whether it has done that before, and for whom.</p>
@@ -38,6 +53,8 @@
         <a href="/samples/closed" data-fill="closed">Closed</a>
         <span class="dot" aria-hidden="true">·</span>
         <a href="/samples/welcoming" data-fill="welcoming">Welcoming</a>
+        <span class="dot" aria-hidden="true">·</span>
+        <a href="/samples/risk" data-fill="risk">With a risk</a>
       </p>
       <p id="form-error" class="form-error" hidden></p>
       <button class="primary" id="check-button" type="submit">Check this posting</button>
@@ -99,6 +116,15 @@
       <input id="follow-up-note" class="follow-input" type="text" placeholder="Ask about this employer, another company, or the rules.">
       <p class="examples" id="follow-examples"></p>
       <p id="follow-up-status" class="page-status" role="status" hidden></p>
+      <div id="follow-result" hidden>
+        <p id="follow-answer" class="follow-answer" hidden></p>
+        <div id="follow-chart" class="chart-row chart-row-single"></div>
+        <div id="follow-cites" hidden></div>
+        <details id="follow-query" class="follow-query" hidden>
+          <summary>See the query</summary>
+          <pre id="follow-sql" class="follow-sql"></pre>
+        </details>
+      </div>
     </section>
 
     <section id="rules" class="rules" hidden>
