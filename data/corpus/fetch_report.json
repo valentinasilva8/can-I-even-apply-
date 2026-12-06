@@ -1,5 +1,5 @@
 {
-  "fetch_date": "2026-12-04",
+  "fetch_date": "2026-12-05",
   "saved": [
     {
       "id": "uscis-opt",
@@ -168,6 +168,22 @@
       "fetch_date": "2026-12-04",
       "chars": 23176,
       "truncated": true
+    },
+    {
+      "id": "sits-stem-cip",
+      "url": "https://studyinthestates.dhs.gov/stem-opt-hub/additional-resources/eligible-cip-codes-for-the-stem-opt-extension",
+      "title": "Eligible CIP Codes for the STEM OPT Extension | Study in the States",
+      "fetch_date": "2026-12-05",
+      "chars": 2557,
+      "truncated": false
+    },
+    {
+      "id": "uscis-students-employment",
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/students-and-employment",
+      "title": "Students and Employment | USCIS",
+      "fetch_date": "2026-12-05",
+      "chars": 3935,
+      "truncated": false
     }
   ],
   "skipped": [
@@ -192,5 +208,5 @@
       "reason": "HTTP 403"
     }
   ],
-  "pages": 21
+  "pages": 23
 }
