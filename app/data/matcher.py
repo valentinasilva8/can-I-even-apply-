@@ -1,6 +1,6 @@
 """Employer matcher: a brand name as a student types it -> one company family (D-009, D-048).
 
-Upgraded from feasibility/matcher.py:
+Upgraded from docs/process/feasibility/matcher.py:
   - aliases first (Citi, BofA, JPM, ...), from the aliases table built from data/aliases.yaml
   - a d/b/a or dba brand is an extra key for the same family (D-060), used only when that key is
     not already an employer name or an alias

@@ -32,11 +32,13 @@ def parse_guidance(text: str) -> dict:
 
 
 def explain(situation, category, role_type, chunks, cfg=None, complete_fn=None,
-           timeout_seconds=20) -> dict:
+           timeout_seconds=30, deadline_seconds=None) -> dict:
     """Ask for claims, then drop any claim that does not cite a retrieved chunk.
 
     complete_fn(messages) is for tests. When it is omitted, cfg is required and the
-    call is refused if the price-table estimate is over $5.
+    call is refused if the price-table estimate is over $5. The model call is low
+    effort, at most timeout_seconds per attempt, with one retry. Both attempts stay
+    inside deadline_seconds, or 58 seconds when that is omitted.
     """
     messages = guidance_messages(situation, category, role_type, chunks)
     usage = {"model": None, "cost_usd": None, "input_tokens": 0, "output_tokens": 0, "latency_s": 0.0}
@@ -48,16 +50,14 @@ def explain(situation, category, role_type, chunks, cfg=None, complete_fn=None,
         )
         log.info("guidance prompt tokens=%s chunks=%s", input_tokens, sizes)
         ensure_budget(cfg, step, 1, input_tokens, _OUTPUT_TOKEN_BUDGET)
-        from app.llm import _retry_timeout, complete
+        from app.llm import LOW_CALL_DEADLINE_S, low_effort_within
 
-        def once():
-            return complete(
-                cfg, step, messages, reasoning_effort="low",
-                response_schema=GUIDANCE_SCHEMA, schema_name="guidance",
-                timeout_seconds=timeout_seconds,
-            )
-
-        raw = _retry_timeout(step, "-", once)
+        raw = low_effort_within(
+            cfg, step, messages,
+            response_schema=GUIDANCE_SCHEMA, schema_name="guidance",
+            per_call=timeout_seconds,
+            deadline_s=LOW_CALL_DEADLINE_S if deadline_seconds is None else float(deadline_seconds),
+        )
     else:
         raw = complete_fn(messages)
     for key in usage:

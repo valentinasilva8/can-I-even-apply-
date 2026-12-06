@@ -6,9 +6,9 @@
   "drawn_from": "about 2 sentences per label, seed 43, grouped so one posting stays on one side",
   "not_drawn_from": [
     "data/examples/postings/",
-    "feasibility/planted.csv"
+    "docs/process/feasibility/planted.csv"
   ],
-  "note": "PROPOSED (D-080). About two real sentences per label, seed 43. Sentences from the same posting stay on the pool side, so a sibling of a few-shot example is not in the sentence eval set. Full postings are eval only. feasibility/planted.csv is a separate planted set and is not in this pool.",
+  "note": "PROPOSED (D-080). About two real sentences per label, seed 43. Sentences from the same posting stay on the pool side, so a sibling of a few-shot example is not in the sentence eval set. Full postings are eval only. docs/process/feasibility/planted.csv is a separate planted set and is not in this pool.",
   "examples": [
     {
       "id": "c043",

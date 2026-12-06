@@ -17,9 +17,9 @@ CITIZENSHIP = (
     "a U.S. Government security clearance"
 )
 ASKS = (
-    ("count", "How many entry-level H-1Bs did Grainger file each year?", 90),
     ("compare", "How does Grainger compare with other companies hiring data roles in Illinois?", 90),
-    ("rules", "How many days of unemployment are allowed on OPT?", 90),
+    ("count", "How many entry-level H-1Bs did Grainger file each year?", 90),
+    ("rules", "If my H-1B is selected while I'm on OPT, can I keep working after my OPT ends?", 90),
 )
 
 
@@ -181,10 +181,18 @@ def main(base):
             continue
         if name == "rules":
             cites = payload.get("citations") or []
-            text = _rules_text(payload)
+            text = _rules_text(payload).lower()
+            official = any(
+                isinstance(cite, dict) and any(
+                    host in str(cite.get("url") or "")
+                    for host in ("uscis.gov", "ecfr.gov", "dhs.gov", "studyinthestates.dhs.gov")
+                )
+                for cite in cites
+            )
+            cap_gap = "cap-gap" in text or "cap gap" in text
             ok &= _line(
-                payload.get("ok") is True and len(cites) >= 1 and "90" in text,
-                f"rules ask citations={len(cites)} contains 90={('90' in text)} in {elapsed:.1f}s attempt {attempt}{retry}",
+                payload.get("ok") is True and len(cites) >= 1 and cap_gap and official and status != 503,
+                f"rules ask citations={len(cites)} cap-gap={cap_gap} official={official} in {elapsed:.1f}s attempt {attempt}{retry}",
             )
         else:
             ok &= _line(

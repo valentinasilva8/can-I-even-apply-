@@ -20,5 +20,5 @@ def test_post_deploy_smoke_checks_a_saved_card_and_the_sdl_posting():
     assert "for attempt in (1, 2)" in smoke
     assert "gcloud" not in smoke
     assert "https://smoke---" in text
-    runbook = (ROOT / "RUNBOOK.md").read_text(encoding="utf-8")
+    runbook = (ROOT / "docs" / "process" / "RUNBOOK.md").read_text(encoding="utf-8")
     assert "gcloud run services update-traffic can-i-apply --region=us-east1 --to-revisions=PREVIOUS_REVISION=100" in runbook

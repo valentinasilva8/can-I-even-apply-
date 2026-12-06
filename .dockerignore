@@ -6,7 +6,7 @@ config.yaml
 .gitignore
 raw
 data/build
-feasibility
+docs/process/feasibility
 scripts
 results
 offline

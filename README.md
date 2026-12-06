@@ -3,7 +3,7 @@
 Most job postings never say whether they hire international students. F-1 students apply anyway and find out later. Paste a posting, pick CPT, OPT, or STEM OPT, and this agent tells you whether the posting rules you in or out, quotes the exact line, and shows what the company has actually done with H-1B visas.
 
 **Live app:** https://can-i-apply-jq4klbcf7q-ue.a.run.app · about 10 seconds per check (longer after the site has been idle)
-Not legal advice. Confirm with your school's DSO. Design, evaluation, cost, and risks: [DESIGN.md](DESIGN.md).
+Not legal advice. Confirm with your school's DSO. Design, evaluation, cost, and risks: [DESIGN.md](DESIGN.md). [Decision log](docs/process/DECISIONS.md).
 
 ## What it does
 
@@ -46,9 +46,9 @@ You should see an **Open with risk** stamp, the quote **US work authorization re
 
 | Ask | You should see |
 |---|---|
-| `How many entry-level H-1Bs did Grainger file each year?` | The count per year, FY2023 to FY2026, a bar chart, and the SQL under **See the query**. |
 | `How does Grainger compare with other companies hiring data roles in Illinois?` | Grainger's rank among data-role sponsors in Illinois, its entry-level share against the group, and a chart with Grainger highlighted. |
-| `How many days of unemployment are allowed on OPT?` | 90 days (150 with the STEM extension), each claim linked to an official source. |
+| `How many entry-level H-1Bs did Grainger file each year?` | The count per year, FY2023 to FY2026, a bar chart, and the SQL under **See the query**. |
+| `If my H-1B is selected while I'm on OPT, can I keep working after my OPT ends?` | Yes, under cap-gap: F-1 status and work authorization continue when a cap-subject H-1B petition is pending or approved. Each claim links to an official page (USCIS or the eCFR). |
 
 To check all three at once: `python scripts/readme_smoke.py`
 

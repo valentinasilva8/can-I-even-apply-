@@ -55,7 +55,7 @@ def db_years(db):
 
 
 def strength(slice_, years):
-    """Returns (label, reason). Thresholds are module constants, documented in DECISIONS.md D-049."""
+    """Returns (label, reason). Thresholds are module constants, documented in docs/process/DECISIONS.md D-049."""
     if slice_ is None:
         return WEAK, "employer not found in the data"
     recent = set(years[-RECENT_YEARS:])

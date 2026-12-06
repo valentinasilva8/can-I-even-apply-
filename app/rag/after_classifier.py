@@ -85,14 +85,15 @@ def run_after_classifier(
         guidance["input_tokens"] = found.get("input_tokens") or 0
         guidance["cost_usd"] = found.get("cost_usd")
         if explain_guidance and (complete_fn is not None or cfg is not None):
-            limit = 20.0 if guidance_timeout is None else float(guidance_timeout())
+            limit = 58.0 if guidance_timeout is None else float(guidance_timeout())
             if limit < 8:
                 guidance["reason"] = "Not enough time left to ask for guidance."
                 written = {"claims": [], "rejected": [], "ok": False}
             else:
                 written = explain(
                     situation, category, role_type, found["hits"], cfg=cfg, complete_fn=complete_fn,
-                    timeout_seconds=min(20.0, limit),
+                    timeout_seconds=min(30.0, limit),
+                    deadline_seconds=limit,
                 )
             guidance["claims"] = written["claims"]
             guidance["rejected"] = written["rejected"]

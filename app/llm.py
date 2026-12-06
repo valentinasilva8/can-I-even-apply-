@@ -17,6 +17,10 @@ logger = logging.getLogger(__name__)
 # One pipeline call, or a batch of them, must stay under this estimate or we do not call the model.
 CALL_BUDGET_USD = 5.0
 ASK_CALL_TIMEOUT = 20.0
+# Rules explainer and the SQL answer summary. Low effort, 30 seconds per call,
+# one retry, and both attempts together stay inside the 58 second check deadline.
+LOW_CALL_TIMEOUT = 30.0
+LOW_CALL_DEADLINE_S = 58.0
 MODEL_UNAVAILABLE = "The model did not respond. Try again."
 
 
@@ -235,6 +239,30 @@ def resilient_complete(cfg, step, messages, reasoning_effort=None, response_sche
         )
 
     return _retry_timeout(step, run_index, once)
+
+
+def low_effort_within(cfg, step, messages, response_schema=None, *,
+                      schema_name="guidance", per_call=LOW_CALL_TIMEOUT,
+                      deadline_s=LOW_CALL_DEADLINE_S, tools=None, tool_choice=None):
+    """One low-effort call, then one retry. The pair stays inside deadline_s.
+
+    Each attempt waits at most per_call seconds, and never longer than the time
+    still left in the deadline. A second timeout becomes ModelNoResponse.
+    """
+    origin = time.perf_counter()
+
+    def once():
+        left = deadline_s - (time.perf_counter() - origin)
+        if left < 1:
+            raise TimeoutError("deadline")
+        return complete(
+            cfg, step, messages, reasoning_effort="low",
+            response_schema=response_schema, schema_name=schema_name,
+            tools=tools, tool_choice=tool_choice,
+            timeout_seconds=min(float(per_call), left),
+        )
+
+    return _retry_timeout(step, "-", once)
 
 
 def resilient_embed(cfg, texts, step="embedding", run_index="-"):
