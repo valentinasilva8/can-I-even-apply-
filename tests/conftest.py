@@ -47,6 +47,26 @@ def make_db(path, rows, families, employers, aliases=(), meta=None, with_fein=Fa
     return path
 
 
+@pytest.fixture(autouse=True)
+def dev_corpus_uses_the_gemini_file(monkeypatch):
+    """Unit tests read the committed Gemini vectors. Production startup checks the route."""
+    import importlib
+
+    import app.pipeline.check as check
+
+    # app.rag.retrieve is also the name of a function on the package, so a normal
+    # import returns that function. import_module returns the module.
+    retrieve = importlib.import_module("app.rag.retrieve")
+    real_load = retrieve.load_index
+
+    def gemini_index(corpus_dir=None):
+        return real_load(corpus_dir, route="gemini")
+
+    monkeypatch.setattr(retrieve, "get_index", gemini_index)
+    monkeypatch.setattr(check, "get_index", gemini_index)
+    monkeypatch.setattr("app.main.assert_corpus_matches_route", lambda cfg, directory=None: None)
+
+
 @pytest.fixture
 def tiny_db(tmp_path):
     rows = []

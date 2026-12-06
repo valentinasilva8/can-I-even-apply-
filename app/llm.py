@@ -262,33 +262,7 @@ def _embedding_counts(usage) -> dict:
     return counts
 
 
-def embed_texts(cfg, texts, step="embedding", timeout_seconds=None):
-    """Embed a list of strings. Same route, price table, and budget check as a chat call.
-
-    Production uses the vertex_ai route (D-044). Cost comes from the config price table.
-    The call is not sent when the estimate is missing or over the budget.
-    """
-    import litellm
-
-    texts = list(texts)
-    model = model_name(cfg, step)
-    if not texts:
-        return {"vectors": [], "model": model, "latency_s": 0.0, "cost_usd": 0.0,
-                "input_tokens": 0, "output_tokens": 0}
-    ensure_budget(cfg, step, 1, sum(estimate_tokens(text) for text in texts), 0)
-    _pace(cfg)
-    llm, _route = _llm(cfg)
-    started = time.time()
-    if timeout_seconds is None:
-        timeout_seconds = llm.get("timeout_seconds", 60)
-    resp = litellm.embedding(
-        model=model,
-        input=texts,
-        timeout=timeout_seconds,
-        **route_kwargs(cfg),
-    )
-    rows = list(resp.data or [])
-
+def _vectors_in_order(rows):
     def index_of(row, fallback):
         if isinstance(row, dict):
             return int(row.get("index", fallback))
@@ -300,10 +274,59 @@ def embed_texts(cfg, texts, step="embedding", timeout_seconds=None):
         return list(row.embedding)
 
     ordered = sorted(enumerate(rows), key=lambda pair: index_of(pair[1], pair[0]))
-    vectors = [vector_of(row) for _, row in ordered]
+    return [vector_of(row) for _, row in ordered]
+
+
+def embed_texts(cfg, texts, step="embedding", timeout_seconds=None):
+    """Embed a list of strings. Same route, price table, and budget check as a chat call.
+
+    Production uses the vertex_ai route (D-044). That route returns one vector per request
+    even when several inputs are sent, so each input is its own request. The gemini route
+    still sends the list in one request. Cost comes from the config price table.
+    The call is not sent when the estimate is missing or over the budget.
+    """
+    import litellm
+
+    texts = list(texts)
+    model = model_name(cfg, step)
+    if not texts:
+        return {"vectors": [], "model": model, "latency_s": 0.0, "cost_usd": 0.0,
+                "input_tokens": 0, "output_tokens": 0}
+    ensure_budget(cfg, step, 1, sum(estimate_tokens(text) for text in texts), 0)
+    llm, route = _llm(cfg)
+    started = time.time()
+    if timeout_seconds is None:
+        timeout_seconds = llm.get("timeout_seconds", 60)
+    if route == "vertex_ai":
+        vectors = []
+        counts = {"input_tokens": 0, "output_tokens": 0}
+        for text in texts:
+            _pace(cfg)
+            resp = litellm.embedding(
+                model=model,
+                input=[text],
+                timeout=timeout_seconds,
+                **route_kwargs(cfg),
+            )
+            got = _vectors_in_order(list(resp.data or []))
+            if len(got) != 1:
+                raise RuntimeError(f"embedding API returned {len(got)} vectors for 1 inputs")
+            vectors.append(got[0])
+            one = _embedding_counts(getattr(resp, "usage", None))
+            counts["input_tokens"] += one["input_tokens"]
+            counts["output_tokens"] += one["output_tokens"]
+    else:
+        _pace(cfg)
+        resp = litellm.embedding(
+            model=model,
+            input=texts,
+            timeout=timeout_seconds,
+            **route_kwargs(cfg),
+        )
+        vectors = _vectors_in_order(list(resp.data or []))
+        counts = _embedding_counts(getattr(resp, "usage", None))
     if len(vectors) != len(texts):
         raise RuntimeError(f"embedding API returned {len(vectors)} vectors for {len(texts)} inputs")
-    counts = _embedding_counts(getattr(resp, "usage", None))
     return {
         "vectors": vectors,
         "model": model,

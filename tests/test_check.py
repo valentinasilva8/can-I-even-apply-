@@ -15,7 +15,7 @@ from app.pipeline.check import check_posting
 from app.pipeline.classifier import Classification
 from app.pipeline.consistency import app_escalation_timeout_seconds
 from app.pipeline.prescan import prescan
-from app.rag.retrieve import get_index
+from app.rag.retrieve import load_index
 from app.schemas.card import DISCLAIMER, Card
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -119,7 +119,7 @@ def _guidance_body(messages):
 
 
 def _install_fakes(monkeypatch, calls, *, high_timeout_error=False):
-    index = get_index()
+    index = load_index(route="gemini")
     vector = index.embeddings[0].tolist()
 
     def fake_complete(cfg, step, messages, reasoning_effort=None, response_schema=None, **kwargs):
@@ -391,7 +391,7 @@ def test_student_note_is_wrapped_before_the_orchestrator(tiny_db, monkeypatch, s
         return {"text": json.dumps(body), "tool_calls": [], "cost_usd": 0.0,
                 "input_tokens": 1, "output_tokens": 1, "latency_s": 0.01, "model": "m"}
 
-    index = get_index()
+    index = load_index(route="gemini")
     vector = index.embeddings[0].tolist()
     monkeypatch.setattr("app.llm.complete", fake_complete)
     monkeypatch.setattr(
@@ -426,7 +426,7 @@ def test_missing_guidance_returns_the_card(tiny_db, monkeypatch):
         return {"text": json.dumps(body), "cost_usd": 0.0, "latency_s": 0.01, "model": "m",
                 "input_tokens": 4, "output_tokens": 4, "tool_calls": []}
 
-    index = get_index()
+    index = load_index(route="gemini")
     vector = index.embeddings[0].tolist()
     monkeypatch.setattr("app.llm.complete", fake_complete)
     monkeypatch.setattr(

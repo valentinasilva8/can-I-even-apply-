@@ -1,7 +1,9 @@
 """Cosine search over the offline guidance corpus (D-015, D-034).
 
-Loads data/corpus/chunks.jsonl and embeddings.npy. Does not fetch pages.
+Loads data/corpus/chunks.jsonl and the embedding file for the query route.
+Dev and evals use embeddings.gemini.npy. Production uses embeddings.vertex.npy.
 The query embedding is the one network call, and only when the caller asks for it.
+A corpus file whose recorded route is not the query route is refused (D-114).
 """
 import json
 from pathlib import Path
@@ -14,6 +16,11 @@ from app.rag.prompts import build_query
 ROOT = Path(__file__).resolve().parents[2]
 CORPUS_DIR = ROOT / "data" / "corpus"
 TOP_K = 8
+# One file per route. The names are the contract: a Gemini query never reads the Vertex file.
+EMBEDDING_FILES = {
+    "gemini": "embeddings.gemini.npy",
+    "vertex_ai": "embeddings.vertex.npy",
+}
 
 _INDEX = None
 
@@ -22,11 +29,79 @@ class CorpusError(RuntimeError):
     pass
 
 
-def load_index(corpus_dir=None):
-    """Read the shipped chunks and vectors. Raises CorpusError if a file is missing or mismatched."""
+def read_version_file(path) -> dict:
+    """VERSION files use 'key: value' lines. Blank lines and # comments are skipped."""
+    out = {}
+    file = Path(path)
+    if not file.is_file():
+        return out
+    for line in file.read_text().splitlines():
+        if ":" not in line or line.lstrip().startswith("#"):
+            continue
+        key, value = line.split(":", 1)
+        out[key.strip()] = value.strip()
+    return out
+
+
+def corpus_directory(cfg=None, directory=None) -> Path:
+    if directory is not None:
+        return Path(directory)
+    data = (cfg or {}).get("data") or {}
+    if data.get("corpus_dir"):
+        return Path(data["corpus_dir"])
+    return CORPUS_DIR
+
+
+def query_route(cfg) -> str:
+    route = ((cfg or {}).get("llm") or {}).get("route")
+    if route not in EMBEDDING_FILES:
+        raise CorpusError(f"llm.route {route!r} has no embedding file")
+    return route
+
+
+def stamped_route(directory: Path, route: str) -> str:
+    """The route recorded for the file this query route would load."""
+    if route == "gemini":
+        stamp = directory / "embeddings.gemini.json"
+        if not stamp.is_file():
+            return ""
+        try:
+            return str(json.loads(stamp.read_text()).get("route") or "")
+        except json.JSONDecodeError:
+            return ""
+    if route == "vertex_ai":
+        return read_version_file(directory / "VERTEX_EMBEDDINGS_VERSION").get("route") or ""
+    return ""
+
+
+def assert_corpus_matches_route(cfg, directory=None) -> Path:
+    """Refuse when the corpus file's route is not the route that will embed the query."""
+    directory = corpus_directory(cfg, directory)
+    route = query_route(cfg)
+    stamped = stamped_route(directory, route)
+    if stamped != route:
+        raise CorpusError(
+            f"corpus file route is {stamped or 'unset'} and the query route is {route}"
+        )
+    path = directory / EMBEDDING_FILES[route]
+    if not path.is_file():
+        raise CorpusError(f"no {route} embeddings at {path}")
+    return path
+
+
+def load_index(corpus_dir=None, route=None):
+    """Read the shipped chunks and the vectors for one route.
+
+    Raises CorpusError if the file is missing or its recorded route differs.
+    """
     directory = Path(corpus_dir or CORPUS_DIR)
+    if route is None:
+        from app.config import load_config
+        cfg, _ = load_config()
+    else:
+        cfg = {"llm": {"route": route}, "data": {"corpus_dir": str(directory)}}
+    vectors_path = assert_corpus_matches_route(cfg, directory)
     chunks_path = directory / "chunks.jsonl"
-    vectors_path = directory / "embeddings.npy"
     meta_path = directory / "meta.json"
     if not chunks_path.is_file() or not vectors_path.is_file():
         raise CorpusError(f"guidance corpus is not in {directory}")

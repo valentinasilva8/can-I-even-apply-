@@ -9,8 +9,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ app/
 COPY config.prod.yaml .
 COPY data/DB_VERSION data/aliases.yaml data/family_overrides.yaml data/
-# Guidance pages are fetched offline and embedded before the image is built (D-015).
-COPY data/corpus/chunks.jsonl data/corpus/embeddings.npy data/corpus/meta.json data/corpus/
+# Guidance text is committed. Vertex vectors are copied into the build context by
+# cloudbuild.yaml and are not the Gemini file (D-114).
+COPY data/corpus/chunks.jsonl data/corpus/meta.json data/corpus/VERTEX_EMBEDDINGS_VERSION data/corpus/
+COPY data/corpus/embeddings.vertex.npy data/corpus/embeddings.vertex.npy
 # The classifier reads these two files on every check. The timeout fallback imports the module.
 COPY evals/__init__.py evals/fewshot.py evals/
 COPY evals/datasets/fewshot_sets.json evals/datasets/fewshot_pool.proposed.json evals/datasets/

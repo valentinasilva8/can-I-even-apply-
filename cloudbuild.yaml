@@ -3,10 +3,11 @@
 # or manually with: gcloud builds triggers run deploy-main --branch=<branch>
 #
 # 1. Copy the DB named in data/DB_VERSION from the private bucket, unzip it, check its SHA-256.
-# 2. Build the image (the DB is baked in), push it to Artifact Registry.
-# 3. Deploy a new revision with no traffic and the tag "smoke". Config is the in-image config.prod.yaml.
-# 4. Run the post-deploy smoke against that tagged URL.
-# 5. Move 100% of traffic to the new revision. This step does not run when the smoke fails,
+# 2. Copy the Vertex corpus vectors named in data/corpus/VERTEX_EMBEDDINGS_VERSION and check the SHA-256.
+# 3. Build the image (the DB and the Vertex vectors are baked in), push it to Artifact Registry.
+# 4. Deploy a new revision with no traffic and the tag "smoke". Config is the in-image config.prod.yaml.
+# 5. Run the post-deploy smoke against that tagged URL.
+# 6. Move 100% of traffic to the new revision. This step does not run when the smoke fails,
 #    so the previous revision keeps serving.
 
 substitutions:
@@ -33,6 +34,22 @@ steps:
         gunzip -f data/lca.db.gz
         echo "$$WANT  data/lca.db" | sha256sum -c -
         ls -l data/lca.db
+
+  - id: fetch-embeddings
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -euo
+      - pipefail
+      - -c
+      - |
+        OBJ=$$(awk '/^object:/{print $$2}' data/corpus/VERTEX_EMBEDDINGS_VERSION)
+        WANT=$$(awk '/^sha256:/{print $$2}' data/corpus/VERTEX_EMBEDDINGS_VERSION)
+        test -n "$$OBJ" && test -n "$$WANT"
+        echo "Copying gs://${_BUCKET}/$$OBJ"
+        gcloud storage cp "gs://${_BUCKET}/$$OBJ" data/corpus/embeddings.vertex.npy
+        echo "$$WANT  data/corpus/embeddings.vertex.npy" | sha256sum -c -
+        ls -l data/corpus/embeddings.vertex.npy
 
   - id: build
     name: gcr.io/cloud-builders/docker

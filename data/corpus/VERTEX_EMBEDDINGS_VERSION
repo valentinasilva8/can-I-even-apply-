@@ -1,0 +1,6 @@
+# cloudbuild.yaml copies gs://<bucket>/<object> to data/corpus/embeddings.vertex.npy
+# and fails the build unless its SHA-256 matches. The .npy is not in git.
+object: corpus/embeddings-vertex-28f9de68271864d733e68782dd36a9d8482e0e90090e8d7ca6c774400912773d.npy
+sha256: 28f9de68271864d733e68782dd36a9d8482e0e90090e8d7ca6c774400912773d
+bytes: 3010688
+route: vertex_ai
