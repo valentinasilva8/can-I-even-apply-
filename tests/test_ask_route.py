@@ -12,7 +12,7 @@ from app.pipeline.ask_route import (
     OUT_OF_SCOPE_TEXT, RouteError, choose_route, keyword_route,
 )
 from app.rag.ask_rules import answer_rules
-from app.rag.retrieve import CorpusIndex
+from app.rag.retrieve import CorpusIndex, load_index
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -240,6 +240,59 @@ def test_rules_answer_keeps_a_second_page_inside_the_eight():
     assert "cfr-214-2-f-048" in seen["user"]
     assert seen["user"].count("[chunk_id:") == 8
     assert out["citations"][0]["chunk_id"] == "cfr-214-2-f-048"
+
+
+def test_rules_explainer_timeout_retries_once_then_returns_503(tiny_db, tmp_path, monkeypatch, caplog):
+    version = tmp_path / "DB_VERSION"
+    version.write_text("object: lca-test.db.gz\nsha256: abc\n")
+    cfg = {
+        "llm": {
+            "route": "gemini",
+            "models": {
+                "guidance": "gemini-3.8-flash",
+                "embedding": "gemini-embedding-2",
+                "text2sql": "gemini-3.8-flash",
+                "router": "gemini-3.5-flash-lite",
+            },
+        },
+        "prices": {
+            "gemini-3.8-flash": {"input": 1.5, "output": 7.5},
+            "gemini-3.5-flash-lite": {"input": 0.3, "output": 2.5},
+            "gemini-embedding-2": {"input": 0.2, "output": 0.0},
+        },
+        "data": {"db_path": str(tiny_db), "db_version_path": str(version)},
+        "smoke": {"llm_check_on_startup": False},
+        "ask": {"max_calls_per_hour": 10, "daily_cap_usd": 5},
+    }
+    monkeypatch.setattr(M, "load_config", lambda: (cfg, M.ROOT / "config.prod.yaml"))
+    monkeypatch.setattr(M, "get_index", lambda corpus_dir=None: load_index(route="gemini"))
+    calls = []
+
+    def fake_complete(cfg, step, messages, **kwargs):
+        calls.append(step)
+        raise TimeoutError("Read timed out")
+
+    def fake_embed(cfg, texts, step="embedding", timeout_seconds=None):
+        return {
+            "vectors": [[0.01] * 3072 for _ in texts],
+            "input_tokens": 4,
+            "output_tokens": 0,
+            "cost_usd": 0.0,
+        }
+
+    monkeypatch.setattr("app.llm.complete", fake_complete)
+    monkeypatch.setattr("app.llm.embed_texts", fake_embed)
+    with caplog.at_level("WARNING"):
+        with TestClient(M.app) as client:
+            res = client.post("/ask", json={"employer": "", "question": "What is OPT?"})
+    assert res.status_code == 503
+    assert res.status_code != 500
+    assert res.json()["error"] == "The model did not respond. Try again."
+    assert "Traceback" not in res.text
+    assert "Read timed out" not in res.text
+    assert calls == ["guidance", "guidance"]
+    assert "step=guidance" in caplog.text
+    assert "elapsed_s=" in caplog.text
 
 
 def test_ask_sends_a_market_question_to_market_sql(tiny_db, tmp_path, monkeypatch):

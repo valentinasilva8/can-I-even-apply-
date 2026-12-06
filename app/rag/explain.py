@@ -1,10 +1,13 @@
 """Write cited guidance claims from retrieved chunks. The posting is not an input."""
 import json
+import logging
 import re
 
 from app.guardrails import check_citations
 from app.llm import estimate_tokens, ensure_budget
 from app.rag.prompts import GUIDANCE_SCHEMA, guidance_messages
+
+log = logging.getLogger(__name__)
 
 # Output budget used only for the pre-call stop. A guidance answer is a few sentences.
 _OUTPUT_TOKEN_BUDGET = 800
@@ -40,13 +43,21 @@ def explain(situation, category, role_type, chunks, cfg=None, complete_fn=None,
     if complete_fn is None:
         step = guidance_step(cfg)
         input_tokens = estimate_tokens("\n".join(m["content"] for m in messages))
-        ensure_budget(cfg, step, 1, input_tokens, _OUTPUT_TOKEN_BUDGET)
-        from app.llm import complete
-        raw = complete(
-            cfg, step, messages, reasoning_effort="low",
-            response_schema=GUIDANCE_SCHEMA, schema_name="guidance",
-            timeout_seconds=timeout_seconds,
+        sizes = " ".join(
+            f"{chunk.get('id')}:{len(chunk.get('text') or '')}" for chunk in chunks
         )
+        log.info("guidance prompt tokens=%s chunks=%s", input_tokens, sizes)
+        ensure_budget(cfg, step, 1, input_tokens, _OUTPUT_TOKEN_BUDGET)
+        from app.llm import _retry_timeout, complete
+
+        def once():
+            return complete(
+                cfg, step, messages, reasoning_effort="low",
+                response_schema=GUIDANCE_SCHEMA, schema_name="guidance",
+                timeout_seconds=timeout_seconds,
+            )
+
+        raw = _retry_timeout(step, "-", once)
     else:
         raw = complete_fn(messages)
     for key in usage:
