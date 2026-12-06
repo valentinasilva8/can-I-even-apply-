@@ -341,6 +341,11 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert 'fetch("/check"' in script
     assert 'fetch("/ask"' not in script
     assert 'fetch("/baselines?"' in script
+    assert "a large sponsor" in script
+    assert "a regular sponsor" in script
+    assert "an occasional sponsor" in script
+    assert "more than " not in script
+    assert "companies filing for " in script
     assert "Coming soon." in script
     assert "A question to ask the recruiter" in html
     assert html.index("ask-recruiter") < html.index('id="follow-up"')

@@ -139,12 +139,14 @@ function shareText(part, whole) {
   return shown + "%";
 }
 
-function percentilePhrase(baseline) {
-  if (!baseline || baseline.below == null || !baseline.sponsors || !baseline.two_year_filings) return "";
-  const shown = Math.floor((100 * baseline.below) / baseline.sponsors * 10) / 10;
-  if (shown <= 0) return "";
-  const text = Number.isInteger(shown) ? String(shown) : shown.toFixed(1);
-  return ", more than " + text + "% of companies that sponsor anyone";
+function sponsorPhrase(baseline) {
+  if (!baseline || baseline.below == null || !baseline.sponsors || !baseline.two_year_filings) {
+    return "an occasional sponsor";
+  }
+  const share = baseline.below / baseline.sponsors;
+  if (share >= 0.99) return "a large sponsor";
+  if (share >= 0.9) return "a regular sponsor";
+  return "an occasional sponsor";
 }
 
 function ordinal(n) {
@@ -172,39 +174,33 @@ function takeawayParagraph(card, baseline) {
   const entry = years.reduce((sum, row) => sum + Number(row.level_i || 0), 0);
   const latest = years[years.length - 1];
   const shown = displayedAverage(total / years.length);
-  const compare = percentilePhrase(baseline);
-  let volume;
   if (total === 0) {
-    volume = name + " filed no H-1Bs in these " + yearWord(years.length) + ".";
-  } else if (shown.n === 0) {
-    volume = name + " filed " + comma(total) + " " + plural(total, "H-1B", "H-1Bs") + " across " + yearWord(years.length) + compare + ".";
-  } else {
-    const amount = shown.text.indexOf("about ") === 0 ? "about " + comma(shown.n) : comma(shown.n);
-    volume = name + " files " + amount + " " + plural(shown.n, "H-1B", "H-1Bs") + " a year" + compare + ".";
+    return name + " filed no H-1Bs in these " + yearWord(years.length) + ".";
   }
-  if (total === 0) return volume;
-  const allShare = baseline && baseline.filings ? shareText(baseline.level_i, baseline.filings) : null;
-  const ownShare = shareText(entry, total);
-  const compared = allShare ? ", compared with " + allShare + " across all sponsors" : "";
-  let entryLine;
-  if (entry === 0) {
-    entryLine = "None of them in " + yearWord(years.length) + " were entry level (" + ownShare + compared + ").";
-  } else {
-    const belowAll = !allShare || (entry / total) < (baseline.level_i / baseline.filings);
-    const lead = belowAll ? "Only " : "";
-    const latestN = Number(latest.level_i || 0);
-    const latestBit = latestN === 0
-      ? ", and none in FY" + latest.fiscal_year
-      : ", and " + comma(latestN) + " " + plural(latestN, "was", "were") + " in FY" + latest.fiscal_year;
-    entryLine = lead + comma(entry) + " of them in " + yearWord(years.length) + " " + plural(entry, "was", "were") + " entry level (" + ownShare + compared + ")" + latestBit + ".";
-  }
-  let rankBit = "";
+  const amount = shown.n === 0
+    ? comma(total) + " " + plural(total, "H-1B", "H-1Bs") + " across " + yearWord(years.length)
+    : (shown.text.indexOf("about ") === 0 ? "about " + comma(shown.n) : comma(shown.n))
+      + " " + plural(shown.n, "H-1B", "H-1Bs") + " a year";
+  let opening = baseline
+    ? name + " is " + sponsorPhrase(baseline) + ", " + amount
+    : name + " files " + amount;
   const role = (history.role_family || "").trim();
   const stateName = (history.state_name || "").trim();
   if (role && stateName && baseline && baseline.rank && baseline.ranked_of) {
-    rankBit = " For " + role + " in " + stateName + ", it ranks " + ordinal(baseline.rank) + " of " + comma(baseline.ranked_of) + " employers.";
+    opening += ", and ranks " + ordinal(baseline.rank) + " of " + comma(baseline.ranked_of)
+      + " companies filing for " + role + " in " + stateName;
   }
-  return volume + " " + entryLine + rankBit;
+  opening += ".";
+  const ownShare = shareText(entry, total);
+  const allShare = baseline && baseline.filings ? shareText(baseline.level_i, baseline.filings) : null;
+  const belowAll = !allShare || (entry / total) < (baseline.level_i / baseline.filings);
+  const compared = allShare ? ", compared with " + allShare + " across all sponsors" : "";
+  const latestN = Number(latest.level_i || 0);
+  const latestBit = latestN === 0
+    ? ", and none in FY" + latest.fiscal_year
+    : ", and " + comma(latestN) + " " + plural(latestN, "was", "were") + " in FY" + latest.fiscal_year;
+  const lead = belowAll ? "But only " : "";
+  return opening + " " + lead + ownShare + " of its filings were entry level" + compared + latestBit + ".";
 }
 
 function axis(field, title, labels) {

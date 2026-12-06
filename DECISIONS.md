@@ -1064,3 +1064,12 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: The note does not always name the category, and the baselines are counts, not a new verdict.
 - Evidence: app/schemas/card.py; app/pipeline/check.py; app/data/baselines.py.
 - Tradeoff or risk: Saved cards and fixtures have to carry the two fields. The percentile uses the last two fiscal years in the database, while the yearly average on the card uses every year the card shows.
+
+### D-109: The takeaway names a sponsor size instead of a percentile
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: The company takeaway does not say "more than X% of sponsors." The same two-year percentile becomes a size phrase: a large sponsor for the top 1%, a regular sponsor for the top 10% but not the top 1%, and an occasional sponsor otherwise. The sentence leads with that phrase, the yearly volume, and the role-and-state rank when both are known, then the entry-level share compared with all sponsors.
+- Options considered: keep the percent in the sentence.
+- Why: The percent is harder to read than the size word, and the rank and the entry-level comparison are the point of the paragraph.
+- Evidence: app/static/page.js; app/data/baselines.py.
+- Tradeoff or risk: A company just inside the top 1% and one at the very top share the same word.
