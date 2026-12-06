@@ -1,0 +1,72 @@
+JPMorganChase
+Data Scientist Associate
+Plano, TX · 5 days ago · Over 100 people clicked apply
+Promoted by hirer · Responses managed off LinkedIn
+On-site
+Full-time
+Apply
+Save
+Your profile and resume match the required qualifications well
+
+*
+*
+* Show match details
+
+BETA • Is this information helpful?
+
+About the job
+
+Job Description
+
+Join a Payments Data and Analytics team that builds data products used to improve how clients run and grow their businesses. You will work on high-impact analytics and generative AI solutions across large, complex payment data sets. You will collaborate with product, engineering, and business partners to deliver insights and decision tools. This role offers opportunities to use modern data platforms and develop client-facing solutions at scale.
+
+As a Data Scientist-Associate in Payments Data and Analytics, you execute analytics initiatives that improve payment performance and enable product innovation. You translate business goals into data requirements, models, and measurable deliverables. You develop analyses, data products, and generative AI solutions that produce actionable insights for stakeholders and clients. You partner with cross-functional teams to productionize resilient analytics and AI applications. You contribute to continuous improvement through strong documentation, testing, and change-control practices.
+
+Job responsibilities
+
+* Define analytic projects by translating business objectives into clear problem statements, success metrics, and delivery plans.
+* Develop analyses and deliverables that align to agreed requirements, timelines, and stakeholder expectations.
+* Build datasets, queries, and reusable tables to enable scalable analytics and reporting.
+* Create visualizations and decision-support tools that communicate insights to technical and non-technical audiences.
+* Recommend actionable performance improvements to clients based on payment and transaction behavior patterns.
+* Productionize interactive analytics and AI applications with a focus on resiliency, usability, and supportability.
+* Identify opportunities to enhance existing analytics products and propose improvements grounded in data.
+* Partner with data owners and platform teams to evolve data models for future analytics and product capabilities.
+* Collaborate with business leaders, end users, and development teams to confirm business value and prioritize work.
+* Apply quality assurance, change-control, and testing practices for updates to code, models, and data products.
+* Support users by addressing questions, incorporating feedback, and improving documentation and training materials.
+
+Required Qualifications, Capabilities, And Skills
+
+* Bachelor's or master's degree in engineering, computer science, statistics, mathematics, or a related quantitative field.
+* 1 year of experience delivering analytics in a big data environment in a self-directed role.
+* Experience using SQL (Snowflake) and Python to build analyses and data products.
+* Experience applying generative AI tools or techniques to analytics, automation, or decision-support use cases.
+* Understanding of algorithms, data structures, and software engineering fundamentals.
+* Demonstrated ability to define key performance indicators and performance metrics from data.
+* Experience sourcing, assessing, and shaping data for analysis, including improving data structures and query performance.
+* Ability to document analytics requirements, assumptions, and deliverables in partnership with stakeholders.
+* Ability to present insights clearly to varied audiences.
+* Ability to translate strategy into measurable deliverables through structured problem solving.
+
+Preferred Qualifications, Capabilities, And Skills
+
+* Experience in payments, merchant services, or adjacent transaction-driven industries.
+* Experience building and evaluating generative AI solutions (for example, prompt design, retrieval-augmented generation patterns, or model evaluation).
+* Experience deploying analytics or AI applications into production with monitoring and support practices.
+* Experience building data visualizations and dashboards for business users.
+* Experience partnering with product and engineering teams to deliver analytics capabilities on shared platforms.
+
+ABOUT US
+
+JPMorganChase, one of the oldest financial institutions, offers innovative financial solutions to millions of consumers, small businesses and many of the world's most prominent corporate, institutional and government clients under the J.P. Morgan and Chase brands. Our history spans over 200 years and today we are a leader in investment banking, consumer and small business banking, commercial banking, financial transaction processing and asset management.
+
+We offer a competitive total rewards package including base salary determined based on the role, experience, skill set and location. Those in eligible roles may receive commission-based pay and/or discretionary incentive compensation, paid in the form of cash and/or forfeitable equity, awarded in recognition of individual achievements and contributions. We also offer a range of benefits and programs to meet employee needs, based on eligibility. These benefits include comprehensive health care coverage, on-site health and wellness centers, a retirement savings plan, backup childcare, tuition reimbursement, mental health support, financial coaching and more. Additional details about total compensation and benefits will be provided during the hiring process.
+
+We recognize that our people are our strength and the diverse talents they bring to our global workforce are directly linked to our success. We are an equal opportunity employer and place a high value on diversity and inclusion at our company. We do not discriminate on the basis of any protected attribute, including race, religion, color, national origin, gender, sexual orientation, gender identity, gender expression, age, marital or veteran status, pregnancy or disability, or any other basis protected under applicable law. We also make reasonable accommodations for applicants' and employees' religious practices and beliefs, as well as mental health or physical disability needs. Visit our FAQs for more information about requesting an accommodation.
+
+JPMorgan Chase & Co. is an Equal Opportunity Employer, including Disability/Veterans
+
+About The Team
+
+J.P. Morgan's Commercial & Investment Bank is a global leader across banking, markets, securities services and payments. Corporations, governments and institutions throughout the world entrust us with their business in more than 100 countries. The Commercial & Investment Bank provides strategic advice, raises capital, manages risk and extends liquidity in markets around the world.

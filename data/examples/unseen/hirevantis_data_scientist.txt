@@ -1,0 +1,54 @@
+Hirevantis LLC
+Data Scientist
+New York, United States · 2 weeks ago · Over 100 applicants
+Promoted by hirer · Actively reviewing applicants
+$95K/yr - $135K/yr
+Hybrid
+Full-time
+Easy Apply
+Save
+Your profile and resume match the required qualifications well
+
+*
+*
+* Show match details
+
+BETA • Is this information helpful?
+
+People you can reach out to
+
+Meet the hiring team
+
+Nikhil Kashyap
+• 3rd+
+Recruitment & Professional Advisee || I help prospective students and employees to find a Full-Time Job || Looking to connect with amazing professionals with Great Opportunities in USA and Canada
+Job poster
+Message
+
+About the job
+
+About the RoleHirevantis LLC is seeking a motivated, detail-oriented Entry-Level Data Scientist to join our growing analytics and data innovation team. In this role, you will assist in collecting, cleaning, exploring, and modeling data to help drive business decisions. You will work closely with senior data scientists, data engineers, and cross-functional stakeholders in a remote-friendly environment.Key Responsibilities
+
+* Data Collection & Preparation: Extract, clean, validate, and transform raw data from multiple structured and unstructured sources into usable formats.
+* Exploratory Data Analysis (EDA): Perform statistical analysis and spot trends, patterns, and anomalies in datasets to address business questions.
+* Model Building & Validation: Assist in building, testing, and validating basic predictive models, regression analyses, or classification algorithms under the guidance of senior team members.
+* Dashboards & Reporting: Help build, update, and maintain interactive visual dashboards and performance reports using tools like Power BI or Tableau.
+* Communication & Collaboration: Translate quantitative findings into clear, concise business narratives and present insights to technical and non-technical stakeholders.
+* Continuous Learning: Participate in team code reviews, documentation updates, and internal upskilling initiatives.
+
+Required Qualifications & Skills
+
+* Education: Bachelor’s or Master’s degree in Computer Science, Statistics, Mathematics, Data Science, Information Technology, Engineering, or a related quantitative field (or equivalent practical/training experience).
+* Technical & Programming Skills:
+* Proficiency in Python or R for data manipulation and analysis (e.g., Pandas, NumPy).
+* Solid working knowledge of SQL and relational databases for querying and data extraction.
+* Familiarity with basic machine learning libraries (e.g., scikit-learn) and statistical modeling concepts.
+* Data Visualization: Experience or familiarity with BI and visualization tools such as Power BI, Tableau, or Matplotlib/Seaborn.
+* Soft Skills: Strong analytical mindset, problem-solving curiosity, attention to detail, and good written/verbal communication skills.
+* Work Style: Ability to work independently and collaborate effectively in a remote/distributed team setting.
+
+Preferred Attributes
+
+* Prior project, internship, or coursework experience involving end-to-end data pipelines or machine learning models.
+* Familiarity with cloud environments, version control (Git/GitHub), or Agile/Scrum workflows.
+* Relevant certifications (e.g., Google Data Analytics, AWS/Azure fundamentals, or similar analytical credentials).
