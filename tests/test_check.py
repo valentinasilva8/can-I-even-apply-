@@ -353,7 +353,7 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert "more than " not in script
     assert "The posting tells you what they say. Their H-1B filings tell you what they do." in html
     assert (
-        "Most postings never say whether they hire international students. "
+        "Most postings never say whether they hire international applicants. "
         "When this one doesn't, we show you what the company has actually done."
     ) in html
     assert "companies filing for " in script
