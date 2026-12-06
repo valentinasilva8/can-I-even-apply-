@@ -1065,9 +1065,10 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Evidence: offline/sources.py; data/corpus/pages/sits-stem-cip.md; data/corpus/pages/uscis-students-employment.md; data/corpus/meta.json.
 - Tradeoff or risk: The new embeddings were appended. Older chunks keep their previous vectors. A full re-embed was not run. ISSO advice is still absent.
 
-### D-111: Add 8 CFR 214.2(f) and the cap-gap, reporting, and E-Verify pages
+### D-115: Add 8 CFR 214.2(f) and the cap-gap, reporting, and E-Verify pages
 - Date: 2026-12-05
 - Status: PROPOSED
+- Numbered D-115 because main already uses D-111 for the smoke slice.
 - Decision: The guidance corpus adds seven public pages, fetched on 2026-12-05 and embedded with gemini-embedding-2 on the gemini route. Older chunks keep their vectors. The pages are 8 CFR 214.2(f) (the student paragraph only, from the eCFR section 214.2 page), the USCIS cap-gap page, the Study in the States unemployment counter, the Study in the States page for adding or editing an OPT employer, the student and employer STEM OPT reporting pages, and the E-Verify answer that a STEM OPT employer must be enrolled in E-Verify. Paragraph (f) is kept in full, 84,033 characters and 71 chunks. The usual 24,000-character page cap would have stopped before practical training, so that cap is not applied to this paragraph. A script user agent sent to the eCFR page is redirected to unblock.federalregister.gov, a "Federal Register :: Request Access" wall, and that host stays off the allowlist. The browser user agent stays on www.ecfr.gov and returns the section. E-Verify returned the page. The four Columbia ISSO pages were not fetched again and stay out (D-042, D-110). Before this add the embedded corpus was 20 pages, 141 chunks, and 56,246 tokens. After it, 27 pages, 245 chunks, and 87,413 tokens. The new embedding call was 31,167 tokens and $0.006233.
 - Options considered: save all of section 214.2; cut paragraph (f) at 24,000 characters; skip eCFR after the script user agent was redirected.
 - Why: Cap-gap, the unemployment limits, OPT and STEM OPT reporting, the student regulation, and the E-Verify employer rule were not their own pages.

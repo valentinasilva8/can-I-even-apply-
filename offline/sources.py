@@ -2,7 +2,7 @@
 
 Allowed hosts are the agencies in the Phase 5 brief, plus the Federal Register for
 Proclamation 11069 (D-094, PROPOSED), eCFR for 8 CFR 214.2(f), and E-Verify for the
-STEM OPT employer rule (D-111, PROPOSED). The proposed fee rule and the USCIS pages
+STEM OPT employer rule (D-115, PROPOSED). The proposed fee rule and the USCIS pages
 that only explain the $100,000 payment are not in this list (D-101, which supersedes D-026).
 """
 from urllib.parse import urlparse
