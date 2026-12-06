@@ -1,0 +1,52 @@
+TalentHop
+Junior Data Analyst
+United States · 2 days ago · Over 100 people clicked apply
+Promoted by hirer · Responses managed off LinkedIn
+$50K/yr - $60K/yr
+Remote
+Full-time
+Apply
+Save
+Your profile and resume match some required qualifications
+
+*
+*
+* Show match details
+
+BETA • Is this information helpful?
+
+About the job
+
+This is a Fully Remote Job
+About Our Client:The organization operates in the market intelligence sector, specializing in providing subscription data products and strategic research for the flat-panel display, projection, and broader Pro AV industries. It addresses the need for precise and detailed market data and analysis within these technology ecosystems, supporting informed business decisions.
+About the Opportunity:The JUNIOR DATA ANALYST position supports the market intelligence practice by analyzing diverse data sources to generate insights and visual reports. This role is essential for enhancing the organization's data accuracy and usability, contributing to product database growth and quality. The analyst aids senior team members by delivering data-driven findings that inform client-facing reports and internal decision-making.
+Responsibilities:
+
+* Take specific data exploration requests and investigate relevant data, reporting clear findings and draft visuals.
+* Query and manipulate data using SQL and scripting languages such as Python or R.
+* Work within a Snowflake data environment to manage and understand datasets.
+* Utilize AI tools to assist in data parsing, cleaning, and research, ensuring validation of outcomes.
+* Assist with loading new data into databases and warehouses, documenting processes.
+* Conduct quality control to identify and resolve data errors, gaps, and duplicates.
+* Match product models from incoming data to the product database and escalate unmatched items.
+* Research product specifications from public sources to enrich the product database.
+* Support preparation of client reports and presentations by assembling data and drafting commentary.
+* Help build and maintain data visualization dashboards and charts for internal and client use.
+
+Requirements:
+
+* Bachelors degree in Business Analytics, Economics, Statistics, Finance, Information Systems, or related field.
+* Up to 2 years of relevant experience, including internships or academic projects.
+* Proficiency in SQL and at least one scripting language (Python or R).
+* Strong skills in Excel and familiarity with data warehouse concepts.
+* Preferred experience with Snowflake and BI/visualization tools such as Sigma, Tableau, or Power BI.
+* Experience using generative AI tools for research or data tasks is a plus.
+* Ability to create clear charts and basic PowerPoint slides, summarizing findings concisely.
+* Attention to detail in data verification and record matching.
+
+Pay Range and Compensation Package:
+
+* Salary range is $50,000 to $60,000 per year, depending on experience.
+
+Equal Opportunity Statement: Our client is an equal opportunity employer. They celebrate diversity and are committed to creating an inclusive environment for all employees. All qualified applicants will receive consideration for employment without regard to race, color, religion, gender, gender identity or expression, sexual orientation, or national origin.
+Note:TalentHop is a recruitment partner of this role. Please note that all employment decisions, including candidate assessment, interviews, hiring, compensation, and employment terms, are made exclusively by the hiring employer.

@@ -1,0 +1,67 @@
+Lockheed Martin
+Data Analyst Asc - Early Career
+Fort Worth, TX · 2 days ago · Over 100 people clicked apply
+Responses managed off LinkedIn
+Hybrid
+Full-time
+Apply
+Save
+Your profile and resume match the required qualifications well
+
+*
+*
+* Show match details
+
+BETA • Is this information helpful?
+
+About the job
+
+Standard Job Description
+
+The selected candidate will perform data analysis in support of F-35 Sustainment and will be responsible for collecting, processing, and analyzing data to develop immersive stories that answer business questions. Using proven and sound statistical methods, the analyst draws insights from data, and translates those insights into action that drive business results. Data Analysts are extremely resourceful and able to find novel new data sources to enrich their analysis. They apply mathematical and statistical methods to business and risk management problems.
+
+* Support coordination and development of problem statements, modeling approaches and ground rules and assumptions (GR&A).
+* Work under the guidance of a technical lead to perform analysis to establish a performance picture for Sustainment.
+* Analyze fielded performance developing solutions to assigned problems for the purpose of forecasting, root cause analysis, evaluation of potential solutions, and assessment of corrective actions.
+* Mine, process, and summarize data.
+* Analyze large datasets, draw valid inferences and prepare insights in narrative or visual forms, including dashboards.
+* Assist in automation tasking for supplier data report deliverables and team process improvements.
+
+Basic Qualifications
+
+* Bachelors of Science degree in Engineering or a related technical discipline (Industrial, Mechanical, Aerospace, Electrical, etc.) Physics, Data Science, Data Analysis, or Mathematics (use of stochastic and deterministic data models) or related technical disciplines with an emphasis in modeling, data manipulation, and/or the application of mathematical and statistical methods to apply to business and risk management problems.
+* Must be able to obtain a DoD Secret Clearance to perform job duties.
+* Experience in scripting (one or more common languages e.g., Python and R), statistics (descriptive and inferential), data munging, and/or data visualization.
+* Analytical skills and understanding of system databases, data elements and/or application software solutions to optimize data gathering and analysis.
+* Experience with automation, artificial intelligence (AI) and/or machine learning (ML).
+
+Desired Skills
+
+* Experience with data visualization tools such as Tableau.
+* Experience collecting and compiling datasets from disparate data sources into the required data structure.
+* Computer programming experience with SAS or other high-level language.
+* Ability to query databases using Structured Query Language (SQL).
+* Experienced in data structures and hierarchies.
+* Experience with MS Office tool suite.
+* Experience managing data quality and configuration control.
+* Experience analyzing supply chain networks.
+* Ability to interact with the customer to work through data issues and discrepancies.
+* Excellent written and verbal communication skills.
+* Ability to work in a collaborative and team-based environment.
+* Project management skills.
+* Experience with agile framework.
+* Continuous improvement experience and proactive problem solving.
+* Experience with SAP/HANA.
+
+Pay Information
+
+Full-Time Salary Range: $58200.00 - $108200.00
+
+At Lockheed Martin, we know mission success starts with taking care of our people. Our Total Rewards program is designed to attract top talent, support your well-being, and help you grow—both professionally and personally.
+
+The salary range for this position is as listed on the requisition. Please note that the salary information listed is a general guideline only. Lockheed Martin considers factors such as (but not limited to) scope and responsibilities of the position, candidate's work experience, education/ training, key skills as well as market(work location) and business considerations when extending an offer.
+
+Benefits offered: Medical, Dental, Vision, Flexible work arrangements and schedules (e.g., 4x10), 401(k) match, Paid time off, Holidays, Parental Leave, EAP, Flexible Spending Accounts, Education Assistance, Life Insurance, Short-Term Disability, and Long-Term Disability.
+
+* Annual short-term and/or long-term incentive compensation programs may be offered depending on the position. Payments under these annual programs are not guaranteed and can vary from year to year and are tied to a range of performance metrics.
+* For (Washington state applicants only) Non-represented full-time employees: accrue at least 10 hours per month of Paid Time Off (PTO) to be used for incidental absences and other reasons; receive at least 90 hours for holidays. Represented full time employees accrue 6.67 hours of Vacation per month; accrue up to 52 hours of sick leave annually; receive at least 96 hours for holidays. PTO, Vacation, sick leave, and holiday hours are prorated based on start date during the calendar year.
