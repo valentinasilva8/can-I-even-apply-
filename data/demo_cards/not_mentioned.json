@@ -1,0 +1,281 @@
+{
+  "verdict": "NOT MENTIONED",
+  "note": "This posting doesn't mention sponsorship, OPT, or CPT.",
+  "evidence": {
+    "quote": "",
+    "source": "none"
+  },
+  "platform_only_note": "",
+  "situation": "CPT",
+  "situation_warnings": [],
+  "role_title": "Product Management Intern",
+  "employer_name": "Clearwater Analytics, LLC",
+  "history_purpose": "context",
+  "history_strength": "strong entry-level history",
+  "history_strength_line": "History strength: strong entry-level history. 17 filings at the entry-level wage tier (Level I) in FY2025 to FY2026, 9 of them for new employment.",
+  "history": {
+    "family_name": "Clearwater Analytics, LLC",
+    "legal_names": [
+      "Clearwater Analytics, LLC"
+    ],
+    "found": true,
+    "role_family": "",
+    "soc_codes": [],
+    "state": "NY",
+    "state_name": "New York",
+    "by_year": [
+      {
+        "fiscal_year": 2023,
+        "filings": 15,
+        "level_i": 3,
+        "new_employment": 4,
+        "level_i_new_employment": 2,
+        "worker_positions": 15
+      },
+      {
+        "fiscal_year": 2024,
+        "filings": 17,
+        "level_i": 3,
+        "new_employment": 3,
+        "level_i_new_employment": 2,
+        "worker_positions": 17
+      },
+      {
+        "fiscal_year": 2025,
+        "filings": 18,
+        "level_i": 9,
+        "new_employment": 9,
+        "level_i_new_employment": 7,
+        "worker_positions": 18
+      },
+      {
+        "fiscal_year": 2026,
+        "filings": 51,
+        "level_i": 8,
+        "new_employment": 18,
+        "level_i_new_employment": 2,
+        "worker_positions": 51
+      }
+    ],
+    "wage_levels": [
+      {
+        "level": "I",
+        "filings": 23
+      },
+      {
+        "level": "II",
+        "filings": 31
+      },
+      {
+        "level": "III",
+        "filings": 17
+      },
+      {
+        "level": "IV",
+        "filings": 25
+      }
+    ],
+    "wage_scope": "all roles",
+    "role_family_filings": 0,
+    "role_family_state_level_i": null,
+    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "charts": {
+    "trend": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs for Clearwater Analytics, LLC, all roles and all states, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs for this employer, all roles and all states, FY2023 to FY2026. Level I is its own series. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+        "data": {
+          "values": [
+            {
+              "fiscal_year": "FY2023",
+              "series": "All certified",
+              "filings": 15
+            },
+            {
+              "fiscal_year": "FY2023",
+              "series": "Level I",
+              "filings": 3
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "All certified",
+              "filings": 17
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "Level I",
+              "filings": 3
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "All certified",
+              "filings": 18
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "Level I",
+              "filings": 9
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "All certified",
+              "filings": 51
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "Level I",
+              "filings": 8
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "fiscal_year",
+            "type": "ordinal",
+            "title": "Fiscal year",
+            "sort": [
+              "FY2023",
+              "FY2024",
+              "FY2025",
+              "FY2026"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": "Series",
+            "scale": {
+              "domain": [
+                "All certified",
+                "Level I"
+              ]
+            }
+          },
+          "xOffset": {
+            "field": "series"
+          }
+        }
+      }
+    },
+    "wage_levels": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs for Clearwater Analytics, LLC, all roles, by wage level, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs by wage level, FY2023 to FY2026. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+        "data": {
+          "values": [
+            {
+              "wage_level": "Level I",
+              "filings": 23
+            },
+            {
+              "wage_level": "Level II",
+              "filings": 31
+            },
+            {
+              "wage_level": "Level III",
+              "filings": 17
+            },
+            {
+              "wage_level": "Level IV",
+              "filings": 25
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "wage_level",
+            "type": "ordinal",
+            "title": "Wage level",
+            "sort": [
+              "Level I",
+              "Level II",
+              "Level III",
+              "Level IV"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          }
+        }
+      }
+    },
+    "context_line": "No single role family or state was found in this posting, so the charts cover all roles and all states.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "alternatives": [],
+  "alternatives_chart": null,
+  "alternatives_note": "",
+  "guidance_summary": "Curricular practical training consists of alternative work/study, internships, cooperative education, or required practicums offered through cooperative agreements with the school. CPT must be an integral part of an established curriculum and relate directly to your major area of study. Your DSO authorizes CPT with a specific employer in SEVIS and provides you with an updated Form I-20 endorsed for CPT. You do not need to file Form I-765 with USCIS to obtain CPT authorization. Participating in 12 months or more of full-time CPT makes you ineligible for OPT.",
+  "guidance": [
+    {
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
+      "page_title": "F-1 Curricular Practical Training (CPT) | Study in the States",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Curricular practical training consists of alternative work/study, internships, cooperative education, or required practicums offered through cooperative agreements with the school.",
+      "chunk_id": "sits-cpt-000"
+    },
+    {
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-curricular-practical-training-cpt",
+      "page_title": "F-1 Curricular Practical Training (CPT) | Study in the States",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "CPT must be an integral part of an established curriculum and relate directly to your major area of study.",
+      "chunk_id": "sits-cpt-000"
+    },
+    {
+      "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+      "page_title": "Applying for Practical Training | Study in the States",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Your DSO authorizes CPT with a specific employer in SEVIS and provides you with an updated Form I-20 endorsed for CPT.",
+      "chunk_id": "sits-apply-002"
+    },
+    {
+      "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+      "page_title": "Applying for Practical Training | Study in the States",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "You do not need to file Form I-765 with USCIS to obtain CPT authorization.",
+      "chunk_id": "sits-apply-002"
+    },
+    {
+      "url": "https://www.ice.gov/sevis/practical-training",
+      "page_title": "Practical Training | ICE",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Participating in 12 months or more of full-time CPT makes you ineligible for OPT.",
+      "chunk_id": "ice-practical-training-001"
+    }
+  ],
+  "guidance_skip_reason": "",
+  "more_context": [],
+  "ask_recruiter": "Ask the recruiter whether they hire students on CPT and whether they sponsor an H-1B later.",
+  "reasoning_effort": "low",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "silent",
+      "silent",
+      "silent"
+    ]
+  },
+  "cost_usd": 0.020569,
+  "latency_ms": 8036,
+  "input_tokens": 11488,
+  "output_tokens": 452,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

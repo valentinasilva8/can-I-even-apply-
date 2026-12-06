@@ -366,7 +366,19 @@ a:focus-visible {
 
 .history,
 .charts,
-.alternatives { margin-top: 1.75rem; }
+.alternatives,
+.more-context { margin-top: 1.75rem; }
+
+.saved-example {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+  letter-spacing: 0.02em;
+}
+
+.more-context-item { margin-top: 1rem; }
+
+.more-context-item .sample-kicker { margin-bottom: 0.35rem; }
 
 .block-title {
   margin: 0 0 0.55rem;

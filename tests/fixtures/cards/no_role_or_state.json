@@ -240,6 +240,7 @@
     }
   ],
   "guidance_skip_reason": "",
+  "more_context": [],
   "ask_recruiter": "Ask the recruiter which team this role sits on, and whether they sponsor H-1B later.",
   "reasoning_effort": "high",
   "run_agreement": {

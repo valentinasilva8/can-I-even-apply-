@@ -253,6 +253,7 @@
     }
   ],
   "guidance_skip_reason": "",
+  "more_context": [],
   "ask_recruiter": "Ask the recruiter whether this role is open to students on STEM OPT, and whether they sponsor H-1B.",
   "reasoning_effort": "high",
   "run_agreement": {

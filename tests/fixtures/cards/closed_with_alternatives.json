@@ -108,6 +108,7 @@
     }
   ],
   "guidance_skip_reason": "",
+  "more_context": [],
   "ask_recruiter": "This internship says it cannot offer OPT or CPT. Ask one of the other employers whether they hire civil engineering interns on CPT.",
   "reasoning_effort": "low",
   "run_agreement": {

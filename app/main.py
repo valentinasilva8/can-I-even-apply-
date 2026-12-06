@@ -4,7 +4,7 @@ GET /health proves the deploy path: the baked-in DB opens read-only, the config 
 (on Cloud Run) one Vertex chat call and one embedding call succeeded. No config value is returned.
 POST /check runs one posting through the card pipeline (D-104).
 """
-import json
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -12,7 +12,6 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from markupsafe import Markup
 from pydantic import BaseModel
 
 from app import smoke
@@ -91,35 +90,29 @@ templates = Jinja2Templates(directory=str(_APP_DIR / "templates"))
 app.mount("/static", StaticFiles(directory=str(_APP_DIR / "static")), name="static")
 
 
-SAMPLE_POSTINGS = (
-    ("open", "data/examples/postings/bridgelegal_product_manager.txt", "OPT"),
-    ("open_with_risk", "data/examples/postings/grainger_ds_intern.txt", "CPT"),
-    ("closed", "data/examples/postings/sdl_ml_llm_intern.txt", "CPT"),
-    ("not_mentioned", "data/examples/postings/clearwater_product_management_intern.txt", "CPT"),
-)
-
-
-def sample_postings():
-    """The four buttons. The posting text is in the page, so the only request is POST /check."""
-    samples = {}
-    for name, rel, situation in SAMPLE_POSTINGS:
-        samples[name] = {
-            "situation": situation,
-            "posting": (ROOT / rel).read_text(encoding="utf-8"),
-        }
-    return samples
-
-
-def samples_json():
-    """JSON for a script tag. Angle brackets stay escaped so a posting cannot close the tag."""
-    raw = json.dumps(sample_postings(), ensure_ascii=True)
-    return Markup(raw)
+DEMO_CARDS = ROOT / "data" / "demo_cards"
+_DEMO_NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 
 
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    """Student page. The paste box and the four sample buttons call POST /check."""
-    return templates.TemplateResponse(request, "index.html", {"samples_json": samples_json()})
+    """Student page. The paste box calls POST /check. Sample buttons load a saved card."""
+    return templates.TemplateResponse(request, "index.html")
+
+
+@app.get("/demo-cards/{name}")
+def demo_card(name: str):
+    """A saved example card. No model call."""
+    if not _DEMO_NAME.fullmatch(name or ""):
+        raise HTTPException(status_code=404, detail="No saved example with that name.")
+    path = DEMO_CARDS / f"{name}.json"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="No saved example with that name.")
+    try:
+        card = Card.model_validate_json(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise HTTPException(status_code=404, detail="No saved example with that name.") from exc
+    return card.model_dump(mode="json")
 
 
 @app.get("/health")

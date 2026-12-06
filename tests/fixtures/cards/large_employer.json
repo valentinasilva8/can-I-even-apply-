@@ -242,6 +242,7 @@
     }
   ],
   "guidance_skip_reason": "",
+  "more_context": [],
   "ask_recruiter": "Ask the recruiter whether they hire students on OPT and whether they sponsor H-1B later.",
   "reasoning_effort": "high",
   "run_agreement": {

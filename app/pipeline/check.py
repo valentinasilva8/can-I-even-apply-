@@ -15,7 +15,7 @@ from app.data.alternatives import similar_employers
 from app.data.history import WEAK, company_history, db_years
 from app.data.roles import resolve_role
 from app.data.states import extract_state
-from app.guardrails import mentions_excluded_fee, prepare_posting
+from app.guardrails import prepare_posting
 from app.config import ConfigError
 from app.llm import CostLimit, estimate_cost, estimate_tokens
 from app.notes import ALTERNATIVES_NOTE
@@ -59,6 +59,8 @@ GUIDANCE_OUTPUT_TOKENS = 800
 EMBED_INPUT_TOKENS = 200
 GUIDANCE_SKIP_REASON = "This posting is closed, so official guidance is not retrieved."
 GUIDANCE_SKIP_SUMMARY = "This posting is closed for an F-1 student."
+NO_GUIDANCE_REASON = "No matching official guidance was found for this case."
+_VEGA = "https://vega.github.io/schema/vega-lite/v5.json"
 PLATFORM_OTHER_NOTE = "This line is a job-board field, not the employer's own description."
 ASK_RECRUITER = {
     CLOSED: "This posting is closed for F-1 students. Confirm that with your DSO before you spend time on an application.",
@@ -159,24 +161,93 @@ def _ask_recruiter(verdict, situation, platform_welcome):
     return template.format(situation=situation)
 
 
-def _fallback_citation(chunks):
-    for chunk in chunks or []:
-        text = " ".join((chunk.get("text") or "").split())
-        sentence = text.split(". ")[0].strip()
-        if len(sentence) < 40 or mentions_excluded_fee(sentence):
-            continue
-        if not str(chunk.get("url") or "").startswith("https://") or not chunk.get("id"):
-            continue
-        if not sentence.endswith("."):
-            sentence += "."
-        return {
-            "url": chunk["url"],
-            "page_title": chunk.get("title") or "Official guidance",
-            "fetch_date": chunk.get("fetch_date"),
-            "quoted_claim": sentence[:400],
-            "chunk_id": chunk["id"],
-        }
-    return None
+def _bar(title, values, x_field, y_field):
+    """A small bar chart. None when there is nothing to draw."""
+    if not values:
+        return None
+    return {
+        "$schema": _VEGA,
+        "title": title[:120],
+        "description": title[:200],
+        "width": 280,
+        "height": 120,
+        "mark": {"type": "bar"},
+        "data": {"values": values},
+        "encoding": {
+            "x": {"field": x_field, "type": "nominal"},
+            "y": {"field": y_field, "type": "quantitative"},
+        },
+    }
+
+
+def _short(text):
+    text = " ".join((text or "").split())
+    if len(text) <= 280:
+        return text
+    return text[:277].rstrip() + "..."
+
+
+def _context_item(result):
+    """One more_context row, or None when the tool did not change what the student sees."""
+    block = result.get("block")
+    name = result.get("name") or ""
+    if not isinstance(block, dict) or name not in ("nearby_state", "compare_company", "extra_slice"):
+        return None
+    if name == "nearby_state":
+        rows = [row for row in block.get("rows") or [] if row.get("filings")]
+        if not rows:
+            return None
+        bits = [f"{row['state']} {int(row['filings'])}" for row in rows]
+        text = "Nearby states, entry-level filings: " + ", ".join(bits) + "."
+        chart = _bar(
+            "Entry-level filings in nearby states",
+            [{"state": row["state"], "filings": int(row["filings"])} for row in rows],
+            "state", "filings",
+        )
+    elif name == "compare_company":
+        if block.get("status") != "found":
+            return None
+        family = block.get("family_name") or "That employer"
+        filings = int(block.get("filings") or 0)
+        level_i = int(block.get("level_i") or 0)
+        years = block.get("fiscal_years") or "these years"
+        strength = block.get("strength") or "not rated"
+        text = (
+            f"{family} has {filings} certified H-1B filings in {years}, "
+            f"{level_i} at Level I. History strength: {strength}."
+        )
+        chart = _bar(
+            f"{family} filings",
+            [
+                {"measure": "All certified", "filings": filings},
+                {"measure": "Level I", "filings": level_i},
+            ],
+            "measure", "filings",
+        )
+    else:
+        filings = int(block.get("filings") or 0)
+        level_i = int(block.get("level_i") or 0)
+        bits = []
+        if block.get("fiscal_year"):
+            bits.append(f"FY{block['fiscal_year']}")
+        if block.get("wage_level"):
+            bits.append(f"Level {block['wage_level']}")
+        if block.get("state"):
+            bits.append(str(block["state"]))
+        where = ", ".join(bits) if bits else "this slice"
+        text = f"Extra slice ({where}): {filings} filings, {level_i} at Level I."
+        chart = _bar(
+            f"Extra slice, {where}"[:120],
+            [
+                {"measure": "All certified", "filings": filings},
+                {"measure": "Level I", "filings": level_i},
+            ],
+            "measure", "filings",
+        )
+    item = {"text": _short(text), "tool": name}
+    if chart:
+        item["chart"] = {"spec": chart}
+    return item
 
 
 def _add_usage(total, source):
@@ -262,9 +333,6 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
 
         try:
             index = get_index()
-        except Exception as exc:
-            raise CheckFailed("Official guidance is not available for this check.") from exc
-        try:
             bundle = run_after_classifier(
                 verdict=verdict.verdict,
                 category=category,
@@ -276,19 +344,20 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
                 embed_fn=embed_fn,
                 explain_guidance=True,
             )
-        except CostLimit as exc:
-            raise CheckFailed(str(exc)) from exc
-        guidance = bundle["guidance"]
-        _add_usage(usage, guidance)
-        citations = list(guidance.get("citations") or [])
-        summary = (guidance.get("summary") or "").strip()
-        if not citations:
-            fallback = _fallback_citation(guidance.get("chunks"))
-            if fallback:
-                citations = [fallback]
-                summary = fallback["quoted_claim"]
-        if not citations or not summary:
-            raise CheckFailed("Official guidance could not be cited for this posting.")
+        except Exception as exc:
+            log.info("check guidance_skipped %s", type(exc).__name__)
+            citations = []
+            summary = NO_GUIDANCE_REASON
+            skip_reason = NO_GUIDANCE_REASON
+        else:
+            guidance = bundle["guidance"]
+            _add_usage(usage, guidance)
+            citations = list(guidance.get("citations") or [])
+            summary = (guidance.get("summary") or "").strip()
+            if not citations or not summary:
+                citations = []
+                summary = NO_GUIDANCE_REASON
+                skip_reason = NO_GUIDANCE_REASON
 
     alternatives = []
     alternatives_chart = None
@@ -308,6 +377,7 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
             alternatives_chart = found_alts.get("chart")
 
     optional = []
+    more_context = []
     ran_orchestrator = orchestrator_should_run(verdict.verdict, note)
     if ran_orchestrator:
         summary_for_model = _summary(route, verdict.verdict, category, match, role, state, history)
@@ -330,8 +400,16 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
             "state": state,
             "role_soc6": list(role["soc6"]) if role else None,
         }
+        more_context = []
         for call in calls or []:
-            optional.append(apply_optional(db, matcher, call, context))
+            result = apply_optional(db, matcher, call, context)
+            item = _context_item(result)
+            if item:
+                more_context.append(item)
+                result = {**result, "changed_the_card": "yes"}
+            else:
+                result = {**result, "changed_the_card": "no"}
+            optional.append(result)
         _record_orchestrator(optional)
 
     source = verdict.evidence_source if verdict.evidence_source in ("employer_text", "platform_field", "none") else "none"
@@ -391,6 +469,7 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
         "guidance_summary": summary,
         "guidance": citations,
         "guidance_skip_reason": skip_reason,
+        "more_context": more_context,
         "ask_recruiter": _ask_recruiter(verdict.verdict, situation, platform_welcome),
         "reasoning_effort": effort,
         "run_agreement": {"runs": 3, "agreed": not disagree, "categories": categories},
@@ -404,7 +483,7 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
         card = Card.model_validate(payload)
     except Exception as exc:
         raise CheckFailed("This check could not be completed.") from exc
-    changed = [item.get("name") for item in optional if item.get("changed_the_card") == "yes"]
+    changed_card = bool(card.more_context)
     tools = ["classifier"]
     if escalation.get("fired"):
         tools.append("escalation")
@@ -417,16 +496,16 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
         tools.append("history")
         if card.charts is not None:
             tools.extend(["trend", "wage_levels"])
-        tools.append("guidance")
+        tools.append("guidance" if card.guidance else "guidance_skipped")
     if card.alternatives:
         tools.append("alternatives")
     if ran_orchestrator:
         tools.append("orchestrator")
     log.info(
-        "check tools=%s orchestrator_calls=%s orchestrator_changed=%s effort=%s cost_usd=%.6f latency_ms=%s",
+        "check tools=%s orchestrator_calls=%s changed_card=%s effort=%s cost_usd=%.6f latency_ms=%s",
         ",".join(tools),
         ",".join(item.get("name") or "" for item in optional),
-        "yes" if changed else "no",
+        "true" if changed_card else "false",
         effort,
         card.cost_usd,
         card.latency_ms,

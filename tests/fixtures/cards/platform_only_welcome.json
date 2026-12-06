@@ -242,6 +242,7 @@
     }
   ],
   "guidance_skip_reason": "",
+  "more_context": [],
   "ask_recruiter": "Ask the recruiter to confirm the Handshake sponsorship badge. It is not in the job description.",
   "reasoning_effort": "low",
   "run_agreement": {

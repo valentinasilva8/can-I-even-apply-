@@ -1036,3 +1036,13 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: A student is waiting on the page. The eval rerun can wait 240 seconds. The app rerun should not.
 - Evidence: app/pipeline/consistency.py; app/pipeline/check.py; config.prod.yaml; tests/test_check.py.
 - Tradeoff or risk: A high-effort call that needs longer than 40 seconds on /check times out and gets one different low-effort subset. The eval path is unchanged and can still wait 240 seconds.
+
+### D-106: A missing citation does not fail the check, and optional tools can change the card
+- Date: 2026-12-05
+- Status: PROPOSED
+- Supersedes: the last tradeoff in D-104. D-104 stays as written. D-030 stays as written. This entry says how the changed-card rate is counted from here on.
+- Decision: If guidance retrieval finds nothing citable, POST /check still returns the card. guidance is empty and guidance_skip_reason is "No matching official guidance was found for this case." An empty guidance list is valid on any verdict when guidance_skip_reason is non-empty. The orchestrator can change what the student sees. Card.more_context is a list of short items. Each item has text, the tool name (nearby_state, compare_company, or extra_slice), and an optional small Vega-Lite chart. A result from one of those optional tools is placed there. The check log sets changed_card=true only when at least one item is added. The D-030 changed-card rate is the share of orchestrator runs with changed_card=true under that rule. The four sample buttons load a saved card from data/demo_cards and do not call the model. A pasted posting still calls POST /check.
+- Options considered: fail the check when no citation is accepted; keep optional tool results off the card and only in the log; keep the sample buttons on POST /check.
+- Why: A student should still see the verdict when the corpus has no sentence that fits. An optional tool is real only if the student can see what it returned. The sample buttons should open immediately.
+- Evidence: app/schemas/card.py; app/pipeline/check.py; app/main.py; evals/results.md.
+- Tradeoff or risk: A non-CLOSED card can ship with no official citation. The saved sample cards can go stale until someone runs those postings again.

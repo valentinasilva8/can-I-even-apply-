@@ -38,22 +38,22 @@
         <button type="button" class="sample" data-sample="open" aria-pressed="false">
           <span class="sample-kicker">Open</span>
           <span class="sample-title">Welcomes sponsorship</span>
-          <span class="sample-meta">Bridge Legal</span>
+          <span class="sample-meta">Bridge Legal · saved example</span>
         </button>
         <button type="button" class="sample" data-sample="open_with_risk" aria-pressed="false">
           <span class="sample-kicker">Open with risk</span>
           <span class="sample-title">Authorization only</span>
-          <span class="sample-meta">Grainger</span>
+          <span class="sample-meta">Grainger · saved example</span>
         </button>
         <button type="button" class="sample" data-sample="closed" aria-pressed="false">
           <span class="sample-kicker">Closed</span>
           <span class="sample-title">Citizenship required</span>
-          <span class="sample-meta">Space Dynamics Laboratory</span>
+          <span class="sample-meta">Space Dynamics Laboratory · saved example</span>
         </button>
         <button type="button" class="sample" data-sample="not_mentioned" aria-pressed="false">
           <span class="sample-kicker">Not mentioned</span>
           <span class="sample-title">Posting is silent</span>
-          <span class="sample-meta">Clearwater Analytics</span>
+          <span class="sample-meta">Clearwater Analytics · saved example</span>
         </button>
       </div>
     </section>
@@ -79,11 +79,13 @@
     </section>
 
     <article id="card" class="card" hidden aria-labelledby="verdict-word">
+      <p id="saved-example" class="saved-example" hidden>saved example</p>
       <header id="verdict-band" class="verdict-band"></header>
       <div id="decision"></div>
       <section id="history" class="history" hidden></section>
       <section id="charts" class="charts" hidden></section>
       <section id="alternatives" class="alternatives" hidden></section>
+      <section id="more-context" class="more-context" hidden></section>
       <section id="guidance" class="guidance" hidden></section>
       <section id="ask" class="ask" hidden></section>
       <footer id="card-meta" class="card-meta"></footer>
@@ -103,7 +105,6 @@
   <script src="https://cdn.jsdelivr.net/npm/vega@5.30.0/build/vega.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vega-lite@5.21.0/build/vega-lite.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/vega-embed@6.26.0/build/vega-embed.min.js"></script>
-  <script id="sample-postings" type="application/json">{{ samples_json }}</script>
   <script src="/static/page.js"></script>
 </body>
 </html>

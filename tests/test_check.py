@@ -342,7 +342,9 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert 'fetch("/ask"' in script
     assert 'fetch("/history"' not in script
     assert "more-fixtures" not in html
-    assert "sample-postings" in html
+    assert "sample-postings" not in html
+    assert "saved example" in html
+    assert 'fetch("/demo-cards/"' in script
     assert "Bridge Legal" in html
     assert "grainger" in html.lower() or "Grainger" in html
     for path in (r.path for r in M.app.routes):
@@ -382,3 +384,74 @@ def test_student_note_is_wrapped_before_the_orchestrator(tiny_db, monkeypatch, s
     assert seen
     assert "<note>" in seen[0]
     assert note in seen[0]
+
+
+def test_missing_guidance_returns_the_card(tiny_db, monkeypatch):
+    calls = []
+
+    def fake_complete(cfg, step, messages, reasoning_effort=None, response_schema=None, **kwargs):
+        calls.append(step)
+        if step == "guidance":
+            body = {"claims": [{"text": "This sentence is not in the corpus.", "chunk_id": "not-a-chunk"}]}
+        elif step == "orchestrator":
+            body = {"calls": []}
+        else:
+            body = _classifier_body(messages)
+        return {"text": json.dumps(body), "cost_usd": 0.0, "latency_s": 0.01, "model": "m",
+                "input_tokens": 4, "output_tokens": 4, "tool_calls": []}
+
+    index = get_index()
+    vector = index.embeddings[0].tolist()
+    monkeypatch.setattr("app.llm.complete", fake_complete)
+    monkeypatch.setattr(
+        "app.llm.embed_texts",
+        lambda cfg, texts, step="embedding": {"vectors": [vector for _ in texts], "cost_usd": 0.0,
+                                               "input_tokens": 1, "output_tokens": 0},
+    )
+    db = ReadOnlyDB(tiny_db)
+    card = check_posting(db, Matcher(db), _cfg(), "We are hiring a data scientist in New York.", "OPT")
+    assert card.guidance == []
+    assert card.guidance_skip_reason == "No matching official guidance was found for this case."
+    assert card.verdict != "CLOSED"
+    assert "guidance" in calls
+
+
+def test_orchestrator_tools_show_up_on_the_card(tiny_db, monkeypatch, caplog):
+    calls = []
+    _install_fakes(monkeypatch, calls)
+
+    def chooser(summary, note):
+        return (
+            [{"name": "compare_company", "arguments": {"employer_name": "Beta Inc"}}],
+            {"input_tokens": 1, "output_tokens": 1, "cost_usd": 0.0},
+        )
+
+    db = ReadOnlyDB(tiny_db)
+    with caplog.at_level("INFO", logger="app.pipeline.check"):
+        card = check_posting(
+            db, Matcher(db), _cfg(), "We are hiring a data scientist in New York.", "OPT",
+            "Compare this employer with Beta Inc.", chooser=chooser,
+        )
+    assert card.more_context
+    item = card.more_context[0]
+    assert item.tool == "compare_company"
+    assert "Beta" in item.text
+    assert item.chart is not None
+    assert "changed_card=true" in caplog.text
+
+
+def test_saved_examples_do_not_call_the_model(tiny_db, monkeypatch):
+    calls = []
+    monkeypatch.setattr("app.llm.complete", lambda *args, **kwargs: calls.append("complete"))
+    monkeypatch.setattr("app.llm.embed_texts", lambda *args, **kwargs: calls.append("embed"))
+    with _client(monkeypatch, tiny_db, _cfg()) as client:
+        for name in ("open", "open_with_risk", "closed", "not_mentioned"):
+            response = client.get(f"/demo-cards/{name}")
+            assert response.status_code == 200, name
+            body = response.json()
+            Card.model_validate(body)
+            assert body["verdict"]
+            assert "fein" not in json.dumps(body).lower()
+        assert client.get("/demo-cards/not_a_card").status_code == 404
+        assert client.get("/demo-cards/Open").status_code == 404
+    assert calls == []

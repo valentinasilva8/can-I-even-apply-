@@ -101,8 +101,8 @@ function beginLoading(mode) {
       "A full check usually takes 10 to 50 seconds.";
     bar.classList.remove("is-indeterminate");
   } else {
-    document.getElementById("loading-heading").textContent = "Opening the sample card";
-    document.getElementById("loading-copy").textContent = "Loading an example result.";
+    document.getElementById("loading-heading").textContent = "Opening a saved example";
+    document.getElementById("loading-copy").textContent = "This card was saved. No model call.";
     bar.classList.add("is-indeterminate");
   }
   setProgress(mode === "check" ? 6 : 8, 0, 0);
@@ -400,8 +400,9 @@ function fillGuidance(card) {
   root.hidden = false;
   root.appendChild(el("h2", { class: "block-title" }, "Official guidance"));
   root.appendChild(el("p", { class: "guidance-lead" }, card.guidance_summary));
-  if (!(card.guidance || []).length && (card.guidance_skip_reason || "").trim()) {
-    root.appendChild(el("p", { class: "guidance-lead" }, card.guidance_skip_reason));
+  const skip = (card.guidance_skip_reason || "").trim();
+  if (!(card.guidance || []).length && skip && skip !== (card.guidance_summary || "").trim()) {
+    root.appendChild(el("p", { class: "guidance-lead" }, skip));
   }
   const list = el("div", { class: "citations" });
   (card.guidance || []).forEach((cite) => {
@@ -461,15 +462,43 @@ function syncSituation(value) {
   if (input) input.checked = true;
 }
 
-function renderCard(card, gen) {
+function fillMoreContext(card, gen) {
+  const root = document.getElementById("more-context");
+  if (!root) return;
+  root.replaceChildren();
+  const items = Array.isArray(card.more_context) ? card.more_context : [];
+  if (!items.length) {
+    root.hidden = true;
+    return;
+  }
+  root.hidden = false;
+  root.appendChild(el("h2", { class: "block-title" }, "More context"));
+  items.forEach((item) => {
+    const block = el("article", { class: "more-context-item" });
+    if (item.tool) block.appendChild(el("p", { class: "sample-kicker" }, String(item.tool)));
+    if (item.text) block.appendChild(el("p", null, String(item.text)));
+    const spec = item.chart && item.chart.spec;
+    if (spec) {
+      const panel = chartPanel(spec);
+      block.appendChild(panel);
+      mountChart(panel, spec, gen);
+    }
+    root.appendChild(block);
+  });
+}
+
+function renderCard(card, gen, saved) {
   if (!still(gen)) return;
   dropViews();
   lastCard = card;
+  const label = document.getElementById("saved-example");
+  if (label) label.hidden = !saved;
   fillVerdict(card);
   fillDecision(card);
   fillHistory(card);
   fillCharts(card, gen);
   fillAlternatives(card, gen);
+  fillMoreContext(card, gen);
   fillGuidance(card);
   fillAsk(card);
   fillMeta(card);
@@ -482,16 +511,6 @@ function renderCard(card, gen) {
   cardNode.hidden = false;
   cardNode.scrollIntoView({ behavior: "smooth", block: "start" });
   clearFollowUp();
-}
-
-function samplePostings() {
-  const node = document.getElementById("sample-postings");
-  if (!node) return {};
-  try {
-    return JSON.parse(node.textContent || "{}");
-  } catch (err) {
-    return {};
-  }
 }
 
 async function postCheck(posting, situation, gen) {
@@ -549,17 +568,34 @@ document.getElementById("loading-cancel").addEventListener("click", () => {
   }
 });
 
+async function loadSaved(name, gen) {
+  try {
+    const response = await fetch("/demo-cards/" + encodeURIComponent(name));
+    if (!still(gen)) return;
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch (err) {
+      payload = null;
+    }
+    if (!still(gen)) return;
+    if (!response.ok || !payload || !payload.verdict) {
+      showFailure(gen, "This saved example could not be opened.");
+      return;
+    }
+    renderCard(payload, gen, true);
+  } catch (err) {
+    showFailure(gen, "This saved example could not be opened.");
+  }
+}
+
 document.querySelectorAll("[data-sample]").forEach((button) => {
   button.addEventListener("click", () => {
     const name = button.dataset.sample;
-    const sample = samplePostings()[name];
-    if (!sample || !(sample.posting || "").trim()) return;
-    document.getElementById("posting").value = sample.posting;
-    syncSituation(sample.situation);
     document.getElementById("form-error").hidden = true;
     markActive(name);
-    const gen = beginLoading("check");
-    postCheck(sample.posting, sample.situation, gen);
+    const gen = beginLoading("sample");
+    loadSaved(name, gen);
   });
 });
 
