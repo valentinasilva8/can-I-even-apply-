@@ -1,0 +1,85 @@
+{
+  "verdict": "OPEN",
+  "note": "",
+  "evidence": {
+    "quote": "Eligible for visa sponsorship",
+    "source": "platform_field"
+  },
+  "platform_only_note": "This welcome comes only from the Handshake badge.",
+  "situation": "OPT",
+  "situation_warnings": [],
+  "role_title": "Onsite Robot Brand Ambassador (Hypercare)",
+  "employer_name": "Raise",
+  "history_purpose": "explains_wording",
+  "history_strength": "weak or no history",
+  "history_strength_line": "History strength: weak or no history. Employer not found in the data.",
+  "history": {
+    "family_name": "Raise",
+    "legal_names": [],
+    "found": false,
+    "role_family": "",
+    "soc_codes": [],
+    "state": "",
+    "state_name": "",
+    "by_year": [],
+    "wage_levels": [],
+    "wage_scope": null,
+    "role_family_filings": null,
+    "role_family_state_level_i": null,
+    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
+    "lottery_note": ""
+  },
+  "charts": null,
+  "alternatives": [],
+  "alternatives_chart": null,
+  "alternatives_note": "",
+  "guidance_summary": "Optional practical training is temporary employment directly related to an F-1 student's major area of study. Eligible students can apply to receive up to 12 months of OPT employment authorization at each education level. A student who has had 12 months or more of full-time CPT is ineligible for OPT. For post-completion OPT, the student must file Form I-765 with USCIS within 30 days after the DSO enters the recommendation in SEVIS.",
+  "guidance": [
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "page_title": "Optional Practical Training (OPT) for F-1 Students | USCIS",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training is temporary employment directly related to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-000"
+    },
+    {
+      "url": "https://www.ice.gov/sevis/practical-training",
+      "page_title": "Practical Training | ICE",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Eligible students can apply to receive up to 12 months of OPT employment authorization at each education level.",
+      "chunk_id": "ice-practical-training-001"
+    },
+    {
+      "url": "https://www.ice.gov/sevis/practical-training",
+      "page_title": "Practical Training | ICE",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "A student who has had 12 months or more of full-time CPT is ineligible for OPT.",
+      "chunk_id": "ice-practical-training-001"
+    },
+    {
+      "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+      "page_title": "Applying for Practical Training | Study in the States",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "For post-completion OPT, the student must file Form I-765 with USCIS within 30 days after the DSO enters the recommendation in SEVIS.",
+      "chunk_id": "sits-apply-005"
+    }
+  ],
+  "guidance_skip_reason": "",
+  "more_context": [],
+  "ask_recruiter": "Ask the recruiter to confirm the Handshake sponsorship badge. It is not in the job description.",
+  "reasoning_effort": "low",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "explicitly_welcomes",
+      "explicitly_welcomes",
+      "explicitly_welcomes"
+    ]
+  },
+  "cost_usd": 0.024101,
+  "latency_ms": 4823,
+  "input_tokens": 13590,
+  "output_tokens": 505,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

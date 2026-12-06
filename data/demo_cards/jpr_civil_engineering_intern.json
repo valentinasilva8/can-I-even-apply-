@@ -1,0 +1,41 @@
+{
+  "verdict": "CLOSED",
+  "note": "This posting excludes students on F-1 visas (including OPT and CPT)",
+  "evidence": {
+    "quote": "We are unfortunately unable to offer OPT/CPT sponsorship for this internship.",
+    "source": "employer_text"
+  },
+  "platform_only_note": "",
+  "situation": "CPT",
+  "situation_warnings": [],
+  "role_title": "Civil Engineering Intern",
+  "employer_name": "Jones Petrie Rafinski Corporation",
+  "history_purpose": "skipped",
+  "history_strength": "",
+  "history_strength_line": "",
+  "history": null,
+  "charts": null,
+  "alternatives": [],
+  "alternatives_chart": null,
+  "alternatives_note": "",
+  "guidance_summary": "This posting is closed for an F-1 student.",
+  "guidance": [],
+  "guidance_skip_reason": "This posting is closed, so official guidance is not retrieved.",
+  "more_context": [],
+  "ask_recruiter": "This posting is closed for F-1 students. Confirm that with your DSO before you spend time on an application.",
+  "reasoning_effort": "low",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "excludes_f1_students",
+      "excludes_f1_students",
+      "excludes_f1_students"
+    ]
+  },
+  "cost_usd": 0.015243,
+  "latency_ms": 4754,
+  "input_tokens": 8677,
+  "output_tokens": 297,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

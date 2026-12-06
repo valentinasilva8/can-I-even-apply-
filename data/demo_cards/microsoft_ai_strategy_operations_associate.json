@@ -1,0 +1,274 @@
+{
+  "verdict": "NOT MENTIONED",
+  "note": "This posting doesn't mention sponsorship, OPT, or CPT.",
+  "evidence": {
+    "quote": "",
+    "source": "none"
+  },
+  "platform_only_note": "",
+  "situation": "OPT",
+  "situation_warnings": [],
+  "role_title": "AI Strategy and Operations Associate",
+  "employer_name": "Microsoft Corporation",
+  "history_purpose": "context",
+  "history_strength": "strong entry-level history",
+  "history_strength_line": "History strength: strong entry-level history. 1032 filings at the entry-level wage tier (Level I) in FY2025 to FY2026, 426 of them for new employment.",
+  "history": {
+    "family_name": "Microsoft Corporation",
+    "legal_names": [
+      "Microsoft Corporation"
+    ],
+    "found": true,
+    "role_family": "",
+    "soc_codes": [],
+    "state": "",
+    "state_name": "",
+    "by_year": [
+      {
+        "fiscal_year": 2023,
+        "filings": 7677,
+        "level_i": 748,
+        "new_employment": 1077,
+        "level_i_new_employment": 264,
+        "worker_positions": 13884
+      },
+      {
+        "fiscal_year": 2024,
+        "filings": 9343,
+        "level_i": 823,
+        "new_employment": 1132,
+        "level_i_new_employment": 224,
+        "worker_positions": 10231
+      },
+      {
+        "fiscal_year": 2025,
+        "filings": 9166,
+        "level_i": 609,
+        "new_employment": 1305,
+        "level_i_new_employment": 189,
+        "worker_positions": 17977
+      },
+      {
+        "fiscal_year": 2026,
+        "filings": 6067,
+        "level_i": 423,
+        "new_employment": 1315,
+        "level_i_new_employment": 237,
+        "worker_positions": 6427
+      }
+    ],
+    "wage_levels": [
+      {
+        "level": "I",
+        "filings": 2603
+      },
+      {
+        "level": "II",
+        "filings": 12791
+      },
+      {
+        "level": "III",
+        "filings": 12254
+      },
+      {
+        "level": "IV",
+        "filings": 3492
+      }
+    ],
+    "wage_scope": "all roles",
+    "role_family_filings": 0,
+    "role_family_state_level_i": null,
+    "no_record_note": "No H-1B record does not mean this employer does not hire international students. OPT and CPT hires leave no trace in this data.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "charts": {
+    "trend": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs for Microsoft Corporation, all roles and all states, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs for this employer, all roles and all states, FY2023 to FY2026. Level I is its own series. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+        "data": {
+          "values": [
+            {
+              "fiscal_year": "FY2023",
+              "series": "All certified",
+              "filings": 7677
+            },
+            {
+              "fiscal_year": "FY2023",
+              "series": "Level I",
+              "filings": 748
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "All certified",
+              "filings": 9343
+            },
+            {
+              "fiscal_year": "FY2024",
+              "series": "Level I",
+              "filings": 823
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "All certified",
+              "filings": 9166
+            },
+            {
+              "fiscal_year": "FY2025",
+              "series": "Level I",
+              "filings": 609
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "All certified",
+              "filings": 6067
+            },
+            {
+              "fiscal_year": "FY2026",
+              "series": "Level I",
+              "filings": 423
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "fiscal_year",
+            "type": "ordinal",
+            "title": "Fiscal year",
+            "sort": [
+              "FY2023",
+              "FY2024",
+              "FY2025",
+              "FY2026"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          },
+          "color": {
+            "field": "series",
+            "type": "nominal",
+            "title": "Series",
+            "scale": {
+              "domain": [
+                "All certified",
+                "Level I"
+              ]
+            }
+          },
+          "xOffset": {
+            "field": "series"
+          }
+        }
+      }
+    },
+    "wage_levels": {
+      "spec": {
+        "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
+        "title": "Certified H-1B LCAs for Microsoft Corporation, all roles, by wage level, FY2023 to FY2026",
+        "description": "Certified H-1B LCAs by wage level, FY2023 to FY2026. Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections.",
+        "data": {
+          "values": [
+            {
+              "wage_level": "Level I",
+              "filings": 2603
+            },
+            {
+              "wage_level": "Level II",
+              "filings": 12791
+            },
+            {
+              "wage_level": "Level III",
+              "filings": 12254
+            },
+            {
+              "wage_level": "Level IV",
+              "filings": 3492
+            }
+          ]
+        },
+        "mark": {
+          "type": "bar"
+        },
+        "encoding": {
+          "x": {
+            "field": "wage_level",
+            "type": "ordinal",
+            "title": "Wage level",
+            "sort": [
+              "Level I",
+              "Level II",
+              "Level III",
+              "Level IV"
+            ]
+          },
+          "y": {
+            "field": "filings",
+            "type": "quantitative",
+            "title": "Certified LCAs"
+          }
+        }
+      }
+    },
+    "context_line": "No single role family or state was found in this posting, so the charts cover all roles and all states.",
+    "lottery_note": "Entry-level filings do not mean good lottery odds for an entry-level candidate. The H-1B lottery is weighted by wage level, and Level I offers were only 17.8% of FY2027 selections."
+  },
+  "alternatives": [],
+  "alternatives_chart": null,
+  "alternatives_note": "",
+  "guidance_summary": "Post-completion OPT must be at least 20 hours per week or full-time. Optional practical training is temporary employment that must directly relate to an F-1 student's major area of study. A student must not begin working before the start date shown on the Employment Authorization Document issued by USCIS. If a student has 12 months or more of full-time CPT, they are ineligible for OPT.",
+  "guidance": [
+    {
+      "url": "https://studyinthestates.dhs.gov/students/work/applying-for-practical-training",
+      "page_title": "Applying for Practical Training | Study in the States",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Post-completion OPT must be at least 20 hours per week or full-time.",
+      "chunk_id": "sits-apply-002"
+    },
+    {
+      "url": "https://www.uscis.gov/working-in-the-united-states/students-and-exchange-visitors/optional-practical-training-opt-for-f-1-students",
+      "page_title": "Optional Practical Training (OPT) for F-1 Students | USCIS",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "Optional practical training is temporary employment that must directly relate to an F-1 student's major area of study.",
+      "chunk_id": "uscis-opt-000"
+    },
+    {
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-optional-practical-training-opt",
+      "page_title": "F-1 Optional Practical Training (OPT) | Study in the States",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "A student must not begin working before the start date shown on the Employment Authorization Document issued by USCIS.",
+      "chunk_id": "sits-opt-001"
+    },
+    {
+      "url": "https://www.ice.gov/sevis/practical-training",
+      "page_title": "Practical Training | ICE",
+      "fetch_date": "2026-12-04",
+      "quoted_claim": "If a student has 12 months or more of full-time CPT, they are ineligible for OPT.",
+      "chunk_id": "ice-practical-training-001"
+    }
+  ],
+  "guidance_skip_reason": "",
+  "more_context": [],
+  "ask_recruiter": "Ask the recruiter whether they hire students on OPT and whether they sponsor an H-1B later.",
+  "reasoning_effort": "low",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "silent",
+      "silent",
+      "silent"
+    ]
+  },
+  "cost_usd": 0.027187,
+  "latency_ms": 9190,
+  "input_tokens": 15677,
+  "output_tokens": 497,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

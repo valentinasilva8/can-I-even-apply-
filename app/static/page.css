@@ -604,6 +604,49 @@ a:focus-visible {
   .sample { width: 100%; }
 }
 
+.gallery-link { margin: 0.75rem 0 0; }
+
+.gallery-heading {
+  margin: 2rem 0 0.5rem;
+  font-family: Georgia, "Liberation Serif", "Nimbus Roman", serif;
+  font-size: 1.8rem;
+}
+
+.gallery-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+  margin-top: 2.5rem;
+}
+
+.gallery-chart { margin-top: 1.75rem; }
+
+.chart-description {
+  margin: 0.35rem 0 0.8rem;
+  max-width: 42rem;
+  color: var(--ink);
+}
+
+.chart-large .chart-panel { min-height: 360px; }
+
+.chart-big .chart-panel { min-height: 360px; }
+
+.chart-medium .chart-panel { max-width: 420px; min-height: 220px; }
+
+.chart-tiny .chart-panel { max-width: 200px; min-height: 140px; }
+
+.demo-card .evidence {
+  margin: 1rem 0 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--line);
+}
+
+.demo-card .card-footer {
+  margin-top: 1.75rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
 @media (max-width: 380px) {
   .verdict-word { font-size: 2rem; }
   .site-title { font-size: 1.9rem; }
