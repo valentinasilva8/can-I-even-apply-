@@ -346,7 +346,16 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert "a large sponsor" in script
     assert "a regular sponsor" in script
     assert "an occasional sponsor" in script
+    assert "perYear >= 1000" in script
+    assert "perYear >= 50" in script
+    assert "share >= 0.99" not in script
+    assert "entry-level filings" in script
     assert "more than " not in script
+    assert "The posting tells you what they say. Their H-1B filings tell you what they do." in html
+    assert (
+        "Most postings never say whether they hire international students. "
+        "When this one doesn't, we show you what the company has actually done."
+    ) in html
     assert "companies filing for " in script
     assert "Coming soon." in script
     assert "A question to ask the recruiter" in html

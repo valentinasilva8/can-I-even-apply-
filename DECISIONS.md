@@ -1110,3 +1110,14 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: A single litellm timeout was an uncaught 500, and the smoke step exited 127 because that image has no python3. Traffic never moved.
 - Evidence: app/pipeline/consistency.py; app/llm.py; app/schemas/card.py; cloudbuild.yaml; tests/test_check.py.
 - Tradeoff or risk: A card can rest on one returned run. The 503 is a clean error, not a verdict.
+
+### D-117: Sponsor size follows the yearly filing count
+- Date: 2026-12-06
+- Status: PROPOSED
+- Supersedes: D-113
+- Numbered D-117 because D-114 and D-115 are already used by pull request #20 and D-116 is the timeout decision.
+- Decision: The takeaway still leads with a size phrase, the yearly volume, and the role-and-state rank when both are known, then the entry-level share compared with all sponsors. The size no longer comes from the two-year percentile in D-113. It uses the same yearly count the sentence prints: a large sponsor at 1,000 or more, a regular sponsor from 50 to 999, and an occasional sponsor under 50. The latest-year clause names the entry-level filings in that year, as in "423 entry-level filings in FY2026", instead of "423 were in FY2026". A year with no entry-level filings still says "none in FY...". An employer that is not in the filings keeps the not-found takeaway and does not get a size phrase.
+- Options considered: keep the top 1% and top 10% cutoffs from D-113; size the company from the exact average instead of the rounded count printed in the sentence.
+- Why: Under D-113 the top 1% starts low enough that Grainger, about 90 H-1Bs a year, and Microsoft, about 8,060 a year, are both called a large sponsor. The rounded yearly count is the number already in the sentence.
+- Evidence: app/static/page.js.
+- Tradeoff or risk: Companies whose printed yearly counts fall in the same band share a word. The percentile is still computed and is not shown.

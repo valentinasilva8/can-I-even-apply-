@@ -139,13 +139,9 @@ function shareText(part, whole) {
   return shown + "%";
 }
 
-function sponsorPhrase(baseline) {
-  if (!baseline || baseline.below == null || !baseline.sponsors || !baseline.two_year_filings) {
-    return "an occasional sponsor";
-  }
-  const share = baseline.below / baseline.sponsors;
-  if (share >= 0.99) return "a large sponsor";
-  if (share >= 0.9) return "a regular sponsor";
+function sponsorPhrase(perYear) {
+  if (perYear >= 1000) return "a large sponsor";
+  if (perYear >= 50) return "a regular sponsor";
   return "an occasional sponsor";
 }
 
@@ -182,7 +178,7 @@ function takeawayParagraph(card, baseline) {
     : (shown.text.indexOf("about ") === 0 ? "about " + comma(shown.n) : comma(shown.n))
       + " " + plural(shown.n, "H-1B", "H-1Bs") + " a year";
   let opening = baseline
-    ? name + " is " + sponsorPhrase(baseline) + ", " + amount
+    ? name + " is " + sponsorPhrase(shown.n) + ", " + amount
     : name + " files " + amount;
   const role = (history.role_family || "").trim();
   const stateName = (history.state_name || "").trim();
@@ -198,7 +194,7 @@ function takeawayParagraph(card, baseline) {
   const latestN = Number(latest.level_i || 0);
   const latestBit = latestN === 0
     ? ", and none in FY" + latest.fiscal_year
-    : ", and " + comma(latestN) + " " + plural(latestN, "was", "were") + " in FY" + latest.fiscal_year;
+    : ", and " + comma(latestN) + " " + plural(latestN, "entry-level filing", "entry-level filings") + " in FY" + latest.fiscal_year;
   const lead = belowAll ? "But only " : "";
   return opening + " " + lead + ownShare + " of its filings were entry level" + compared + latestBit + ".";
 }
