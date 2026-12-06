@@ -3,7 +3,10 @@ import pytest
 import yaml
 
 from app import config as C
-from app.llm import model_name, route_kwargs
+from app.llm import ensure_budget, model_id, model_name, route_kwargs
+
+# Steps that call a model. A missing price row raises "no price for {step}".
+PRICED_STEPS = ("classifier", "orchestrator", "text2sql", "guidance", "embedding")
 
 
 def test_prod_config_holds_no_secret_and_uses_vertex():
@@ -53,6 +56,18 @@ def test_gemini_route_needs_a_real_key():
     cfg["gemini"]["api_key"] = "k"
     assert route_kwargs(cfg) == {"api_key": "k"}
     assert model_name(cfg, "chat") == "gemini/gemini-3.8-flash"
+
+
+def test_prod_config_prices_every_pipeline_step():
+    cfg = yaml.safe_load(C.IN_IMAGE_CONFIG.read_text())
+    models = cfg["llm"]["models"]
+    prices = cfg["prices"]
+    for step in PRICED_STEPS:
+        model = models[step]
+        assert model_id(model_name(cfg, step)) == model
+        assert isinstance(prices.get(model), dict), f"no price for {step} ({model})"
+        assert "input" in prices[model] and "output" in prices[model]
+        assert ensure_budget(cfg, step, 1, 1000, 100) > 0
 
 
 def test_dockerignore_keeps_local_config_out_of_the_image():
