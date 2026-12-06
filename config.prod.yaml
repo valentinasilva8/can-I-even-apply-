@@ -46,6 +46,6 @@ data:
   max_rows: 1000
 
 smoke:
-  # One tiny chat call and one embedding call during startup, before the app serves.
-  # Each call times out after 15 seconds. /health only shows the cached result (D-046, D-066).
-  llm_check_on_startup: true
+  # Off. Cloud Build already smokes POST /check. A true value still runs one chat call and
+  # one embedding call during startup, each capped at 15 seconds. /health does not call a model.
+  llm_check_on_startup: false

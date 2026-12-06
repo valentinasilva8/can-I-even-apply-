@@ -22,6 +22,10 @@ def test_health_reports_db_and_no_config_values(tiny_db, tmp_path, monkeypatch):
         body = c.get("/health").json()
     assert body["ok"] is True and body["lca_rows"] == 18 and body["db_version"] == "lca-test.db.gz"
     assert body["config_source"] == "in-image" and body["config_loaded"] is True
+    assert body["corpus"]["route"] == "vertex_ai"
+    assert body["corpus"]["file"] == "embeddings.vertex.npy"
+    assert body["corpus"]["route_matches"] is True
+    assert "llm_check" not in body and "chat_ok" not in str(body)
     assert "p-secret-looking" not in str(body)
 
 
@@ -97,9 +101,9 @@ def test_startup_checks_finish_before_health_and_health_does_not_call_again(tiny
         after_health = len(calls)
     assert after_startup == 2 and after_health == 2
     assert {kw["timeout"] for kw in calls} == {15}
-    assert body["ok"] is True and body["llm_check"]["status"] == "done"
-    assert body["llm_check"]["chat_ok"] is True and body["llm_check"]["embedding_ok"] is True
-    assert again["llm_check"]["status"] == "done"
+    assert body["ok"] is True and body["corpus"]["route_matches"] is True
+    assert "llm_check" not in body and "chat_ok" not in body
+    assert "llm_check" not in again and "chat_ok" not in again
 
 
 def test_app_refuses_to_start_when_the_embedding_route_differs(tiny_db, tmp_path, monkeypatch):
@@ -142,9 +146,8 @@ def test_startup_survives_llm_errors(tiny_db, tmp_path, monkeypatch):
         body = c.get("/health").json()
         c.get("/health")
     assert body["ok"] is True and body["lca_rows"] == 18
-    assert body["llm_check"]["status"] == "done"
-    assert body["llm_check"]["chat_ok"] is False and body["llm_check"]["chat_error"] == "TimeoutError"
-    assert body["llm_check"]["embedding_ok"] is False and body["llm_check"]["embedding_error"] == "TimeoutError"
+    assert body["corpus"]["route_matches"] is True
+    assert "llm_check" not in body and "chat_ok" not in body
     assert len(calls) == 2
 
     _fresh_smoke()
@@ -155,5 +158,5 @@ def test_startup_survives_llm_errors(tiny_db, tmp_path, monkeypatch):
     monkeypatch.setattr(smoke, "run_llm_checks", broken)
     with TestClient(M.app) as c:
         body = c.get("/health").json()
-    assert body["ok"] is True and body["llm_check"]["status"] == "failed"
+    assert body["ok"] is True and "llm_check" not in body and "chat_ok" not in body
     assert len(calls) == 2
