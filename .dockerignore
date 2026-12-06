@@ -1,5 +1,5 @@
-# Only app/, config.prod.yaml, requirements.txt, and data/{lca.db,DB_VERSION,*.yaml} go into the image.
 # config.yaml (local Gemini key) must never reach the image (D-045).
+# The Dockerfile also copies the few-shot files and data/demo_cards. Do not ignore those paths.
 config.yaml
 **/config.yaml
 .git
