@@ -232,3 +232,21 @@ that commit. Row counts must still be 505,314 (FY2026 file) and 2,073,208 (4-yea
 | `chat_error` is `NotFoundError` | model not available on `global` for the project | run the curl checks in PRECHECKS.md section (f) |
 
 After Phase 1 is merged, every push to `main` runs the same build automatically through `deploy-main`.
+
+## Rollback a deploy
+
+A push to `main` deploys a new revision with `--no-traffic` and the tag `smoke`. The build then
+calls GET `/demo-cards/closed` and POST `/check` (the SDL posting, CPT, expecting CLOSED) on that
+tagged URL. Traffic moves to the new revision only after both succeed. If either fails, the build
+stops and the previous revision keeps 100% of traffic.
+
+To send traffic back by hand:
+
+```bash
+gcloud config set project valentinas-project-ieor4570
+gcloud run revisions list --service=can-i-apply --region=us-east1
+gcloud run services update-traffic can-i-apply --region=us-east1 --to-revisions=PREVIOUS_REVISION=100
+```
+
+Replace `PREVIOUS_REVISION` with the revision that was serving before the bad deploy. The newer
+revision stays deployed at 0% traffic.
