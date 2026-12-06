@@ -45,24 +45,29 @@ a:hover { color: var(--teal); }
 .wrap {
   width: min(1040px, 100%);
   margin: 0 auto;
-  padding: 48px 48px 64px;
+  /* The corner lockup is 36px tall at 24px from the top. The column starts below it. */
+  padding: 76px 48px 64px;
 }
 
 .prose { max-width: 68ch; }
 
 .brand {
+  position: absolute;
+  top: 24px;
+  left: 24px;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 20px;
+  margin: 0;
+  z-index: 2;
 }
 
-.brand-mark { display: block; width: 28px; height: 28px; flex: none; }
+.brand-mark { display: block; width: 36px; height: 36px; flex: none; }
 
 .brand-name {
   font-family: "Newsreader", "Iowan Old Style", Palatino, serif;
   font-weight: 600;
-  font-size: 18px;
+  font-size: 24px;
   line-height: 1.2;
   color: var(--ink);
 }
@@ -571,8 +576,9 @@ th { color: var(--graphite); font-size: 13px; line-height: 1.4; }
 }
 
 @media (max-width: 600px) {
+  .brand { top: 16px; left: 16px; }
   body { font-size: 17px; line-height: 1.55; }
-  .wrap { padding: 20px 20px 40px; }
+  .wrap { padding: 68px 20px 40px; }
   .site-title, .section-title { font-size: 24px; line-height: 1.25; }
   .site-aside, .h1b-more p { font-size: 15px; line-height: 1.45; }
   .role, .rules summary, .chart-title { font-size: 19px; line-height: 1.3; }

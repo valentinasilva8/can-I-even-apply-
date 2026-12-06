@@ -97,7 +97,10 @@ def validate_spec(spec):
     for name, channel in encoding.items():
         if not isinstance(channel, dict):
             raise ChartRejected(f"{name} encoding must be an object")
-        if set(channel) - CHANNEL_KEYS:
+        allowed = set(CHANNEL_KEYS)
+        if name == "color":
+            allowed |= {"scale", "legend"}
+        if set(channel) - allowed:
             raise ChartRejected(f"unexpected keys on {name}")
         field = channel.get("field")
         if not isinstance(field, str) or field not in columns:
@@ -106,15 +109,36 @@ def validate_spec(spec):
             raise ChartRejected(f"{name} type is not allowed")
         if "sort" in channel and not (isinstance(channel["sort"], list) and all(_scalars(v) for v in channel["sort"])):
             raise ChartRejected("sort must be a list of plain values")
-    y_field = encoding["y"]["field"]
+        if name == "color":
+            _check_color(channel)
+    quant = [name for name in ("x", "y") if encoding[name].get("type") == "quantitative"]
+    if len(quant) != 1:
+        raise ChartRejected("one axis must be the numeric one")
+    number_field = encoding[quant[0]]["field"]
     for row in data["values"]:
-        if not isinstance(row.get(y_field), (int, float)) or isinstance(row.get(y_field), bool):
-            raise ChartRejected("the y field must be a number")
+        if not isinstance(row.get(number_field), (int, float)) or isinstance(row.get(number_field), bool):
+            raise ChartRejected("the numeric axis must be a number")
     if mark_type == "line" and encoding["x"]["field"] not in LINE_X:
         raise ChartRejected("a line chart is only allowed when x is fiscal_year or source_quarter")
     if ("entry-level" in description.lower() or "Level I" in description) and "17.8%" not in description:
         raise ChartRejected("a chart that shows entry-level filings must include the lottery note")
     return spec
+
+
+def _check_color(channel):
+    """A comparison bar may color one employer. No other scale is allowed."""
+    if "legend" in channel and channel["legend"] is not None:
+        raise ChartRejected("the color legend is not shown")
+    if "scale" not in channel:
+        return
+    scale = channel["scale"]
+    if not isinstance(scale, dict) or set(scale) - {"domain", "range"}:
+        raise ChartRejected("the color scale may only set domain and range")
+    if scale.get("range") != ["#2F5D5B", "#B9C7C3"]:
+        raise ChartRejected("the color scale is limited to the two chart colors")
+    domain = scale.get("domain")
+    if not isinstance(domain, list) or not domain or any(not isinstance(item, str) for item in domain):
+        raise ChartRejected("the color domain must be a list of labels")
 
 
 def _description(what, employer, years_label, extra=""):
@@ -307,14 +331,72 @@ def followup_chart(choice, columns, rows, employer, years_label, mentions_entry_
     sort = [row[x_field] for row in values] if x == "fiscal_year" else None
     x_title = _axis_title(x_field)
     y_title = _axis_title(y)
+    if mentions_entry_level:
+        y_title = "Entry-level filings"
     extra = LOTTERY_NOTE if mentions_entry_level else ""
     what = y_title.lower()
     if mentions_entry_level:
         what += " (this result is about the entry-level wage tier, Level I)"
     description = _description(what, _employer(employer), years_label, extra)
-    title = f"{y_title} by {x_title}, {years_label}"
+    if mentions_entry_level and x == "fiscal_year":
+        title = "Entry-level filings by fiscal year"
+    elif mentions_entry_level:
+        title = f"{y_title} by {x_title}"
+    else:
+        title = f"{y_title} by {x_title}, {years_label}"
     spec = _spec(description, title, values, chart, x_field, x_title, "ordinal", y, y_title, sort=sort)
     return _chart("followup", what, years_label, spec, lottery=mentions_entry_level)
+
+
+THIS_EMPLOYER = "This employer"
+OTHER_COMPANIES = "Other companies"
+
+
+def comparison_chart(rows, employer, role_label, state_label, years_label):
+    """Horizontal bars. The asked-about employer is Deep teal. The rest are Mist.
+
+    rows: name, per_year, highlight. Highest filings go at the top.
+    """
+    values = [
+        {
+            "employer": row["name"],
+            "filings": row["per_year"],
+            "series": THIS_EMPLOYER if row.get("highlight") else OTHER_COMPANIES,
+        }
+        for row in rows
+        if row.get("name")
+    ]
+    if not values:
+        return None
+    # This Vega build draws the first sort value at the top, so the largest filer goes first.
+    order = [
+        row["name"] for row in sorted(rows, key=lambda row: (-row["per_year"], (row.get("name") or "").lower()))
+        if row.get("name")
+    ]
+    what = f"certified H-1B filings per year for {role_label} in {state_label}"
+    title = f"H-1B filings a year for {role_label} in {state_label}"
+    description = _description(what, _employer(employer), years_label)
+    spec = {
+        "$schema": VEGA_SCHEMA,
+        "description": description,
+        "title": title,
+        "data": {"values": values},
+        "mark": "bar",
+        "encoding": {
+            "x": {"field": "filings", "type": "quantitative", "title": "Filings a year"},
+            "y": {"field": "employer", "type": "nominal", "title": "Employer", "sort": order},
+            "color": {
+                "field": "series",
+                "type": "nominal",
+                "scale": {
+                    "domain": [THIS_EMPLOYER, OTHER_COMPANIES],
+                    "range": ["#2F5D5B", "#B9C7C3"],
+                },
+                "legend": None,
+            },
+        },
+    }
+    return _chart("compare", what, years_label, validate_spec(spec))
 
 
 def alternatives_chart(employers, title: str) -> dict | None:

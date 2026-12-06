@@ -429,12 +429,14 @@ let askGeneration = 0;
 
 function followSpec(spec) {
   const mark = spec.mark;
+  const colorEncoding = spec.encoding && spec.encoding.color;
   const styled = typeof mark === "string"
-    ? { type: mark, color: "#2F5D5B" }
-    : Object.assign({}, mark || { type: "bar" }, { color: (mark && mark.color) || "#2F5D5B" });
+    ? (colorEncoding ? { type: mark } : { type: mark, color: "#2F5D5B" })
+    : Object.assign({}, mark || { type: "bar" }, colorEncoding ? {} : { color: (mark && mark.color) || "#2F5D5B" });
+  const count = (spec.data && spec.data.values && spec.data.values.length) || 0;
   const drawn = Object.assign({}, spec, {
     width: "container",
-    height: chartHeight(),
+    height: colorEncoding ? Math.max(chartHeight(), count * 36) : chartHeight(),
     mark: styled,
   });
   delete drawn.title;
@@ -554,6 +556,17 @@ async function askFollow(question) {
   }
 }
 
+function comparisonQuestion(card) {
+  const employer = card.employer_name || "this employer";
+  const history = card.history || {};
+  const role = String(history.role_family || "").trim();
+  const state = String(history.state_name || "").trim();
+  if (role && state) {
+    return "How does " + employer + " compare with other companies hiring " + role + " roles in " + state + "?";
+  }
+  return "How does " + employer + " compare with other companies?";
+}
+
 function fillFollow(card) {
   const section = document.getElementById("follow-up");
   const examples = document.getElementById("follow-examples");
@@ -563,7 +576,7 @@ function fillFollow(card) {
   const employer = card.employer_name || "this employer";
   const questions = [
     "How many entry-level H-1Bs did " + employer + " file?",
-    "How does " + employer + " compare with another company?",
+    comparisonQuestion(card),
     "What do the official pages say about " + card.situation + "?",
   ];
   questions.forEach((question, index) => {

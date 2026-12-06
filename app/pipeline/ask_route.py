@@ -2,6 +2,7 @@
 
 employer: SQL limited to the matched employer.
 market: SQL over every certified H-1B filing.
+compare: a fixed aggregate for one role family in one state. Not model-written SQL.
 rules: official guidance, no SQL.
 out_of_scope: a fixed refusal, no SQL and no retrieval.
 
@@ -18,7 +19,7 @@ log = logging.getLogger(__name__)
 OUT_OF_SCOPE_TEXT = "I can answer questions about H-1B filings and F-1 work rules."
 
 # Public route names on the response. The model uses the longer SQL names.
-PUBLIC_ROUTES = ("employer", "market", "rules", "out_of_scope")
+PUBLIC_ROUTES = ("employer", "market", "rules", "out_of_scope", "compare")
 MODEL_ROUTES = ("employer_sql", "market_sql", "rules", "out_of_scope")
 MODEL_TO_PUBLIC = {
     "employer_sql": "employer",
@@ -111,8 +112,36 @@ def _normalized(question: str) -> str:
     return " ".join((question or "").lower().split())
 
 
+_COMPARE = re.compile(
+    r"\bcompare with other companies hiring (.+?) roles in (.+?)\s*\??$",
+    re.IGNORECASE,
+)
+
+
+def parse_comparison(question: str):
+    """The suggested comparison question: a role-family label and a state name.
+
+    The label is matched non-greedily up to ' roles in ', so a label that already
+    ends in 'roles' still comes back whole ('data roles roles in Illinois').
+    """
+    match = _COMPARE.search(" ".join((question or "").split()))
+    if not match:
+        return None
+    role = match.group(1).strip()
+    state = match.group(2).strip(" ?.!")
+    if not role or not state:
+        return None
+    return {"role": role, "state": state}
+
+
 def keyword_route(question: str):
-    """market or rules when exactly one phrase list matches. None when that is not confident."""
+    """market or rules when exactly one phrase list matches. None when that is not confident.
+
+    A comparison question also contains 'other companies', which would be market.
+    The more specific pattern wins, and it never asks the model to write SQL.
+    """
+    if parse_comparison(question):
+        return "compare"
     text = _normalized(question)
     market = any(phrase in text for phrase in _MARKET)
     rules = any(phrase in text for phrase in _RULES)

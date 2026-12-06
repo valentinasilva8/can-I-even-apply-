@@ -22,6 +22,7 @@ from app.ask_budget import ASK, CHECK, UNPRICED_MESSAGE
 from app.config import ROOT, config_source_label, load_config
 from app.gallery import gallery_view
 from app.data.baselines import build_baselines
+from app.data.compare import answer_comparison
 from app.data.db import ReadOnlyDB
 from app.data.matcher import Matcher
 from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, answer_market, answer_question
@@ -343,6 +344,8 @@ def ask(body: AskIn):
             result = answer_rules(
                 body.question, get_index(), lambda texts: resilient_embed(cfg, texts), cfg=cfg,
             )
+        elif route == "compare":
+            result = answer_comparison(STATE.get("baselines"), body.employer, body.question)
         elif route == "market":
             result = answer_market(STATE["db"], body.question, cfg=cfg)
         else:

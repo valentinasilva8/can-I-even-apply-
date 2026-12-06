@@ -122,8 +122,8 @@ def test_followup_fiscal_year_fills_every_year_and_uses_bars():
     assert [r["fiscal_year"] for r in spec["data"]["values"]] == ["FY2023", "FY2024", "FY2025", "FY2026"]
     assert [r["n"] for r in spec["data"]["values"]] == [0, 0, 3, 12]
     assert spec["encoding"]["x"]["title"] == "Fiscal year"
-    assert spec["encoding"]["y"]["title"] == "Filings"
-    assert spec["title"] == "Filings by Fiscal year, FY2023 to FY2026"
+    assert spec["encoding"]["y"]["title"] == "Entry-level filings"
+    assert spec["title"] == "Entry-level filings by fiscal year"
     assert chart["lottery_note"] == LOTTERY_NOTE
 
 
