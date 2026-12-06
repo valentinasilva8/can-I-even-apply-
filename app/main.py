@@ -5,6 +5,7 @@ GET /health proves the deploy path: the baked-in DB opens read-only, the config 
 POST /check runs one posting through the card pipeline (D-104).
 """
 import json
+import os
 import queue
 import re
 import threading
@@ -104,11 +105,45 @@ async def lifespan(app):
     yield
 
 
+def asset_version() -> str:
+    """Query-string cache buster. Cloud Build sets ASSET_VERSION to COMMIT_SHA.
+
+    A local run has no build SHA. The fallback is the literal string dev, and static
+    files are then sent with Cache-Control: no-cache so a reload sees CSS edits.
+    """
+    raw = (os.environ.get("ASSET_VERSION") or "").strip()
+    return raw or "dev"
+
+
+def static_href(name: str) -> str:
+    return f"/static/{name}?v={asset_version()}"
+
+
+class VersionedStaticFiles(StaticFiles):
+    """A new deploy changes the query string, so yesterday's page.css cannot stay cached."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if asset_version() == "dev":
+            response.headers["Cache-Control"] = "no-cache"
+        else:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 app = FastAPI(title="Can I Even Apply?", lifespan=lifespan)
 
 _APP_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=str(_APP_DIR / "templates"))
-app.mount("/static", StaticFiles(directory=str(_APP_DIR / "static")), name="static")
+templates.env.globals["static_href"] = static_href
+app.mount("/static", VersionedStaticFiles(directory=str(_APP_DIR / "static")), name="static")
+
+
+def _html(request, name, context=None):
+    """HTML must revalidate. The asset query string only changes when the browser fetches it."""
+    response = templates.TemplateResponse(request, name, context or {})
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 DEMO_CARDS = ROOT / "data" / "demo_cards"
@@ -118,7 +153,7 @@ _DEMO_NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
     """Student page. The paste box calls POST /check. Sample buttons load a saved card."""
-    return templates.TemplateResponse(request, "index.html")
+    return _html(request, "index.html")
 
 
 @app.get("/demo-cards/{name}")
@@ -139,7 +174,7 @@ def demo_card(name: str):
 @app.get("/gallery", response_class=HTMLResponse)
 def gallery(request: Request):
     """Every saved card, full size, plus chart examples. No model call."""
-    return templates.TemplateResponse(request, "gallery.html", gallery_view())
+    return _html(request, "gallery.html", gallery_view())
 
 
 @app.get("/health")

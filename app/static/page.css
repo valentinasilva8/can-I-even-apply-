@@ -45,8 +45,8 @@ a:hover { color: var(--teal); }
 .wrap {
   width: min(1040px, 100%);
   margin: 0 auto;
-  /* The corner lockup is 36px tall at 24px from the top. The column starts below it. */
-  padding: 76px 48px 64px;
+  /* The corner logo is 48px tall at 24px from the top. The column starts below it. */
+  padding: 88px 48px 64px;
 }
 
 .prose { max-width: 68ch; }
@@ -55,16 +55,19 @@ a:hover { color: var(--teal); }
   position: absolute;
   top: 24px;
   left: 24px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: block;
   margin: 0;
   z-index: 2;
+  line-height: 0;
+  text-decoration: none;
 }
 
-.brand-mark { display: block; width: 36px; height: 36px; flex: none; }
+.brand:hover { text-decoration: none; }
+
+.brand-mark { display: block; width: 48px; height: 48px; }
 
 .brand-name {
+  margin: 0 0 8px;
   font-family: "Newsreader", "Iowan Old Style", Palatino, serif;
   font-weight: 600;
   font-size: 24px;
@@ -105,7 +108,7 @@ a:hover { color: var(--teal); }
 
 .how {
   display: grid;
-  grid-template-columns: 0.8fr 1fr 1.8fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 28px;
   width: 100%;
   margin: 22px 0 0;
@@ -579,7 +582,7 @@ th { color: var(--graphite); font-size: 13px; line-height: 1.4; }
 @media (max-width: 600px) {
   .brand { top: 16px; left: 16px; }
   body { font-size: 17px; line-height: 1.55; }
-  .wrap { padding: 68px 20px 40px; }
+  .wrap { padding: 80px 20px 40px; }
   .site-title, .section-title { font-size: 24px; line-height: 1.25; }
   .site-aside, .h1b-more p { font-size: 15px; line-height: 1.45; }
   .role, .rules summary, .chart-title { font-size: 19px; line-height: 1.3; }

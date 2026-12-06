@@ -1,5 +1,8 @@
 FROM python:3.12-slim
 
+# Cloud Build passes the git SHA. An empty or missing value becomes "dev" in the app.
+ARG ASSET_VERSION=dev
+ENV ASSET_VERSION=${ASSET_VERSION}
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /srv
 
