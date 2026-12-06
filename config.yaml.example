@@ -21,6 +21,10 @@ llm:
     guidance: gemini-3.8-flash
     embedding: gemini-embedding-2
   timeout_seconds: 60
+  # Eval high-effort disagreement rerun. POST /check does not use this.
+  eval_escalation_timeout_seconds: 240
+  # POST /check high-effort disagreement rerun. The route caps this at 40 seconds.
+  app_escalation_timeout_seconds: 40
 
 gemini:
   api_key: YOUR_GEMINI_API_KEY
@@ -34,6 +38,11 @@ prices:
 
 # Per Cloud Run instance. A call over either limit returns an error and does not call the model.
 ask:
+  max_calls_per_hour: 30
+  daily_cap_usd: 2
+
+# Same shape for POST /check. A separate counter from ask.
+check:
   max_calls_per_hour: 30
   daily_cap_usd: 2
 

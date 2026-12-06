@@ -2,7 +2,9 @@
 
 GET /health proves the deploy path: the baked-in DB opens read-only, the config file loads, and
 (on Cloud Run) one Vertex chat call and one embedding call succeeded. No config value is returned.
+POST /check runs one posting through the card pipeline (D-104).
 """
+import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -10,15 +12,17 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 from pydantic import BaseModel
 
 from app import smoke
+from app.ask_budget import ASK, CHECK, UNPRICED_MESSAGE
 from app.config import ROOT, config_source_label, load_config
 from app.data.db import ReadOnlyDB
-from app.ask_budget import ASK
 from app.data.matcher import Matcher
 from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, answer_question
 from app.llm import estimate_cost
+from app.pipeline.check import CheckFailed, check_posting, estimate_check_usd
 from app.pipeline.orchestrator import run_history
 from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
 
@@ -87,10 +91,35 @@ templates = Jinja2Templates(directory=str(_APP_DIR / "templates"))
 app.mount("/static", StaticFiles(directory=str(_APP_DIR / "static")), name="static")
 
 
+SAMPLE_POSTINGS = (
+    ("open", "data/examples/postings/bridgelegal_product_manager.txt", "OPT"),
+    ("open_with_risk", "data/examples/postings/grainger_ds_intern.txt", "CPT"),
+    ("closed", "data/examples/postings/sdl_ml_llm_intern.txt", "CPT"),
+    ("not_mentioned", "data/examples/postings/clearwater_product_management_intern.txt", "CPT"),
+)
+
+
+def sample_postings():
+    """The four buttons. The posting text is in the page, so the only request is POST /check."""
+    samples = {}
+    for name, rel, situation in SAMPLE_POSTINGS:
+        samples[name] = {
+            "situation": situation,
+            "posting": (ROOT / rel).read_text(encoding="utf-8"),
+        }
+    return samples
+
+
+def samples_json():
+    """JSON for a script tag. Angle brackets stay escaped so a posting cannot close the tag."""
+    raw = json.dumps(sample_postings(), ensure_ascii=True)
+    return Markup(raw)
+
+
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    """Student page. The browser fills the card from a fixture or, later, a live check."""
-    return templates.TemplateResponse(request, "index.html")
+    """Student page. The paste box and the four sample buttons call POST /check."""
+    return templates.TemplateResponse(request, "index.html", {"samples_json": samples_json()})
 
 
 @app.get("/health")
@@ -136,6 +165,32 @@ class HistoryIn(BaseModel):
 class AskIn(BaseModel):
     employer: str
     question: str
+
+
+class CheckIn(BaseModel):
+    posting: str
+    situation: str
+    student_note: str = ""
+
+
+@app.post("/check")
+def check(body: CheckIn):
+    """One posting in, one card out. Over the instance limit, no model call is made."""
+    cfg = STATE.get("cfg")
+    estimate = estimate_check_usd(cfg, body.posting)
+    if estimate is None:
+        return {"ok": False, "error": UNPRICED_MESSAGE}
+    blocked = CHECK.refusal(cfg, estimate)
+    if blocked:
+        return {"ok": False, "error": blocked}
+    try:
+        card = check_posting(
+            STATE["db"], STATE["matcher"], cfg, body.posting, body.situation, body.student_note,
+        )
+    except CheckFailed as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+    CHECK.record(card.cost_usd)
+    return card.model_dump(mode="json")
 
 
 @app.post("/history")

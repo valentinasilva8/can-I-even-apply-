@@ -100,13 +100,96 @@ def test_only_the_outlier_is_rerun_at_high_effort():
         return {"text": json.dumps(body), "cost_usd": 0.0, "latency_s": 0.01, "model": "m",
                 "input_tokens": 1, "output_tokens": 1}
 
-    clfs, rerun = fanout_with_escalation(
+    clfs, rerun, escalation = fanout_with_escalation(
         {}, "Visa sponsorship is not available.", prescan("Visa sponsorship is not available."),
         complete_fn=fake,
     )
     assert rerun == [1]
     assert efforts.count("high") == 1
     assert runs_disagree(clfs) is False
+    assert escalation["fired"] is True
+    assert escalation["resolved"] is True
+    assert escalation["timed_out"] is False
+    assert escalation["fallback_used"] is False
+
+
+def test_a_timed_out_high_call_gets_one_different_low_subset(caplog):
+    import logging
+
+    from evals.fewshot import fallback_examples
+
+    fallback_ids = [ex["id"] for ex in fallback_examples()]
+    calls = []
+
+    def fake(cfg, step, messages, reasoning_effort="", response_schema=None):
+        calls.append(reasoning_effort)
+        text = " ".join(m.get("content", "") for m in messages)
+        if reasoning_effort == "high":
+            raise TimeoutError("Read timed out. Timeout passed=240")
+        outlier = "not eligible for employment visa sponsorship" in text
+        category = "silent" if outlier else "no_sponsorship_offered"
+        body = json.loads(_ok_body())
+        body["category"] = category
+        return {"text": json.dumps(body), "cost_usd": 0.0, "latency_s": 0.02, "model": "m",
+                "input_tokens": 1, "output_tokens": 1}
+
+    caplog.set_level(logging.INFO, logger="app.pipeline.consistency")
+    cfg = {"llm": {"timeout_seconds": 60, "escalation_timeout_seconds": 240}}
+    clfs, rerun, escalation = fanout_with_escalation(
+        cfg, "Visa sponsorship is not available.", prescan("Visa sponsorship is not available."),
+        complete_fn=fake,
+    )
+    assert rerun == [1]
+    assert calls.count("high") == 1
+    assert calls.count("low") == 4
+    assert escalation["fired"] is True
+    assert escalation["timed_out"] is True
+    assert escalation["fallback_used"] is True
+    assert escalation["fallback_ids"] == fallback_ids
+    assert escalation["resolved"] is True
+    assert runs_disagree(clfs) is False
+    assert escalation["latency_s"] > 0
+    assert "escalation fired" in caplog.text
+    assert "resolved=True" in caplog.text
+
+
+def test_the_high_call_uses_the_config_timeout(monkeypatch):
+    seen = []
+
+    def fake_complete(cfg, step, messages, reasoning_effort=None, response_schema=None, **kwargs):
+        seen.append((reasoning_effort, kwargs.get("timeout_seconds")))
+        body = json.loads(_ok_body())
+        text = " ".join(m.get("content", "") for m in messages)
+        outlier = "not eligible for employment visa sponsorship" in text
+        if reasoning_effort == "high" or not outlier:
+            body["category"] = "no_sponsorship_offered"
+        else:
+            body["category"] = "silent"
+        return {"text": json.dumps(body), "cost_usd": 0.0, "latency_s": 0.01, "model": "m",
+                "input_tokens": 1, "output_tokens": 1}
+
+    monkeypatch.setattr("app.llm.complete", fake_complete)
+    cfg = {"llm": {"timeout_seconds": 60, "escalation_timeout_seconds": 240}}
+    clfs, rerun, escalation = fanout_with_escalation(
+        cfg, "Visa sponsorship is not available.", prescan("Visa sponsorship is not available."),
+    )
+    assert rerun == [1]
+    assert ("high", 240) in seen
+    assert all(timeout == 240 or effort != "high" for effort, timeout in seen)
+    assert all(timeout is None for effort, timeout in seen if effort == "low")
+    assert escalation["resolved"] is True
+    assert runs_disagree(clfs) is False
+
+
+def test_fallback_subset_is_not_one_of_the_three_runs():
+    from app.pipeline.classifier import load_run_ids
+    from evals.fewshot import fallback_examples
+
+    used = {tuple(ids) for ids in load_run_ids()}
+    got = tuple(ex["id"] for ex in fallback_examples())
+    assert len(got) == 8
+    assert got not in used
+    assert len(set(got)) == 8
 
 
 def test_billing_error_is_not_a_timeout():

@@ -296,11 +296,14 @@ def _with_usage(parsed: Classification, call: dict, effort: str) -> Classificati
 
 
 def classify(cfg, posting: str, run_index: int = 0, rule=None, complete_fn=None,
-             effort_override: str | None = None, skip_pace: bool = False) -> Classification:
+             effort_override: str | None = None, skip_pace: bool = False,
+             timeout_seconds=None, examples: list[dict] | None = None) -> Classification:
     """One classifier call. Invalid JSON is retried once, then parse_error is set and the combiner
     returns UNCLEAR.
 
-    effort_override is "low" or "high" for the Phase 3 comparison. None keeps D-024.
+    effort_override is "low" or "high". None uses reasoning_effort, which is low.
+    timeout_seconds is the per-call limit. None uses llm.timeout_seconds.
+    examples replaces the few-shot subset for this call. None uses run_index.
     """
     if rule is None:
         rule = prescan(posting)
@@ -308,12 +311,13 @@ def classify(cfg, posting: str, run_index: int = 0, rule=None, complete_fn=None,
         effort = effort_override
     else:
         effort = reasoning_effort(rule)
-    messages = build_messages(posting, run_index)
+    messages = build_messages(posting, run_index, examples)
     if complete_fn is None:
         def fn(cfg, step, messages, reasoning_effort="", response_schema=None):
             return _default_complete(
                 cfg, step, messages, reasoning_effort=reasoning_effort,
                 response_schema=response_schema, skip_pace=skip_pace,
+                timeout_seconds=timeout_seconds,
             )
     else:
         fn = complete_fn
@@ -344,9 +348,11 @@ def classify(cfg, posting: str, run_index: int = 0, rule=None, complete_fn=None,
     return neutralize_eeo(parsed, posting)
 
 
-def _default_complete(cfg, step, messages, reasoning_effort="", response_schema=None, skip_pace=False):
+def _default_complete(cfg, step, messages, reasoning_effort="", response_schema=None, skip_pace=False,
+                      timeout_seconds=None):
     from app.llm import complete
     return complete(
         cfg, step, messages, reasoning_effort=reasoning_effort,
         response_schema=response_schema, skip_pace=skip_pace,
+        timeout_seconds=timeout_seconds,
     )

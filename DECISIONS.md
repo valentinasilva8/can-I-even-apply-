@@ -1018,3 +1018,21 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: The high-effort rerun of run 1 on w003 and w012 did not return within 120 seconds. That call needs its own longer limit, and a timeout should try one different low-effort subset before the verdict is UNCLEAR.
 - Evidence: evals/runs/20261205T235119Z-escalation-w003-w012. On this re-run both sentences agreed at low effort, no_sponsorship_offered on all three subsets, so escalation did not fire. Both verdicts were OPEN WITH RISK, matching gold. Escalation latency was 0. Table spend $0.0218. Estimate $0.04, under the $5 cap. The timeout path is covered by tests/test_consistency.py. Code: app/pipeline/consistency.py, app/llm.py, evals/fewshot.py.
 - Tradeoff or risk: When the three low runs already agree, the longer timeout is not used. A high-effort call that still times out at 240 seconds waits that long before the extra low-effort subset.
+
+### D-104: POST /check builds one card
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: POST /check takes a posting, a situation (CPT, OPT, or STEM OPT), and an optional student note. The posting and the note are untrusted. The classifier wraps the posting. The orchestrator wraps the note. The route returns one Card. The order is pre-scan, three low-effort classifier runs, a high-effort rerun only when those runs disagree, the combiner, the employer match, the route, company history and charts when the verdict is not CLOSED and the employer is found, guidance retrieval, similar employers when the verdict is CLOSED or the history is weak, and the orchestrator only when a student note is present or the verdict is NOT MENTIONED. A CLOSED verdict skips retrieval and sets a non-empty guidance_skip_reason. The page paste box and the four sample buttons call this route. The follow-up box calls POST /ask. Per-instance limits for /check live in config under check, with the same shape as ask: max_calls_per_hour and daily_cap_usd. Over either limit, the route returns a friendly message and does not call the model. Each request is logged with the tools that ran, the orchestrator tool calls, whether those calls changed the card, the effort, the cost, and the latency.
+- Options considered: keep serving fixture cards from the sample buttons; send the follow-up note to POST /history; share the ask counter with /check.
+- Why: The page should answer a pasted posting. Fixtures stay available for tests. A follow-up question is a filings question, which /ask already answers. A separate counter keeps a burst of checks from using up the question budget.
+- Evidence: app/pipeline/check.py; app/main.py; app/ask_budget.py; app/static/page.js; tests/test_check.py.
+- Tradeoff or risk: The card is built before the orchestrator runs, so an optional tool is logged and does not rewrite the card. Guidance for a non-CLOSED card still needs one citable sentence. If retrieval cannot supply one, the route returns an error instead of a partial card.
+
+### D-105: POST /check uses the app escalation timeout, capped at 40 seconds
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: The eval high-effort rerun reads llm.eval_escalation_timeout_seconds. A config that still has the single key llm.escalation_timeout_seconds keeps that value for evals. POST /check reads llm.app_escalation_timeout_seconds and caps it at 40 seconds. A missing app value is 40 seconds. The eval value is not a fallback for /check. If that high-effort call times out, /check makes one more low-effort run with a different 8-of-12 subset before the verdict is UNCLEAR. The low-effort runs keep llm.timeout_seconds.
+- Options considered: use the 240 second eval timeout on /check; leave the cap only in the page copy.
+- Why: A student is waiting on the page. The eval rerun can wait 240 seconds. The app rerun should not.
+- Evidence: app/pipeline/consistency.py; app/pipeline/check.py; config.prod.yaml; tests/test_check.py.
+- Tradeoff or risk: A high-effort call that needs longer than 40 seconds on /check times out and gets one different low-effort subset. The eval path is unchanged and can still wait 240 seconds.
