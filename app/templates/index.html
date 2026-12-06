@@ -13,49 +13,81 @@
   <a class="skip" href="#verdict-sheet">Skip to the verdict</a>
   <div class="wrap" id="top">
     <header class="site prose">
-      <h1 class="site-title">Can I even apply?</h1>
-      <p class="site-pitch">The posting tells you what they say. Their H-1B filings tell you what they do.</p>
+      <h1 class="site-title">The posting tells you what they say. Their H-1B filings tell you <span class="do-mark">what they do<svg class="do-underline" viewBox="0 0 140 14" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 C 16 4, 28 12, 44 7 S 72 3, 90 8 S 118 12, 138 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span>.</h1>
       <p class="site-aside">Most postings never say whether they hire international applicants. When this one doesn't, we show you what the company has actually done.</p>
-      <p class="site-lead">Paste a job posting and pick the work authorization you'd use for this job, CPT during your degree, OPT after you graduate, or STEM OPT if you have the 24-month STEM extension. The page tells you whether the posting lets you apply and shows the company's history with H-1B visas.</p>
-      <p class="h1b-line">What's an H-1B? It's the work visa most international graduates move to when OPT runs out. The employer has to sponsor it by filing paperwork for you and entering you in a yearly lottery. A company's past H-1B filings show whether it has done that before, and for whom.</p>
+      <details class="h1b-more">
+        <summary>What's an H-1B?</summary>
+        <p>It's the work visa most international graduates move to when OPT runs out. The employer has to sponsor it by filing paperwork for you and entering you in a yearly lottery. A company's past H-1B filings show whether it has done that before, and for whom.</p>
+      </details>
     </header>
 
     <form id="check-form" class="sheet form-sheet">
       <label class="field-label" for="posting">Job posting</label>
-      <textarea id="posting" name="posting" rows="8" required placeholder="Paste the whole job posting here, including the 'At a glance' box if there is one."></textarea>
+      <div class="paste">
+        <textarea id="posting" name="posting" rows="8" required></textarea>
+        <p id="paste-ghost" class="paste-ghost" aria-hidden="true"></p>
+      </div>
+      <p class="try-one">Try one
+        <a href="/samples/silent" data-fill="silent">Silent</a>
+        <span class="dot" aria-hidden="true">·</span>
+        <a href="/samples/closed" data-fill="closed">Closed</a>
+        <span class="dot" aria-hidden="true">·</span>
+        <a href="/samples/welcoming" data-fill="welcoming">Welcoming</a>
+      </p>
       <fieldset class="situation-field">
         <legend class="field-label">Your situation</legend>
-        <div class="situations">
-          <label class="situation"><input type="radio" name="situation" value="CPT" required> CPT</label>
-          <label class="situation"><input type="radio" name="situation" value="OPT"> OPT</label>
-          <label class="situation"><input type="radio" name="situation" value="STEM OPT"> STEM OPT</label>
+        <div class="pills" role="radiogroup" aria-label="Your situation">
+          <label class="pill">
+            <input type="radio" name="situation" value="CPT" required>
+            <span class="pill-name">CPT</span>
+            <span class="pill-note">During your degree</span>
+          </label>
+          <label class="pill">
+            <input type="radio" name="situation" value="OPT">
+            <span class="pill-name">OPT</span>
+            <span class="pill-note">After you graduate</span>
+          </label>
+          <label class="pill">
+            <input type="radio" name="situation" value="STEM OPT">
+            <span class="pill-name">STEM OPT</span>
+            <span class="pill-note">The 24-month extension</span>
+          </label>
         </div>
       </fieldset>
       <p id="form-error" class="form-error" hidden></p>
       <button class="primary" id="check-button" type="submit">Check this posting</button>
     </form>
 
-    <p class="examples">
-      <a href="/demo-cards/open" data-sample="open">Bridge Legal</a>
-      <span class="dot" aria-hidden="true">·</span>
-      <a href="/demo-cards/open_with_risk" data-sample="open_with_risk">Grainger</a>
-      <span class="dot" aria-hidden="true">·</span>
-      <a href="/demo-cards/closed" data-sample="closed">Space Dynamics Laboratory</a>
-      <span class="dot" aria-hidden="true">·</span>
-      <a href="/demo-cards/not_mentioned" data-sample="not_mentioned">Clearwater Analytics</a>
-      <span class="dot" aria-hidden="true">·</span>
-      <a href="/gallery">Saved cards</a>
-    </p>
-
     <p id="page-status" class="page-status" role="status" hidden></p>
 
     <section id="loading" class="loading" hidden>
-      <p id="loading-steps" class="loading-steps">Reading the posting · Checking three times · Looking up filings</p>
+      <ol id="loading-steps" class="loading-steps">
+        <li data-step="reading">Reading the fine print</li>
+        <li data-step="asking">Asking three times to be sure</li>
+        <li data-step="filings">Pulling four years of filings</li>
+        <li data-step="rules">Checking the official rules</li>
+      </ol>
       <button type="button" class="text-button" id="loading-cancel">Cancel</button>
     </section>
 
     <article id="verdict-sheet" class="sheet verdict-sheet prose" hidden>
-      <h2 id="verdict-word" class="verdict-word"></h2>
+      <div class="stamp-slot">
+        <div id="verdict-stamp" class="stamp">
+          <svg class="stamp-ring" viewBox="0 0 200 200" aria-hidden="true">
+            <defs>
+              <filter id="stamp-ink" x="-8%" y="-8%" width="116%" height="116%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="7" result="noise"/>
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" xChannelSelector="R" yChannelSelector="G"/>
+              </filter>
+            </defs>
+            <g fill="none" stroke="currentColor" stroke-linecap="round" filter="url(#stamp-ink)">
+              <path stroke-width="2.8" d="M100 14c22 1 41 6 55 18 16 14 24 32 27 52 3 22-2 42-14 58-13 17-32 28-54 31-24 3-46-4-62-18-17-15-26-36-27-56-1-22 6-42 20-56 13-13 32-22 55-29z"/>
+              <path stroke-width="1.35" d="M100 28c18 1 34 6 46 16 13 12 20 27 22 44 2 18-2 35-12 48-11 14-27 23-46 25-20 2-38-4-51-16-14-13-22-30-22-47-1-18 6-35 17-46 11-11 27-18 46-24z"/>
+            </g>
+          </svg>
+          <h2 id="verdict-word" class="stamp-word"></h2>
+        </div>
+      </div>
       <p class="role" id="role-line"></p>
       <p class="employer" id="employer-line"></p>
       <p id="means" class="means"></p>

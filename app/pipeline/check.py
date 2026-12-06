@@ -266,9 +266,20 @@ def _add_usage(total, source):
         total["cost_usd"] += float(cost)
 
 
+def _step(on_progress, name):
+    """Tell the page which real stage is starting. No-op when the caller did not ask."""
+    if on_progress is not None:
+        on_progress(name)
+
+
 def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
-                  embed_fn=None, chooser=None):
-    """Run one check and return a Card. Raises CheckFailed when the card cannot be built."""
+                  embed_fn=None, chooser=None, on_progress=None):
+    """Run one check and return a Card. Raises CheckFailed when the card cannot be built.
+
+    on_progress, when set, is called with reading, asking, filings, and rules as those
+    stages start. filings and rules are skipped when the verdict is CLOSED, because
+    those stages do not run.
+    """
     started = time.perf_counter()
     prepared = prepare_posting(posting)
     if not prepared.strip():
@@ -276,8 +287,10 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
     if situation not in ("CPT", "OPT", "STEM OPT"):
         raise CheckFailed("Pick CPT, OPT, or STEM OPT.")
     note = (student_note or "").strip()
+    _step(on_progress, "reading")
     rule = prescan(prepared)
     app_timeout = app_escalation_timeout_seconds(cfg)
+    _step(on_progress, "asking")
     clfs, _rerun, escalation = fanout_with_escalation(
         cfg, prepared, rule, timeout_seconds=app_timeout,
         low_timeout=CLASSIFIER_CALL_TIMEOUT,
@@ -303,10 +316,12 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
     years = db_years(db)
     history = None
     if verdict.verdict != CLOSED and found:
+        _step(on_progress, "filings")
         soc = list(role["soc6"]) if role else None
         history = company_history(db, match.get("family_id"), soc, state, years=years)
         route = with_weak_alternatives(route, history.get("strength"), WEAK)
     elif verdict.verdict != CLOSED:
+        _step(on_progress, "filings")
         history = company_history(db, None, None, state, years=years)
     employer_name = (match.get("family_name") or "").strip() if found else ""
     if not employer_name:
@@ -334,6 +349,8 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
         summary = GUIDANCE_SKIP_SUMMARY
         skip_reason = GUIDANCE_SKIP_REASON
     else:
+        _step(on_progress, "rules")
+
         def _seconds_left():
             return CHECK_DEADLINE_S - (time.perf_counter() - started)
 

@@ -351,7 +351,10 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert "share >= 0.99" not in script
     assert "entry-level filings" in script
     assert "more than " not in script
-    assert "The posting tells you what they say. Their H-1B filings tell you what they do." in html
+    assert "The posting tells you what they say." in html
+    assert "Their H-1B filings tell you" in html
+    assert "what they do" in html
+    assert "do-underline" in html
     assert (
         "Most postings never say whether they hire international applicants. "
         "When this one doesn't, we show you what the company has actually done."
@@ -369,10 +372,88 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert "sample-postings" not in html
     assert "saved example" not in html
     assert 'fetch("/demo-cards/"' in script
-    assert "Bridge Legal" in html
-    assert "grainger" in html.lower() or "Grainger" in html
+    assert "Try one" in html
+    assert 'data-fill="silent"' in html
+    assert 'data-fill="closed"' in html
+    assert 'data-fill="welcoming"' in html
+    assert "During your degree" in html
+    assert "After you graduate" in html
+    assert "The 24-month extension" in html
+    assert "Reading the fine print" in html
+    assert "Asking three times to be sure" in html
+    assert "Pulling four years of filings" in html
+    assert "Checking the official rules" in html
+    assert "now or in the future" in script
+    assert "prefers-reduced-motion" in script
+    assert "text/event-stream" in script
+    assert 'fetch("/samples/"' in script
     for path in (r.path for r in M.app.routes):
         assert not path.rstrip("/").endswith("z")
+
+
+def _events(response):
+    events = []
+    for block in response.text.split("\n\n"):
+        line = next((part for part in block.splitlines() if part.startswith("data:")), "")
+        if line:
+            events.append(json.loads(line[len("data:"):].strip()))
+    return events
+
+
+def test_streamed_check_reports_the_stages_it_runs(tiny_db, monkeypatch):
+    calls = []
+    _install_fakes(monkeypatch, calls)
+    with _client(monkeypatch, tiny_db, _cfg()) as client:
+        response = client.post(
+            "/check",
+            json={"posting": "We are hiring a data scientist in New York.", "situation": "OPT"},
+            headers={"Accept": "text/event-stream"},
+        )
+        plain = client.post("/check", json={
+            "posting": "We are hiring a data scientist in New York.",
+            "situation": "OPT",
+        })
+    assert response.status_code == 200
+    assert "text/event-stream" in response.headers["content-type"]
+    events = _events(response)
+    steps = [event["progress"] for event in events if "progress" in event]
+    assert steps == ["reading", "asking", "filings", "rules"]
+    cards = [event["card"] for event in events if "card" in event]
+    assert len(cards) == 1
+    assert cards[0]["verdict"] != "CLOSED"
+    assert plain.headers["content-type"].startswith("application/json")
+    assert "verdict" in plain.json()
+
+
+def test_a_closed_stream_skips_filings_and_rules(tiny_db, monkeypatch):
+    calls = []
+    _install_fakes(monkeypatch, calls)
+    with _client(monkeypatch, tiny_db, _cfg()) as client:
+        response = client.post(
+            "/check",
+            json={"posting": "Must be a U.S. citizen.", "situation": "CPT"},
+            headers={"Accept": "text/event-stream"},
+        )
+    events = _events(response)
+    steps = [event["progress"] for event in events if "progress" in event]
+    assert steps == ["reading", "asking"]
+    assert events[-1]["card"]["verdict"] == "CLOSED"
+
+
+def test_samples_fill_the_three_saved_postings(tiny_db, monkeypatch):
+    with _client(monkeypatch, tiny_db, _cfg()) as client:
+        silent = client.get("/samples/silent")
+        closed = client.get("/samples/closed")
+        welcoming = client.get("/samples/welcoming")
+        missing = client.get("/samples/grainger")
+    assert silent.status_code == 200
+    assert silent.json()["posting"].strip()
+    assert silent.json()["situation"] == "CPT"
+    assert "U.S. citizen" in closed.json()["posting"]
+    assert closed.json()["situation"] == "CPT"
+    assert "OPT/CPT" in welcoming.json()["posting"]
+    assert welcoming.json()["situation"] == "OPT"
+    assert missing.status_code == 404
 
 
 @pytest.mark.parametrize("situation", ["CPT", "OPT", "STEM OPT"])

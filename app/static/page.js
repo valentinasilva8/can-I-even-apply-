@@ -452,11 +452,20 @@ function fillFollow(card) {
   section.hidden = false;
 }
 
+function stampVerdict(word) {
+  const stamp = document.getElementById("verdict-stamp");
+  document.getElementById("verdict-word").textContent = word;
+  stamp.classList.remove("is-stamping");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  void stamp.offsetWidth;
+  stamp.classList.add("is-stamping");
+}
+
 function renderCard(card, gen) {
   if (!still(gen)) return;
   dropViews();
   lastCard = card;
-  document.getElementById("verdict-word").textContent = verdictWords(card.verdict);
+  stampVerdict(verdictWords(card.verdict));
   document.getElementById("role-line").textContent = card.role_title || "";
   document.getElementById("employer-line").textContent = (card.employer_name || "") + " · " + (card.situation || "");
   document.getElementById("means").textContent = window.meansFor(card);
@@ -565,9 +574,31 @@ function showFailure(gen, message) {
   status.textContent = message;
 }
 
+function resetSteps() {
+  document.querySelectorAll("#loading-steps [data-step]").forEach((item) => {
+    item.classList.remove("is-current", "is-done");
+  });
+}
+
+function showStep(name) {
+  const items = [...document.querySelectorAll("#loading-steps [data-step]")];
+  let reached = false;
+  items.forEach((item) => {
+    if (item.dataset.step === name) {
+      item.classList.add("is-current");
+      item.classList.remove("is-done");
+      reached = true;
+    } else if (!reached && (item.classList.contains("is-current") || item.classList.contains("is-done"))) {
+      item.classList.remove("is-current");
+      item.classList.add("is-done");
+    }
+  });
+}
+
 function beginCheck() {
   const gen = ++generation;
   dropViews();
+  resetSteps();
   document.getElementById("page-status").hidden = true;
   document.getElementById("verdict-sheet").hidden = true;
   document.getElementById("takeaway-section").hidden = true;
@@ -583,14 +614,53 @@ function beginCheck() {
   return gen;
 }
 
+async function readEvents(response, gen) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let card = null;
+  let failed = "";
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    if (!still(gen)) return;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    let split = buffer.indexOf("\n\n");
+    while (split >= 0) {
+      const block = buffer.slice(0, split);
+      buffer = buffer.slice(split + 2);
+      const data = block.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+      if (data) {
+        let event = null;
+        try { event = JSON.parse(data); } catch (err) { event = null; }
+        if (event && still(gen)) {
+          if (event.progress) showStep(event.progress);
+          if (event.card) card = event.card;
+          if (event.ok === false) failed = event.error || "This check could not be completed.";
+        }
+      }
+      split = buffer.indexOf("\n\n");
+    }
+  }
+  if (!still(gen)) return;
+  if (failed) showFailure(gen, failed);
+  else if (card && card.verdict) renderCard(card, gen);
+  else showFailure(gen, "This check could not be completed.");
+}
+
 async function postCheck(posting, situation, gen) {
   try {
     const response = await fetch("/check", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
       body: JSON.stringify({ posting: posting, situation: situation, student_note: "" }),
     });
     if (!still(gen)) return;
+    const type = response.headers.get("content-type") || "";
+    if (type.indexOf("text/event-stream") !== -1 && response.ok && response.body) {
+      await readEvents(response, gen);
+      return;
+    }
     let payload = null;
     try { payload = await response.json(); } catch (err) { payload = null; }
     if (!still(gen)) return;
@@ -645,12 +715,87 @@ document.getElementById("loading-cancel").addEventListener("click", () => {
   if (lastCard) renderCard(lastCard, generation);
 });
 
-document.querySelectorAll("[data-sample]").forEach((link) => {
+const SNIPPETS = [
+  "Must be a U.S. citizen with the ability to obtain and maintain a U.S. Government security clearance",
+  "This role is not eligible for visa or immigration sponsorship, now or in the future.",
+  "Eligible for visa sponsorship and open to candidates with OPT/CPT",
+];
+
+function setupGhost() {
+  const box = document.getElementById("posting");
+  const ghost = document.getElementById("paste-ghost");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let index = 0;
+  let timer = null;
+
+  function visible() {
+    return box.value.trim() === "" && document.activeElement !== box;
+  }
+
+  function paint() {
+    ghost.textContent = SNIPPETS[index];
+    ghost.hidden = !visible();
+  }
+
+  function stop() {
+    if (timer != null) {
+      window.clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  function start() {
+    stop();
+    if (reduce.matches || !visible()) return;
+    timer = window.setInterval(() => {
+      if (!visible()) {
+        stop();
+        return;
+      }
+      index = (index + 1) % SNIPPETS.length;
+      paint();
+    }, 3200);
+  }
+
+  box.addEventListener("focus", () => {
+    stop();
+    ghost.hidden = true;
+  });
+  box.addEventListener("blur", paint);
+  box.addEventListener("input", () => {
+    if (box.value.trim()) {
+      stop();
+      ghost.hidden = true;
+    } else {
+      paint();
+    }
+  });
+  reduce.addEventListener("change", () => {
+    if (reduce.matches) stop();
+    else start();
+    paint();
+  });
+  paint();
+  start();
+}
+
+setupGhost();
+
+document.querySelectorAll("[data-fill]").forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
-    document.getElementById("form-error").hidden = true;
-    const gen = ++generation;
-    loadSaved(link.dataset.sample, gen);
+    fetch("/samples/" + encodeURIComponent(link.dataset.fill)).then((response) => {
+      if (!response.ok) return null;
+      return response.json();
+    }).then((payload) => {
+      if (!payload || !payload.posting) return;
+      const box = document.getElementById("posting");
+      box.value = payload.posting;
+      box.dispatchEvent(new Event("input"));
+      const radio = document.querySelector('input[name="situation"][value="' + payload.situation + '"]');
+      if (radio) radio.checked = true;
+      document.getElementById("form-error").hidden = true;
+    }).catch(() => {});
   });
 });
 

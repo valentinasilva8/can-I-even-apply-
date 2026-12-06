@@ -4,12 +4,15 @@ GET /health proves the deploy path: the baked-in DB opens read-only, the config 
 (on Cloud Run) one Vertex chat call and one embedding call succeeded. No config value is returned.
 POST /check runs one posting through the card pipeline (D-104).
 """
+import json
+import queue
 import re
+import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
@@ -32,6 +35,13 @@ from app.rag.retrieve import assert_corpus_matches_route
 from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
 
 FIXTURE_ROUTE = "/fixtures/cards/{name}"
+
+# Saved postings for the "Try one" links. The names are the three kinds of posting, not file paths.
+SAMPLES = {
+    "silent": ("clearwater_product_management_intern.txt", "CPT"),
+    "closed": ("sdl_ml_llm_intern.txt", "CPT"),
+    "welcoming": ("bridgelegal_product_manager.txt", "OPT"),
+}
 
 
 def read_db_version(path):
@@ -181,9 +191,32 @@ class CheckIn(BaseModel):
     student_note: str = ""
 
 
+def _wants_events(request):
+    return "text/event-stream" in (request.headers.get("accept") or "")
+
+
+def _event(payload):
+    return "data: " + json.dumps(payload, separators=(",", ":")) + "\n\n"
+
+
+@app.get("/samples/{name}")
+def sample_posting(name: str):
+    """The text of one saved posting, so a Try one link can fill the box. No model call."""
+    item = SAMPLES.get(name)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Unknown sample.")
+    filename, situation = item
+    text = (ROOT / "data" / "examples" / "postings" / filename).read_text(encoding="utf-8")
+    return {"posting": text, "situation": situation}
+
+
 @app.post("/check")
-def check(body: CheckIn):
-    """One posting in, one card out. Over the instance limit, no model call is made."""
+def check(body: CheckIn, request: Request):
+    """One posting in, one card out. Over the instance limit, no model call is made.
+
+    A request that accepts text/event-stream gets the same card, plus a progress event
+    each time a real stage starts. Every other request still gets one JSON card.
+    """
     cfg = STATE.get("cfg")
     estimate = estimate_check_usd(cfg, body.posting)
     if estimate is None:
@@ -191,16 +224,58 @@ def check(body: CheckIn):
     blocked = CHECK.refusal(cfg, estimate)
     if blocked:
         return {"ok": False, "error": blocked}
-    try:
-        card = check_posting(
-            STATE["db"], STATE["matcher"], cfg, body.posting, body.situation, body.student_note,
-        )
-    except ModelNoResponse:
-        return JSONResponse({"ok": False, "error": MODEL_UNAVAILABLE}, status_code=503)
-    except CheckFailed as exc:
-        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
-    CHECK.record(card.cost_usd)
-    return card.model_dump(mode="json")
+    if not _wants_events(request):
+        try:
+            card = check_posting(
+                STATE["db"], STATE["matcher"], cfg, body.posting, body.situation, body.student_note,
+            )
+        except ModelNoResponse:
+            return JSONResponse({"ok": False, "error": MODEL_UNAVAILABLE}, status_code=503)
+        except CheckFailed as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+        CHECK.record(card.cost_usd)
+        return card.model_dump(mode="json")
+
+    events = queue.Queue()
+
+    def work():
+        try:
+            card = check_posting(
+                STATE["db"], STATE["matcher"], cfg, body.posting, body.situation, body.student_note,
+                on_progress=lambda name: events.put(("progress", name)),
+            )
+        except ModelNoResponse:
+            events.put(("error", MODEL_UNAVAILABLE))
+        except CheckFailed as exc:
+            events.put(("error", str(exc)))
+        except Exception:
+            events.put(("error", "This check could not be completed."))
+        else:
+            events.put(("card", card))
+        finally:
+            events.put(None)
+
+    threading.Thread(target=work, daemon=True).start()
+
+    def generate():
+        while True:
+            item = events.get()
+            if item is None:
+                break
+            kind, payload = item
+            if kind == "progress":
+                yield _event({"progress": payload})
+            elif kind == "card":
+                CHECK.record(payload.cost_usd)
+                yield _event({"card": payload.model_dump(mode="json")})
+            else:
+                yield _event({"ok": False, "error": payload})
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @app.get("/baselines")
