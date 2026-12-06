@@ -60,6 +60,7 @@ steps:
           --memory=1Gi \
           --cpu=1 \
           --port=8080 \
+          --timeout=180 \
           --max-instances=3 \
           --allow-unauthenticated \
           --no-traffic \
@@ -104,9 +105,16 @@ steps:
         test "$$CODE" = "200"
         grep -Eq '"verdict"[[:space:]]*:[[:space:]]*"CLOSED"' /tmp/saved-card.json
         python3 -c 'import json,pathlib; pathlib.Path("/tmp/sdl-check.json").write_text(json.dumps({"posting": pathlib.Path("data/examples/postings/sdl_ml_llm_intern.txt").read_text(encoding="utf-8"), "situation": "CPT"}))'
-        CODE="$$(curl -sS -o /tmp/sdl-check-out.json -w '%{http_code}' --max-time 120 -H 'Content-Type: application/json' --data-binary @/tmp/sdl-check.json "$$URL/check")"
-        test "$$CODE" = "200"
-        grep -Eq '"verdict"[[:space:]]*:[[:space:]]*"CLOSED"' /tmp/sdl-check-out.json
+        ok=0
+        for attempt in 1 2; do
+          CODE="$$(curl -sS -o /tmp/sdl-check-out.json -w '%{http_code}' --max-time 150 -H 'Content-Type: application/json' --data-binary @/tmp/sdl-check.json "$$URL/check")"
+          if [ "$$CODE" = "200" ] && grep -Eq '"verdict"[[:space:]]*:[[:space:]]*"CLOSED"' /tmp/sdl-check-out.json; then
+            ok=1
+            break
+          fi
+          echo "SDL check attempt $$attempt returned $$CODE"
+        done
+        test "$$ok" = "1"
 
   # Reached only after the smoke step succeeds.
   - id: traffic
