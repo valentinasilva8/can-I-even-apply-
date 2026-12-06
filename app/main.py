@@ -1,7 +1,7 @@
 """Phase 1 smoke app (D-038). Grows into the real app in later phases.
 
 GET /health proves the deploy path: the baked-in DB opens read-only, the config file loads, and
-(on Cloud Run) one Vertex chat call and one embedding call succeeded. No config value is returned.
+the corpus file matches the query route. It does not call a model. No config value is returned.
 POST /check runs one posting through the card pipeline (D-104).
 """
 import json
@@ -30,10 +30,15 @@ from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, ans
 from app.llm import MODEL_UNAVAILABLE, CostLimit, ModelNoResponse, estimate_cost
 from app.pipeline.ask_route import RouteError, choose_route, keyword_route, log_route, out_of_scope_result
 from app.rag.ask_rules import answer_rules
-from app.rag.retrieve import get_index
+from app.rag.retrieve import (
+    EMBEDDING_FILES,
+    assert_corpus_matches_route,
+    corpus_directory,
+    get_index,
+    stamped_route,
+)
 from app.pipeline.check import CheckFailed, check_posting, estimate_check_usd
 from app.pipeline.orchestrator import run_history
-from app.rag.retrieve import assert_corpus_matches_route
 from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
 
 FIXTURE_ROUTE = "/fixtures/cards/{name}"
@@ -177,10 +182,24 @@ def gallery(request: Request):
     return _html(request, "gallery.html", gallery_view())
 
 
+def corpus_report(cfg):
+    """Whether the on-disk corpus file matches the query route. No model call."""
+    directory = corpus_directory(cfg)
+    route = ((cfg or {}).get("llm") or {}).get("route") or ""
+    filename = EMBEDDING_FILES.get(route, "")
+    path = directory / filename if filename else None
+    stamped = stamped_route(directory, route) if route in EMBEDDING_FILES else ""
+    return {
+        "route": route,
+        "file": filename,
+        "present": bool(path and path.is_file()),
+        "route_matches": bool(filename) and stamped == route,
+    }
+
+
 @app.get("/health")
 def health():
     meta = STATE["db"].meta()
-    llm = smoke.state()
     return {
         "ok": True,
         "lca_rows": STATE["lca_rows"],
@@ -188,16 +207,7 @@ def health():
         "db_years": meta.get("years"),
         "config_loaded": True,
         "config_source": STATE["config_source"],
-        "llm_check": {
-            "status": llm.get("status"),
-            "route": llm.get("route"),
-            "chat_ok": (llm.get("chat") or {}).get("ok"),
-            "chat_latency_ms": (llm.get("chat") or {}).get("latency_ms"),
-            "chat_error": (llm.get("chat") or {}).get("error"),
-            "embedding_ok": (llm.get("embedding") or {}).get("ok"),
-            "embedding_dimensions": (llm.get("embedding") or {}).get("dimensions"),
-            "embedding_error": (llm.get("embedding") or {}).get("error"),
-        },
+        "corpus": corpus_report(STATE["cfg"]),
     }
 
 
