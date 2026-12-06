@@ -1,7 +1,7 @@
 {
   "route": "gemini",
   "model": "gemini-embedding-2",
-  "sha256": "28f9de68271864d733e68782dd36a9d8482e0e90090e8d7ca6c774400912773d",
-  "chunks": 245,
+  "sha256": "db562c7941ba05f17b1e18d682d50a756d4c301e197fbe7e4b65d2de2929ac9e",
+  "chunks": 258,
   "dimensions": 3072
 }

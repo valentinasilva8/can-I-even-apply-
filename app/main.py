@@ -340,7 +340,7 @@ def ask(body: AskIn):
             from app.llm import resilient_embed
 
             result = answer_rules(
-                body.question, get_index(), lambda texts: resilient_embed(cfg, texts),
+                body.question, get_index(), lambda texts: resilient_embed(cfg, texts), cfg=cfg,
             )
         elif route == "market":
             result = answer_market(STATE["db"], body.question, cfg=cfg)

@@ -285,9 +285,9 @@ def test_vertex_query_refuses_a_gemini_corpus_file(tmp_path):
 def test_vertex_embeddings_version_records_the_uploaded_object():
     text = (ROOT / "data" / "corpus" / "VERTEX_EMBEDDINGS_VERSION").read_text()
     assert "route: vertex_ai" in text
-    assert "object: corpus/embeddings-vertex-28f9de68271864d733e68782dd36a9d8482e0e90090e8d7ca6c774400912773d.npy" in text
-    assert "sha256: 28f9de68271864d733e68782dd36a9d8482e0e90090e8d7ca6c774400912773d" in text
-    assert "bytes: 3010688" in text
+    assert "object: corpus/embeddings-vertex-db562c7941ba05f17b1e18d682d50a756d4c301e197fbe7e4b65d2de2929ac9e.npy" in text
+    assert "sha256: db562c7941ba05f17b1e18d682d50a756d4c301e197fbe7e4b65d2de2929ac9e" in text
+    assert "bytes: 3170432" in text
     build = (ROOT / "cloudbuild.yaml").read_text()
     assert "VERTEX_EMBEDDINGS_VERSION" in build
     assert "sha256sum -c -" in build

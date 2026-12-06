@@ -119,6 +119,73 @@ def _drop_menus(text: str) -> str:
     return "\n\n".join(kept)
 
 
+_PHOTO_ALERT = re.compile(r"photos submitted to uscis must be unmounted", re.I)
+_TITLE_BANNER = re.compile(
+    r"\|\s*(uscis|study in the states|e-verify|ice|u\.s\. department of labor|flag\.dol\.gov)\s*$",
+    re.I,
+)
+
+
+def _plain(line: str) -> str:
+    return line.strip().lstrip("-#").strip().lower()
+
+
+def strip_page_boilerplate(text: str) -> str:
+    """Drop site headers, navigation, and the USCIS photo alert before a page is chunked.
+
+    The saved page file stays as it was fetched. Only the text that becomes chunks changes.
+    """
+    kept = []
+    skipping = None
+    for line in (text or "").splitlines():
+        raw = line.strip()
+        low = _plain(raw)
+        if not raw or raw in {"|", "##"}:
+            continue
+        if "branding:" in low and "navigation_" in low:
+            continue
+        if _PHOTO_ALERT.search(raw) or low.startswith("alert type"):
+            continue
+        if "skip to main content" in low:
+            continue
+        if low in {
+            "official website of the department of homeland security",
+            "translate this page",
+            "sign in",
+            "create account",
+            "enroll",
+            "login",
+            "español",
+            "sevis help hub",
+        }:
+            continue
+        if low.startswith("last updated"):
+            continue
+        if low == "breadcrumb":
+            skipping = "breadcrumb"
+            continue
+        if low.startswith("quick links"):
+            skipping = "quick"
+            continue
+        if skipping == "breadcrumb":
+            if raw.startswith("## ") and low != "breadcrumb":
+                skipping = None
+            elif raw.startswith("- ") or len(raw) < 80:
+                continue
+            else:
+                skipping = None
+        if skipping == "quick":
+            if raw.startswith("- ") or raw in {"|"}:
+                continue
+            if len(raw) < 80 and not raw.endswith("."):
+                continue
+            skipping = None
+        if _TITLE_BANNER.search(raw) and raw.count(".") == 0 and len(raw) < 240:
+            continue
+        kept.append(raw)
+    return "\n".join(kept)
+
+
 def _clean(text: str) -> str:
     lines = []
     for line in text.splitlines():
@@ -228,6 +295,17 @@ def unquote(value: str) -> str:
     return value
 
 
+_REG_MARK = re.compile(r"(?<=\.)\s+(?=\(\d+\)|\([ivx]{1,6}\))")
+
+
+def _regulation_pieces(paragraph: str) -> list[str]:
+    """Break a long regulation at numbered and lettered marks so a rule is not cut mid-sentence."""
+    if len(paragraph) <= TARGET_CHARS or paragraph.count("(") < 8:
+        return [paragraph]
+    parts = [part.strip() for part in _REG_MARK.split(paragraph) if part.strip()]
+    return parts or [paragraph]
+
+
 def _split_long(paragraph: str, limit: int) -> list[str]:
     if len(paragraph) <= limit:
         return [paragraph]
@@ -250,13 +328,20 @@ def _split_long(paragraph: str, limit: int) -> list[str]:
 def chunk_page(page: dict) -> list[dict]:
     """Split one page into chunks that each carry the page URL, title, and fetch date."""
     paragraphs = []
-    for block in re.split(r"\n\s*\n", page.get("text") or ""):
+    source = strip_page_boilerplate(page.get("text") or "")
+    for block in re.split(r"\n\s*\n", source):
         block = block.strip()
         if block:
-            paragraphs.extend(_split_long(block, TARGET_CHARS))
+            for piece in _regulation_pieces(block):
+                paragraphs.extend(_split_long(piece, TARGET_CHARS))
     chunks = []
     buf = ""
     for paragraph in paragraphs:
+        starts_rule = bool(re.match(r"^\(\d+\)", paragraph))
+        if buf and starts_rule and len(buf) >= MIN_CHUNK_CHARS:
+            chunks.append(buf.strip())
+            buf = paragraph
+            continue
         if buf and len(buf) + 2 + len(paragraph) > TARGET_CHARS:
             chunks.append(buf.strip())
             tail = buf[-OVERLAP_CHARS:] if len(buf) > OVERLAP_CHARS else buf
