@@ -21,10 +21,10 @@ from app.gallery import gallery_view
 from app.data.db import ReadOnlyDB
 from app.data.matcher import Matcher
 from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, answer_market, answer_question
-from app.pipeline.ask_route import choose_route
+from app.llm import CostLimit, estimate_cost
+from app.pipeline.ask_route import RouteError, choose_route, keyword_route, log_route, out_of_scope_result
 from app.rag.ask_rules import answer_rules
 from app.rag.retrieve import get_index
-from app.llm import estimate_cost
 from app.pipeline.check import CheckFailed, check_posting, estimate_check_usd
 from app.pipeline.orchestrator import run_history
 from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
@@ -204,18 +204,43 @@ def history(body: HistoryIn):
     return run_history(STATE["db"], STATE["matcher"], body.model_dump(), cfg=STATE.get("cfg"))
 
 
+def _merge_usage(result, extra):
+    if not extra or not extra.get("calls"):
+        return
+    usage = result.get("usage") or {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "calls": 0}
+    for key in ("input_tokens", "output_tokens", "calls"):
+        usage[key] = int(usage.get(key) or 0) + int(extra.get(key) or 0)
+    usage["cost_usd"] = float(usage.get("cost_usd") or 0) + float(extra.get("cost_usd") or 0)
+    result["usage"] = usage
+
+
 @app.post("/ask")
 def ask(body: AskIn):
-    """One follow-up. Employer SQL, market SQL, or official guidance. The route is chosen in code."""
+    """One follow-up. Employer SQL, market SQL, official guidance, or a refusal."""
     if not body.question.strip():
         return JSONResponse({"ok": False, "error": "question is required"}, status_code=400)
-    route = choose_route(body.question)
+    hit = keyword_route(body.question)
     cfg = STATE.get("cfg")
     estimate = estimate_cost(cfg, "text2sql", ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS) or 0
     blocked = ASK.refusal(cfg, estimate)
     if blocked:
-        return {"ok": False, "route": route, "error": blocked, "rows": [], "chart": None}
-    if route == "rules":
+        if hit:
+            log_route("keyword", hit)
+        return {
+            "ok": False, "route": hit, "route_method": "keyword" if hit else None,
+            "error": blocked, "rows": [], "chart": None, "sql": "",
+        }
+    try:
+        decision = choose_route(body.question, cfg=cfg)
+    except (RouteError, CostLimit) as exc:
+        return {
+            "ok": False, "route": None, "route_method": "structured", "error": str(exc),
+            "rows": [], "chart": None, "sql": "",
+        }
+    route = decision["route"]
+    if route == "out_of_scope":
+        result = out_of_scope_result()
+    elif route == "rules":
         from app.llm import embed_texts
 
         result = answer_rules(body.question, get_index(), lambda texts: embed_texts(cfg, texts))
@@ -224,9 +249,15 @@ def ask(body: AskIn):
     else:
         match = STATE["matcher"].match(body.employer)
         if match.get("status") != "found":
-            return {"ok": False, "route": "employer", "error": "employer not found", "family_id": None}
-        result = answer_question(STATE["db"], match, body.question, cfg=cfg)
-        result["route"] = "employer"
+            result = {
+                "ok": False, "error": "employer not found", "family_id": None,
+                "rows": [], "chart": None, "sql": "",
+            }
+        else:
+            result = answer_question(STATE["db"], match, body.question, cfg=cfg)
+    result["route"] = route
+    result["route_method"] = decision["method"]
+    _merge_usage(result, decision.get("usage"))
     usage = result.get("usage") or {}
     if usage.get("calls"):
         ASK.record(usage.get("cost_usd") or 0)

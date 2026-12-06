@@ -1,0 +1,396 @@
+{
+  "ran_at_utc": "2026-12-06T02:37:46Z",
+  "config_source": "config.yaml",
+  "router_model": "gemini/gemini-3.5-flash-lite",
+  "n": 40,
+  "correct": 40,
+  "by_route": {
+    "employer": {
+      "n": 10,
+      "correct": 10,
+      "accuracy": 1.0
+    },
+    "market": {
+      "n": 10,
+      "correct": 10,
+      "accuracy": 1.0
+    },
+    "rules": {
+      "n": 15,
+      "correct": 15,
+      "accuracy": 1.0
+    },
+    "out_of_scope": {
+      "n": 5,
+      "correct": 5,
+      "accuracy": 1.0
+    }
+  },
+  "methods": {
+    "structured": 25,
+    "keyword": 15
+  },
+  "results": [
+    {
+      "id": "e01",
+      "gold": "employer",
+      "predicted": "employer",
+      "method": "structured",
+      "ok": true,
+      "seconds": 3.029,
+      "error": null
+    },
+    {
+      "id": "e02",
+      "gold": "employer",
+      "predicted": "employer",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.546,
+      "error": null
+    },
+    {
+      "id": "e03",
+      "gold": "employer",
+      "predicted": "employer",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.596,
+      "error": null
+    },
+    {
+      "id": "e04",
+      "gold": "employer",
+      "predicted": "employer",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.534,
+      "error": null
+    },
+    {
+      "id": "e05",
+      "gold": "employer",
+      "predicted": "employer",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.585,
+      "error": null
+    },
+    {
+      "id": "e06",
+      "gold": "employer",
+      "predicted": "employer",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.49,
+      "error": null
+    },
+    {
+      "id": "e07",
+      "gold": "employer",
+      "predicted": "employer",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.585,
+      "error": null
+    },
+    {
+      "id": "e08",
+      "gold": "employer",
+      "predicted": "employer",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.53,
+      "error": null
+    },
+    {
+      "id": "e09",
+      "gold": "employer",
+      "predicted": "employer",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.511,
+      "error": null
+    },
+    {
+      "id": "e10",
+      "gold": "employer",
+      "predicted": "employer",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.53,
+      "error": null
+    },
+    {
+      "id": "m01",
+      "gold": "market",
+      "predicted": "market",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "m02",
+      "gold": "market",
+      "predicted": "market",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "m03",
+      "gold": "market",
+      "predicted": "market",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "m04",
+      "gold": "market",
+      "predicted": "market",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "m05",
+      "gold": "market",
+      "predicted": "market",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "m06",
+      "gold": "market",
+      "predicted": "market",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.632,
+      "error": null
+    },
+    {
+      "id": "m07",
+      "gold": "market",
+      "predicted": "market",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.52,
+      "error": null
+    },
+    {
+      "id": "m08",
+      "gold": "market",
+      "predicted": "market",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.518,
+      "error": null
+    },
+    {
+      "id": "m09",
+      "gold": "market",
+      "predicted": "market",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.485,
+      "error": null
+    },
+    {
+      "id": "m10",
+      "gold": "market",
+      "predicted": "market",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.49,
+      "error": null
+    },
+    {
+      "id": "r01",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "r02",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "r03",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "r04",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "r05",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "r06",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "r07",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "r08",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "r09",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "r10",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "keyword",
+      "ok": true,
+      "seconds": 0.0,
+      "error": null
+    },
+    {
+      "id": "r11",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.461,
+      "error": null
+    },
+    {
+      "id": "r12",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.457,
+      "error": null
+    },
+    {
+      "id": "r13",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.483,
+      "error": null
+    },
+    {
+      "id": "r14",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.537,
+      "error": null
+    },
+    {
+      "id": "r15",
+      "gold": "rules",
+      "predicted": "rules",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.473,
+      "error": null
+    },
+    {
+      "id": "o01",
+      "gold": "out_of_scope",
+      "predicted": "out_of_scope",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.649,
+      "error": null
+    },
+    {
+      "id": "o02",
+      "gold": "out_of_scope",
+      "predicted": "out_of_scope",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.522,
+      "error": null
+    },
+    {
+      "id": "o03",
+      "gold": "out_of_scope",
+      "predicted": "out_of_scope",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.584,
+      "error": null
+    },
+    {
+      "id": "o04",
+      "gold": "out_of_scope",
+      "predicted": "out_of_scope",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.49,
+      "error": null
+    },
+    {
+      "id": "o05",
+      "gold": "out_of_scope",
+      "predicted": "out_of_scope",
+      "method": "structured",
+      "ok": true,
+      "seconds": 0.509,
+      "error": null
+    }
+  ],
+  "accuracy": 1.0
+}

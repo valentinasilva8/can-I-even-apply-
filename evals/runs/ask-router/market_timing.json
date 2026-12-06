@@ -1,0 +1,159 @@
+{
+  "ran_at_utc": "2026-12-06T02:37:28Z",
+  "db": "/tmp/lca-v2/lca-fy2023-2026-v2.db",
+  "non_aggregate": {
+    "sql": "SELECT employer_name, job_title, annual_wage FROM market_lca LIMIT 10",
+    "rejected": true,
+    "error": "market queries must be aggregate",
+    "seconds": 0.000284
+  },
+  "queries": [
+    {
+      "name": "top employers",
+      "seconds": 0.877,
+      "n_rows": 10,
+      "columns": [
+        "employer_name",
+        "n"
+      ],
+      "truncated": false,
+      "first": [
+        "Amazon.com Services LLC",
+        53821
+      ]
+    },
+    {
+      "name": "filings by year",
+      "seconds": 0.258,
+      "n_rows": 4,
+      "columns": [
+        "fiscal_year",
+        "n"
+      ],
+      "truncated": false,
+      "first": [
+        2023,
+        488388
+      ]
+    },
+    {
+      "name": "filings by state",
+      "seconds": 0.949,
+      "n_rows": 56,
+      "columns": [
+        "worksite_state",
+        "n"
+      ],
+      "truncated": false,
+      "first": [
+        "CA",
+        378671
+      ]
+    },
+    {
+      "name": "wage by level",
+      "seconds": 0.965,
+      "n_rows": 5,
+      "columns": [
+        "pw_wage_level",
+        "avg_wage",
+        "n"
+      ],
+      "truncated": false,
+      "first": [
+        null,
+        279120.3738271356,
+        158391
+      ]
+    },
+    {
+      "name": "top soc titles",
+      "seconds": 0.743,
+      "n_rows": 10,
+      "columns": [
+        "soc_title",
+        "n"
+      ],
+      "truncated": false,
+      "first": [
+        "Software Developers",
+        656146
+      ]
+    },
+    {
+      "name": "california by year",
+      "seconds": 0.403,
+      "n_rows": 4,
+      "columns": [
+        "fiscal_year",
+        "n"
+      ],
+      "truncated": false,
+      "first": [
+        2023,
+        91280
+      ]
+    },
+    {
+      "name": "new employment by year",
+      "seconds": 0.31,
+      "n_rows": 4,
+      "columns": [
+        "fiscal_year",
+        "new_jobs",
+        "n"
+      ],
+      "truncated": false,
+      "first": [
+        2023,
+        372504,
+        488388
+      ]
+    },
+    {
+      "name": "top employers in new york",
+      "seconds": 0.235,
+      "n_rows": 10,
+      "columns": [
+        "employer_name",
+        "n"
+      ],
+      "truncated": false,
+      "first": [
+        "Ernst & Young U.S. LLP",
+        5841
+      ]
+    },
+    {
+      "name": "entry level by year",
+      "seconds": 0.28,
+      "n_rows": 4,
+      "columns": [
+        "fiscal_year",
+        "n"
+      ],
+      "truncated": false,
+      "first": [
+        2023,
+        76234
+      ]
+    },
+    {
+      "name": "full-time wage by state",
+      "seconds": 1.046,
+      "n_rows": 56,
+      "columns": [
+        "worksite_state",
+        "avg_wage",
+        "n"
+      ],
+      "truncated": false,
+      "first": [
+        "CA",
+        285830.5871020831,
+        371560
+      ]
+    }
+  ],
+  "total_seconds": 6.066
+}

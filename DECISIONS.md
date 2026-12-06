@@ -1056,11 +1056,11 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Evidence: app/gallery.py; app/templates/gallery.html; tests/test_gallery.py.
 - Tradeoff or risk: The sample alternatives bars are not filings for a named employer. The role-and-state chart uses the one recent count stored on the Grainger card, not a year-by-year series.
 
-### D-109: POST /ask picks employer SQL, market SQL, or official guidance
+### D-109: POST /ask picks employer SQL, market SQL, official guidance, or a refusal
 - Date: 2026-12-05
 - Status: PROPOSED
-- Decision: POST /ask reads the question and picks one route in code. A question about other employers or the market runs SQL over every certified H-1B filing, through a market_lca view. A question about CPT, OPT, STEM OPT, SEVIS, or USCIS rules is answered from the guidance corpus and does not run SQL. Every other question stays on the existing employer SQL, which still requires a matched employer. The response includes route. D-108 is the alternatives decision in a separate pull request.
-- Options considered: send every question through employer SQL; let the model pick the route.
-- Why: A student asks three kinds of follow-ups. The employer filter is wrong for a market question, and a filings table cannot answer a rules question.
-- Evidence: app/pipeline/ask_route.py; app/data/text2sql.py; app/rag/ask_rules.py; tests/test_ask_route.py.
-- Tradeoff or risk: The route is a phrase list. A rules question that does not use those phrases stays on employer SQL. Market SQL can return employers the student did not name.
+- Decision: POST /ask reads the question and picks one route. A phrase list still sends a confident market question to SQL over every certified H-1B filing, through a market_lca view, and a confident rules question to the guidance corpus with no SQL. Market SQL must be aggregate. A question that matches neither list, or both, gets one small structured-output call whose route is employer_sql, market_sql, rules, or out_of_scope. out_of_scope returns the fixed refusal and does not run SQL or retrieval. The response includes route and route_method. The log line names the method that picked the route. A question about this employer still requires a matched employer. D-108 is the alternatives decision in a separate pull request.
+- Options considered: send every unmatched question through employer SQL; let the model pick the route for every question.
+- Why: A student asks three kinds of follow-ups, and some questions are none of those. The employer filter is wrong for a market question, a filings table cannot answer a rules question, and a row-level market query would dump filings.
+- Evidence: app/pipeline/ask_route.py; app/data/text2sql.py; app/rag/ask_rules.py; tests/test_ask_route.py; evals/datasets/ask_router.json.
+- Tradeoff or risk: The phrase list can still miss a wording it does not contain, and the small model can pick the wrong route. Market SQL can return employers the student did not name.

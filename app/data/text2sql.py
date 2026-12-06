@@ -90,7 +90,14 @@ MARKET_SYSTEM = SYSTEM.replace("employer_lca", "market_lca").replace(
 ).replace(
     "The only table you may read is market_lca. It is already limited to this employer's family and to certified H-1B filings.",
     "The only table you may read is market_lca. It is already limited to certified H-1B filings for every employer.",
+) + (
+    "\nThe query must be aggregate. Use COUNT, SUM, AVG, MIN, or MAX, or GROUP BY. "
+    "Do not list individual filings. A non-aggregate query is rejected.\n"
 )
+
+_AGGREGATE = re.compile(r"(?i)\b(?:count|sum|avg|min|max)\s*\(")
+_GROUP_BY = re.compile(r"(?i)\bgroup\s+by\b")
+_WINDOW = re.compile(r"(?i)\bover\s*\(")
 
 
 class SqlRejected(ValueError):
@@ -160,7 +167,16 @@ def validate_model_sql(sql, table="employer_lca"):
         raise SqlRejected(f"query may only read {table}")
     if not re.search(rf"(?i)\b{re.escape(table)}\b", blanked):
         raise SqlRejected(f"query must read {table}")
+    if table == "market_lca" and not _market_is_aggregate(blanked):
+        raise SqlRejected("market queries must be aggregate")
     return raw
+
+
+def _market_is_aggregate(blanked):
+    """True when the market query groups or aggregates. A window over each row does not count."""
+    if _WINDOW.search(blanked):
+        return False
+    return bool(_GROUP_BY.search(blanked) or _AGGREGATE.search(blanked))
 
 
 def wrap_sql(model_sql, max_rows):
