@@ -339,11 +339,12 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
         html = client.get("/").text
     script = (ROOT / "app" / "static" / "page.js").read_text(encoding="utf-8")
     assert 'fetch("/check"' in script
-    assert 'fetch("/ask"' in script
+    assert 'fetch("/ask"' not in script
+    assert "Coming soon." in script
     assert 'fetch("/history"' not in script
     assert "more-fixtures" not in html
     assert "sample-postings" not in html
-    assert "saved example" in html
+    assert "saved example" not in html
     assert 'fetch("/demo-cards/"' in script
     assert "Bridge Legal" in html
     assert "grainger" in html.lower() or "Grainger" in html

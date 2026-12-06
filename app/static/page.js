@@ -1,55 +1,64 @@
-"use strict";
-
-// The paste box and the four sample buttons call POST /check.
-// The follow-up box calls POST /ask. Fixtures stay on GET /fixtures/cards for tests.
-// Lottery and no-record sentences are copied off the card payload, never retyped here.
-
-const CHECK_SPAN_MS = 40000;
-const SOURCE_LABEL = {
-  employer_text: "Quoted from the employer's posting",
-  platform_field: "Quoted from a job-board field",
-};
-const PURPOSE_LABEL = {
-  explains_wording: "These filings explain the wording of the verdict.",
-  context: "These filings are context. They do not decide the verdict.",
-};
-
 const VEGA_CONFIG = {
-  mark: { color: "#0c5c5c" },
-  range: { category: ["#0c5c5c", "#d4a017"] },
+  background: "transparent",
+  font: "IBM Plex Mono, ui-monospace, monospace",
+  mark: { color: "#2F5D5B" },
+  range: { category: ["#2F5D5B", "#B9C7C3"] },
   axis: {
-    labelFont: "system-ui, sans-serif",
-    titleFont: "system-ui, sans-serif",
+    labelFont: "IBM Plex Mono, ui-monospace, monospace",
+    titleFont: "IBM Plex Mono, ui-monospace, monospace",
     labelFontSize: 12,
     titleFontSize: 12,
-    labelColor: "#3f3a33",
-    titleColor: "#3f3a33",
-    gridColor: "#e6e0d4",
+    labelColor: "#5F5A51",
+    titleColor: "#5F5A51",
+    gridColor: "#D8D1C4",
+    labelAngle: 0,
+    domainColor: "#D8D1C4",
+    tickColor: "#D8D1C4",
   },
   legend: {
-    labelFont: "system-ui, sans-serif",
-    titleFont: "system-ui, sans-serif",
+    labelFont: "IBM Plex Mono, ui-monospace, monospace",
+    titleFont: "IBM Plex Mono, ui-monospace, monospace",
+    labelColor: "#5F5A51",
     orient: "bottom",
   },
   view: { stroke: null },
-  bar: { cornerRadiusTopLeft: 2, cornerRadiusTopRight: 2 },
+  bar: { cornerRadiusEnd: 0 },
+};
+
+const DECIDING_PHRASES = [
+  "unable to offer opt/cpt sponsorship",
+  "opt/cpt sponsorship",
+  "h-1b visa sponsorship",
+  "visa sponsorship",
+  "us work authorization",
+  "u.s. work authorization",
+  "security clearance",
+  "u.s. citizen",
+  "us citizen",
+  "f-1",
+  "sponsorship",
+];
+
+const VERDICT_WORDS = {
+  "OPEN": "Open",
+  "OPEN WITH RISK": "Open, with risk",
+  "CLOSED": "Closed",
+  "NOT MENTIONED": "Not mentioned",
+  "UNCLEAR": "Unclear",
 };
 
 let generation = 0;
-let raf = 0;
 let lastCard = null;
 let views = [];
-let followGen = 0;
 
 function el(tag, attrs, text) {
   const node = document.createElement(tag);
   if (attrs) {
-    Object.entries(attrs).forEach(([key, value]) => {
-      if (key === "class") node.className = value;
-      else node.setAttribute(key, value);
+    Object.keys(attrs).forEach((key) => {
+      if (attrs[key] != null) node.setAttribute(key, attrs[key]);
     });
   }
-  if (text != null && text !== "") node.textContent = String(text);
+  if (text != null) node.textContent = text;
   return node;
 }
 
@@ -57,144 +66,252 @@ function still(gen) {
   return gen === generation;
 }
 
-function stopClock() {
-  if (raf) cancelAnimationFrame(raf);
-  raf = 0;
-}
-
 function dropViews() {
-  const pending = views;
+  views.forEach((view) => {
+    try { view.finalize(); } catch (err) { /* already gone */ }
+  });
   views = [];
-  pending.forEach((view) => {
-    Promise.resolve(view.finalize()).catch(() => {});
-  });
 }
 
-function setProgress(pct, stage, elapsed) {
-  const bar = document.getElementById("loading-bar");
-  const fill = document.getElementById("loading-bar-fill");
-  const rounded = Math.round(pct);
-  bar.setAttribute("aria-valuenow", String(rounded));
-  const items = document.querySelectorAll("#loading-stages li");
-  items.forEach((item, index) => {
-    item.classList.toggle("is-done", index < stage);
-    item.classList.toggle("is-current", index === stage);
-  });
-  if (items[stage]) bar.setAttribute("aria-valuetext", items[stage].textContent);
-  fill.style.width = rounded + "%";
-  const seconds = Math.floor((elapsed || 0) / 1000);
-  document.getElementById("loading-elapsed").textContent = seconds === 1 ? "1 second" : seconds + " seconds";
+function narrowScreen() {
+  return window.matchMedia("(max-width: 600px)").matches;
 }
 
-function beginLoading(mode) {
-  const gen = ++generation;
-  stopClock();
-  document.getElementById("page-status").hidden = true;
-  document.getElementById("empty-hint").hidden = true;
-  document.getElementById("card").hidden = true;
-  const loading = document.getElementById("loading");
-  const bar = document.getElementById("loading-bar");
-  loading.hidden = false;
-  if (mode === "check") {
-    document.getElementById("loading-heading").textContent = "Checking this posting";
-    document.getElementById("loading-copy").textContent =
-      "A full check usually takes 10 to 50 seconds.";
-    bar.classList.remove("is-indeterminate");
-  } else {
-    document.getElementById("loading-heading").textContent = "Opening a saved example";
-    document.getElementById("loading-copy").textContent = "This card was saved. No model call.";
-    bar.classList.add("is-indeterminate");
+function yearLabel(label) {
+  const text = String(label || "");
+  if (narrowScreen() && /^FY20\d\d$/.test(text)) return "FY" + text.slice(4);
+  return text;
+}
+
+function plural(n, one, many) {
+  return Number(n) === 1 ? one : many;
+}
+
+function yearWord(n) {
+  return n === 4 ? "four years" : n + " " + plural(n, "year", "years");
+}
+
+function verdictWords(verdict) {
+  return VERDICT_WORDS[verdict] || verdict || "";
+}
+
+function highlightQuote(quote) {
+  const lower = quote.toLowerCase();
+  let best = null;
+  DECIDING_PHRASES.forEach((phrase) => {
+    const at = lower.indexOf(phrase);
+    if (at < 0) return;
+    if (!best || at < best.at || (at === best.at && phrase.length > best.len)) {
+      best = { at: at, len: phrase.length };
+    }
+  });
+  if (!best) return [{ text: quote, clay: false }];
+  const parts = [];
+  if (best.at > 0) parts.push({ text: quote.slice(0, best.at), clay: false });
+  parts.push({ text: quote.slice(best.at, best.at + best.len), clay: true });
+  if (best.at + best.len < quote.length) parts.push({ text: quote.slice(best.at + best.len), clay: false });
+  return parts;
+}
+
+function evidenceCaption(source) {
+  if (source === "employer_text") return "From the employer's text";
+  if (source === "platform_field") return "From a job-board field, not the employer's text.";
+  return "";
+}
+
+function displayedAverage(avg) {
+  const exact = Math.round(avg);
+  if (exact >= 20) {
+    const rounded = Math.round(exact / 10) * 10;
+    return { text: "about " + rounded, n: rounded };
   }
-  setProgress(mode === "check" ? 6 : 8, 0, 0);
-  const started = performance.now();
-  const span = mode === "check" ? CHECK_SPAN_MS : 8000;
-  const tick = (now) => {
-    if (!still(gen)) return;
-    const elapsed = now - started;
-    const stage = Math.min(4, Math.floor(elapsed / (span / 5)));
-    const pct = mode === "check"
-      ? Math.max(6, Math.min(95, (elapsed / span) * 100))
-      : Math.min(90, (elapsed / span) * 100);
-    setProgress(pct, stage, elapsed);
-    raf = requestAnimationFrame(tick);
+  return { text: String(exact), n: exact };
+}
+
+function takeawaySentences(card) {
+  const name = card.employer_name || "This employer";
+  const history = card.history;
+  if (!history || history.found === false) {
+    return [
+      name + " was not found in the H-1B filings.",
+      "There is no yearly record to read, so this card has no entry-level signal from the data.",
+    ];
+  }
+  const years = history.by_year || [];
+  if (!years.length) {
+    return [name + " has no yearly filing counts on this card."];
+  }
+  const total = years.reduce((sum, row) => sum + Number(row.filings || 0), 0);
+  const entry = years.reduce((sum, row) => sum + Number(row.level_i || 0), 0);
+  const latest = years[years.length - 1];
+  const avg = total / years.length;
+  const shown = displayedAverage(avg);
+  const wages = history.wage_levels || [];
+  const senior = wages
+    .filter((row) => row.level === "III" || row.level === "IV")
+    .reduce((sum, row) => sum + Number(row.filings || 0), 0);
+  const earlier = wages
+    .filter((row) => row.level === "I" || row.level === "II")
+    .reduce((sum, row) => sum + Number(row.filings || 0), 0);
+  const wageNote = senior > earlier && senior > 0 ? ", mostly at senior wage levels" : "";
+  let volume;
+  if (total === 0) {
+    volume = name + " filed no H-1Bs in these " + yearWord(years.length) + ".";
+  } else if (shown.n === 0) {
+    volume = name + " filed " + total + " " + plural(total, "H-1B", "H-1Bs") + " across " + yearWord(years.length) + wageNote + ".";
+  } else {
+    volume = name + " files " + shown.text + " " + plural(shown.n, "H-1B", "H-1Bs") + " a year" + wageNote + ".";
+  }
+  let entryLine;
+  if (entry === 0) {
+    entryLine = "None were entry level in " + yearWord(years.length) + ".";
+  } else {
+    const latestBit = Number(latest.level_i) === 0
+      ? "none in FY" + latest.fiscal_year
+      : Number(latest.level_i) + " " + plural(latest.level_i, "was", "were") + " in FY" + latest.fiscal_year;
+    entryLine = "Only " + entry + " " + plural(entry, "was", "were") + " entry level in " + yearWord(years.length) + ", and " + latestBit + ".";
+  }
+  let signal = "For an entry-level role, that's a limited signal.";
+  if (entry === 0 || (Number(latest.level_i) === 0 && entry < 15)) {
+    signal = "For an entry-level role, that's a weak signal.";
+  } else if (card.history_strength === "strong entry-level history") {
+    signal = "For an entry-level role, that's a strong signal in these filings.";
+  } else if (card.history_strength === "weak or no history") {
+    signal = "For an entry-level role, that's a weak signal.";
+  }
+  return [volume, entryLine, signal];
+}
+
+function axis(field, title, labels) {
+  return {
+    field: field,
+    type: "ordinal",
+    title: title,
+    sort: labels || null,
+    axis: { labelAngle: 0, grid: false },
   };
-  raf = requestAnimationFrame(tick);
-  loading.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  return gen;
 }
 
-function markActive(name) {
-  document.querySelectorAll("[data-sample]").forEach((button) => {
-    button.setAttribute("aria-pressed", button.dataset.sample === name ? "true" : "false");
+function valueAxis(title) {
+  return {
+    field: "filings",
+    type: "quantitative",
+    title: title,
+    stack: "zero",
+    axis: { grid: true, gridColor: "#D8D1C4" },
+  };
+}
+
+function chartHeight() {
+  return narrowScreen() ? 240 : 280;
+}
+
+function trendSpec(spec) {
+  const grouped = {};
+  (spec.data && spec.data.values || []).forEach((row) => {
+    const year = row.fiscal_year;
+    grouped[year] = grouped[year] || {};
+    grouped[year][row.series] = Number(row.filings || 0);
   });
-}
-
-function showFailure(gen, message) {
-  if (!still(gen)) return;
-  stopClock();
-  document.getElementById("loading").hidden = true;
-  const status = document.getElementById("page-status");
-  status.hidden = false;
-  status.textContent = message;
-  if (lastCard) {
-    document.getElementById("card").hidden = false;
-    document.getElementById("empty-hint").hidden = true;
-  } else {
-    document.getElementById("empty-hint").hidden = false;
-  }
-}
-
-function formatUsd(amount) {
-  const value = Number(amount) || 0;
-  const digits = value > 0 && value < 0.01 ? 4 : 2;
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: digits,
-  }).format(value);
-}
-
-function categoryLabel(value) {
-  return String(value || "").replaceAll("_", " ");
-}
-
-function lotteryNote(text) {
-  const note = el("p", { class: "lottery-note" }, text);
-  return note;
-}
-
-function presentSpec(spec) {
-  const next = Object.assign({}, spec, {
+  const order = ["FY2023", "FY2024", "FY2025", "FY2026"].filter((year) => grouped[year]);
+  const values = [];
+  order.forEach((year) => {
+    const all = grouped[year]["All certified"] || 0;
+    const level = grouped[year]["Level I"] || 0;
+    const label = yearLabel(year);
+    values.push({ fiscal_year: label, series: "Level I", filings: level });
+    values.push({ fiscal_year: label, series: "Other levels", filings: Math.max(0, all - level) });
+  });
+  const labels = order.map(yearLabel);
+  return {
+    $schema: spec.$schema,
+    data: { values: values },
     width: "container",
-    height: 300,
-    autosize: { type: "fit", contains: "padding", resize: true },
-  });
-  delete next.title;
-  const x = spec.encoding && spec.encoding.x;
-  if (x && x.type === "nominal") {
-    next.encoding = Object.assign({}, spec.encoding, {
-      x: Object.assign({}, x, {
-        axis: Object.assign({}, x.axis || {}, { labelAngle: -32, labelLimit: 180 }),
-      }),
-    });
-  }
-  return next;
+    height: chartHeight(),
+    mark: { type: "bar" },
+    encoding: {
+      x: axis("fiscal_year", "Fiscal year", labels),
+      y: valueAxis("Certified LCAs"),
+      color: {
+        field: "series",
+        type: "nominal",
+        title: null,
+        scale: { domain: ["Level I", "Other levels"], range: ["#2F5D5B", "#B9C7C3"] },
+        legend: { title: null },
+      },
+    },
+  };
 }
 
-async function mountChart(panel, spec, gen) {
-  const mount = el("div", { class: "chart-mount" });
-  mount.setAttribute("role", "img");
-  mount.setAttribute("aria-label", spec.description || spec.title || "Chart");
-  panel.appendChild(mount);
-  if (typeof vegaEmbed !== "function") {
-    mount.appendChild(el("p", { class: "chart-fallback" }, "The chart could not be drawn in this browser."));
-    return;
-  }
+function wageSpec(spec) {
+  const values = (spec.data && spec.data.values || []).map((row) => ({
+    wage_level: narrowScreen() ? String(row.wage_level || "").replace("Level ", "") : row.wage_level,
+    filings: row.filings,
+    series: row.wage_level === "Level I" ? "Level I" : "Other levels",
+  }));
+  return {
+    $schema: spec.$schema,
+    data: { values: values },
+    width: "container",
+    height: chartHeight(),
+    mark: { type: "bar" },
+    encoding: {
+      x: axis("wage_level", "Wage level", values.map((row) => row.wage_level)),
+      y: {
+        field: "filings",
+        type: "quantitative",
+        title: "Certified LCAs",
+        axis: { grid: true },
+      },
+      color: {
+        field: "series",
+        type: "nominal",
+        title: null,
+        scale: { domain: ["Level I", "Other levels"], range: ["#2F5D5B", "#B9C7C3"] },
+        legend: null,
+      },
+    },
+  };
+}
+
+function alternativesSpec(spec) {
+  const values = (spec.data && spec.data.values || []).map((row) => ({
+    employer: row.employer,
+    filings: row.level_i_filings,
+  }));
+  return {
+    $schema: spec.$schema,
+    data: { values: values },
+    width: "container",
+    height: chartHeight(),
+    mark: { type: "bar", color: "#2F5D5B" },
+    encoding: {
+      x: axis("employer", "Employer", null),
+      y: {
+        field: "filings",
+        type: "quantitative",
+        title: "Level I filings",
+        axis: { grid: true },
+      },
+    },
+  };
+}
+
+async function mountChart(host, spec, gen) {
+  if (typeof vegaEmbed !== "function") return;
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  const panel = host.parentElement;
+  const measured = (panel && panel.clientWidth) || host.clientWidth || 0;
+  const drawn = Object.assign({}, spec, {
+    width: Math.max(140, (measured || 420) - 88),
+    height: spec.height || chartHeight(),
+  });
+  delete drawn.autosize;
   try {
-    const result = await vegaEmbed(mount, presentSpec(spec), {
+    const result = await vegaEmbed(host, drawn, {
       actions: false,
       renderer: "svg",
+      hover: false,
       config: VEGA_CONFIG,
     });
     if (!still(gen)) {
@@ -203,314 +320,240 @@ async function mountChart(panel, spec, gen) {
     }
     views.push(result);
   } catch (err) {
-    mount.appendChild(el("p", { class: "chart-fallback" }, "The chart could not be drawn."));
+    host.appendChild(el("p", { class: "caption" }, "The chart could not be drawn."));
   }
 }
 
-function chartPanel(spec) {
+function chartFrame(title) {
   const panel = el("div", { class: "chart-panel" });
-  if (spec && spec.title) panel.appendChild(el("h3", { class: "chart-title" }, spec.title));
-  return panel;
+  if (title) panel.appendChild(el("h3", { class: "chart-title" }, title));
+  const host = el("div", { class: "vega-host" });
+  panel.appendChild(host);
+  return { panel: panel, host: host };
 }
 
-function fillVerdict(card) {
-  const band = document.getElementById("verdict-band");
-  const slug = String(card.verdict || "").toLowerCase().replaceAll(" ", "-");
-  band.className = "verdict-band verdict-" + slug;
-  band.replaceChildren(
-    el("p", { class: "verdict-kicker" }, "Verdict"),
-    el("h2", { class: "verdict-word", id: "verdict-word" }, card.verdict),
-    el("p", { class: "role" }, card.role_title),
-    el("p", { class: "employer" }, card.employer_name + " · " + card.situation)
-  );
-}
-
-function fillDecision(card) {
-  const root = document.getElementById("decision");
-  root.replaceChildren();
-  if ((card.note || "").trim()) root.appendChild(el("p", { class: "note" }, card.note));
-  if ((card.platform_only_note || "").trim()) {
-    root.appendChild(el("p", { class: "platform-note" }, card.platform_only_note));
-  }
-  if (card.situation_warnings && card.situation_warnings.length) {
-    const list = el("ul", { class: "warnings" });
-    card.situation_warnings.forEach((warning) => list.appendChild(el("li", null, warning.text)));
-    root.appendChild(list);
-  }
-  const evidence = card.evidence || {};
-  if (evidence.source && evidence.source !== "none" && (evidence.quote || "").trim()) {
-    const block = el("blockquote", { class: "evidence" });
-    block.appendChild(el("p", { class: "evidence-quote" }, evidence.quote));
-    if (SOURCE_LABEL[evidence.source]) {
-      block.appendChild(el("p", { class: "evidence-source" }, SOURCE_LABEL[evidence.source]));
-    }
-    root.appendChild(block);
-  }
-}
-
-function historyIntro(card, root) {
-  root.appendChild(el("h2", { class: "block-title" }, "Filing history"));
-  if (PURPOSE_LABEL[card.history_purpose]) {
-    root.appendChild(el("p", { class: "purpose" }, PURPOSE_LABEL[card.history_purpose]));
-  }
-  if ((card.history_strength_line || "").trim()) {
-    root.appendChild(el("p", { class: "strength" }, card.history_strength_line));
-  }
-}
-
-function fillHistory(card) {
-  const root = document.getElementById("history");
-  const history = card.history;
-  root.replaceChildren();
-  if (!history || history.found !== false) {
-    root.hidden = true;
-    return;
-  }
-  root.hidden = false;
-  historyIntro(card, root);
-  if ((history.no_record_note || "").trim()) {
-    root.appendChild(el("p", { class: "no-record" }, history.no_record_note));
-  }
-}
-
-function countTable(history, title) {
-  const wrap = el("div", { class: "table-wrap" });
-  const table = el("table", { class: "counts" });
-  if (title) table.appendChild(el("caption", null, title));
+function fillNumbers(history) {
+  const wrap = document.getElementById("numbers");
+  const toggle = document.getElementById("numbers-toggle");
+  wrap.replaceChildren();
+  wrap.hidden = true;
+  toggle.hidden = true;
+  toggle.setAttribute("aria-expanded", "false");
+  const years = history && history.by_year;
+  if (!years || !years.length) return;
+  const table = el("table");
   const head = el("tr");
-  ["Fiscal year", "Certified", "Level I", "New employment", "Level I new", "Worker positions"].forEach((label) => {
-    head.appendChild(el("th", { scope: "col" }, label));
-  });
-  const thead = el("thead");
-  thead.appendChild(head);
-  table.appendChild(thead);
-  const body = el("tbody");
-  (history.by_year || []).forEach((row) => {
-    const tr = el("tr");
-    [
-      "FY" + row.fiscal_year,
-      Number(row.filings).toLocaleString("en-US"),
-      Number(row.level_i).toLocaleString("en-US"),
-      Number(row.new_employment).toLocaleString("en-US"),
-      Number(row.level_i_new_employment).toLocaleString("en-US"),
-      Number(row.worker_positions).toLocaleString("en-US"),
-    ].forEach((value, index) => {
-      const cell = el("td", null, value);
-      if (index === 0) cell.setAttribute("scope", "row");
-      tr.appendChild(cell);
+  ["Year", "Filings", "Entry level", "New employment"].forEach((name) => head.appendChild(el("th", null, name)));
+  table.appendChild(head);
+  years.forEach((row) => {
+    const line = el("tr");
+    [row.fiscal_year, row.filings, row.level_i, row.new_employment].forEach((cell, index) => {
+      line.appendChild(el(index === 0 ? "th" : "td", null, String(cell)));
     });
-    body.appendChild(tr);
+    table.appendChild(line);
   });
-  table.appendChild(body);
   wrap.appendChild(table);
-  return wrap;
+  toggle.hidden = false;
+  toggle.textContent = "See the numbers";
 }
 
-function fillCharts(card, gen) {
-  const root = document.getElementById("charts");
-  root.replaceChildren();
-  const history = card.history;
-  const charts = card.charts;
-  if (!history || history.found === false || !charts) {
-    root.hidden = true;
-    return;
-  }
-  root.hidden = false;
-  historyIntro(card, root);
-  const bits = [];
-  if (history.legal_names && history.legal_names.length) {
-    bits.push("Legal name on the filings: " + history.legal_names.join(", "));
-  }
-  const place = [];
-  if ((history.role_family || "").trim()) place.push(history.role_family);
-  if (history.soc_codes && history.soc_codes.length) place.push("SOC " + history.soc_codes.join(", "));
-  if ((history.state_name || "").trim()) place.push(history.state_name + " (" + history.state + ")");
-  if (place.length) bits.push(place.join(" · "));
-  bits.forEach((text) => root.appendChild(el("p", { class: "history-meta" }, text)));
-  if ((charts.context_line || "").trim()) {
-    root.appendChild(el("p", { class: "context-line" }, charts.context_line));
-  }
-  const grid = el("div", { class: "chart-grid" });
-  const trend = charts.trend && charts.trend.spec;
-  const wage = charts.wage_levels && charts.wage_levels.spec;
-  if (trend) {
-    const panel = chartPanel(trend);
-    grid.appendChild(panel);
-    mountChart(panel, trend, gen);
-  }
-  if (wage) {
-    const panel = chartPanel(wage);
-    grid.appendChild(panel);
-    mountChart(panel, wage, gen);
-  }
-  root.appendChild(grid);
-  if ((charts.lottery_note || "").trim()) root.appendChild(lotteryNote(charts.lottery_note));
-  if (history.by_year && history.by_year.length) {
-    root.appendChild(countTable(history, trend && trend.title));
+function hostLabel(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch (err) {
+    return url;
   }
 }
 
-function uniqueNotes(items) {
-  const seen = [];
-  items.forEach((item) => {
-    const text = (item.lottery_note || "").trim();
-    if (text && seen.indexOf(text) === -1) seen.push(text);
+function fillRules(card) {
+  const section = document.getElementById("rules");
+  const summary = document.getElementById("rules-summary");
+  const body = document.getElementById("rules-body");
+  const details = document.getElementById("rules-details");
+  details.open = false;
+  body.replaceChildren();
+  const cites = card.guidance || [];
+  const groups = [];
+  const byUrl = {};
+  cites.forEach((cite) => {
+    if (!byUrl[cite.url]) {
+      byUrl[cite.url] = { url: cite.url, date: cite.fetch_date, title: cite.page_title, claims: [] };
+      groups.push(byUrl[cite.url]);
+    }
+    byUrl[cite.url].claims.push(cite.quoted_claim);
   });
-  return seen;
-}
-
-function fillAlternatives(card, gen) {
-  const root = document.getElementById("alternatives");
-  root.replaceChildren();
-  const items = card.alternatives || [];
-  if (!items.length) {
-    root.hidden = true;
-    return;
-  }
-  root.hidden = false;
-  root.appendChild(el("h2", { class: "block-title" }, "Other employers"));
-  const spec = card.alternatives_chart && card.alternatives_chart.spec;
-  if (spec) {
-    const panel = chartPanel(spec);
-    panel.classList.add("chart-panel-wide");
-    root.appendChild(panel);
-    mountChart(panel, spec, gen);
-  }
-  uniqueNotes(items).forEach((text) => root.appendChild(lotteryNote(text)));
-  const list = el("ol", { class: "alt-list" });
-  items.forEach((alt) => {
-    const item = el("li", { class: "alt" });
-    item.appendChild(el("h3", { class: "alt-name" }, alt.employer_name));
-    item.appendChild(el("p", { class: "alt-why" }, alt.why));
-    item.appendChild(el("p", { class: "alt-meta" }, [
-      alt.role_family,
-      alt.state,
-      alt.years_label,
-      Number(alt.level_i_filings).toLocaleString("en-US") + " Level I",
-      Number(alt.new_employment_filings).toLocaleString("en-US") + " new employment",
-    ].join(" · ")));
-    list.appendChild(item);
-  });
-  root.appendChild(list);
-}
-
-function fillGuidance(card) {
-  const root = document.getElementById("guidance");
-  root.replaceChildren();
-  root.hidden = false;
-  root.appendChild(el("h2", { class: "block-title" }, "Official guidance"));
-  root.appendChild(el("p", { class: "guidance-lead" }, card.guidance_summary));
-  const skip = (card.guidance_skip_reason || "").trim();
-  if (!(card.guidance || []).length && skip && skip !== (card.guidance_summary || "").trim()) {
-    root.appendChild(el("p", { class: "guidance-lead" }, skip));
-  }
-  const list = el("div", { class: "citations" });
-  (card.guidance || []).forEach((cite) => {
-    const block = el("article", { class: "citation" });
-    if (cite.chunk_id) block.dataset.chunkId = cite.chunk_id;
-    const link = el("a", { class: "citation-link" });
-    if (typeof cite.url === "string" && cite.url.startsWith("https://")) {
-      link.href = cite.url;
+  summary.textContent = "Rules for " + card.situation + " (" + groups.length + ")";
+  if (!groups.length) {
+    const reason = (card.guidance_skip_reason || "").trim();
+    if (reason) body.appendChild(el("p", null, reason));
+  } else {
+    const list = el("ul", { class: "rules-list" });
+    groups.forEach((group) => {
+      const item = el("li");
+      item.appendChild(document.createTextNode(group.claims.join(" ")));
+      const tag = el("span", { class: "source-tag" });
+      const link = el("a", { href: group.url }, hostLabel(group.url) + " · " + group.date);
       link.target = "_blank";
-      link.rel = "noopener noreferrer";
-    }
-    link.appendChild(el("span", { class: "citation-title" }, cite.page_title));
-    link.appendChild(el("span", { class: "citation-url" }, cite.url));
-    block.appendChild(link);
-    block.appendChild(el("p", { class: "citation-date" }, "Fetched " + cite.fetch_date));
-    block.appendChild(el("blockquote", { class: "citation-claim" }, cite.quoted_claim));
-    list.appendChild(block);
-  });
-  root.appendChild(list);
-}
-
-function fillAsk(card) {
-  const root = document.getElementById("ask");
-  root.replaceChildren();
-  if (!(card.ask_recruiter || "").trim()) {
-    root.hidden = true;
-    return;
+      link.rel = "noreferrer";
+      tag.appendChild(link);
+      item.appendChild(document.createElement("br"));
+      item.appendChild(tag);
+      list.appendChild(item);
+    });
+    body.appendChild(list);
   }
-  root.hidden = false;
-  root.appendChild(el("h2", { class: "block-title" }, "Ask the recruiter"));
-  root.appendChild(el("p", { class: "ask-text" }, card.ask_recruiter));
+  section.hidden = false;
 }
 
-function fillMeta(card) {
-  const root = document.getElementById("card-meta");
-  const runs = card.run_agreement || {};
-  const categories = (runs.categories || []).map(categoryLabel);
-  const agreement = runs.agreed
-    ? "3 reads agreed: " + (categories[0] || "")
-    : "3 reads did not agree: " + categories.join("; ");
-  const line = [
-    "Reasoning effort: " + card.reasoning_effort,
-    agreement,
-    Number(card.input_tokens).toLocaleString("en-US") + " in",
-    Number(card.output_tokens).toLocaleString("en-US") + " out",
-    formatUsd(card.cost_usd),
-    Number(card.latency_ms).toLocaleString("en-US") + " ms",
-  ].join(" · ");
-  root.replaceChildren(
-    el("p", { class: "meta-line" }, line),
-    el("p", { class: "disclaimer" }, card.disclaimer)
-  );
-}
-
-function syncSituation(value) {
-  const input = document.querySelector('input[name="situation"][value="' + CSS.escape(value) + '"]');
-  if (input) input.checked = true;
-}
-
-function fillMoreContext(card, gen) {
-  const root = document.getElementById("more-context");
-  if (!root) return;
-  root.replaceChildren();
-  const items = Array.isArray(card.more_context) ? card.more_context : [];
-  if (!items.length) {
-    root.hidden = true;
-    return;
-  }
-  root.hidden = false;
-  root.appendChild(el("h2", { class: "block-title" }, "More context"));
-  items.forEach((item) => {
-    const block = el("article", { class: "more-context-item" });
-    if (item.tool) block.appendChild(el("p", { class: "sample-kicker" }, String(item.tool)));
-    if (item.text) block.appendChild(el("p", null, String(item.text)));
-    const spec = item.chart && item.chart.spec;
-    if (spec) {
-      const panel = chartPanel(spec);
-      block.appendChild(panel);
-      mountChart(panel, spec, gen);
-    }
-    root.appendChild(block);
+function fillFollow(card) {
+  const section = document.getElementById("follow-up");
+  const recruiter = document.getElementById("ask-recruiter");
+  const examples = document.getElementById("follow-examples");
+  const status = document.getElementById("follow-up-status");
+  recruiter.textContent = card.ask_recruiter || "";
+  examples.replaceChildren();
+  const employer = card.employer_name || "this employer";
+  const questions = [
+    "How many entry-level H-1Bs did " + employer + " file?",
+    "How does " + employer + " compare with another company?",
+    "What do the official pages say about " + card.situation + "?",
+  ];
+  questions.forEach((question, index) => {
+    if (index) examples.appendChild(el("span", { class: "dot", "aria-hidden": "true" }, "·"));
+    const link = el("a", { href: "#follow-up" }, question);
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      status.hidden = false;
+      status.textContent = "Coming soon.";
+    });
+    examples.appendChild(link);
   });
+  status.hidden = true;
+  status.textContent = "";
+  document.getElementById("follow-up-note").value = "";
+  section.hidden = false;
 }
 
-function renderCard(card, gen, saved) {
+function renderCard(card, gen) {
   if (!still(gen)) return;
   dropViews();
   lastCard = card;
-  const label = document.getElementById("saved-example");
-  if (label) label.hidden = !saved;
-  fillVerdict(card);
-  fillDecision(card);
-  fillHistory(card);
-  fillCharts(card, gen);
-  fillAlternatives(card, gen);
-  fillMoreContext(card, gen);
-  fillGuidance(card);
-  fillAsk(card);
-  fillMeta(card);
-  syncSituation(card.situation);
-  stopClock();
+  document.getElementById("verdict-word").textContent = verdictWords(card.verdict);
+  document.getElementById("role-line").textContent = card.role_title || "";
+  document.getElementById("employer-line").textContent = (card.employer_name || "") + " · " + (card.situation || "");
+  document.getElementById("means").textContent = window.meansFor(card);
+
+  const quote = ((card.evidence && card.evidence.quote) || "").trim();
+  const evidence = document.getElementById("evidence");
+  const caption = document.getElementById("evidence-caption");
+  evidence.replaceChildren();
+  if (quote) {
+    highlightQuote(quote).forEach((part) => {
+      if (part.clay) evidence.appendChild(el("mark", null, part.text));
+      else evidence.appendChild(document.createTextNode(part.text));
+    });
+    evidence.hidden = false;
+    const captionText = evidenceCaption(card.evidence && card.evidence.source);
+    caption.hidden = !captionText;
+    caption.textContent = captionText;
+  } else {
+    evidence.hidden = true;
+    caption.hidden = true;
+  }
+
+  const takeaway = document.getElementById("takeaway");
+  const takeawaySection = document.getElementById("takeaway-section");
+  const chartRow = document.getElementById("chart-row");
+  const lottery = document.getElementById("lottery-caption");
+  const more = document.getElementById("more-context");
+  takeaway.replaceChildren();
+  chartRow.replaceChildren();
+  more.replaceChildren();
+  const closed = card.verdict === "CLOSED";
+  if (!closed && card.history) {
+    takeawaySentences(card).forEach((sentence) => takeaway.appendChild(el("p", null, sentence)));
+    (card.more_context || []).forEach((item) => {
+      if (item && item.text) more.appendChild(el("p", null, item.text));
+    });
+    more.hidden = more.childNodes.length === 0;
+    if (card.charts && card.charts.trend && card.charts.trend.spec) {
+      const frame = chartFrame(card.charts.trend.spec.title || "");
+      chartRow.appendChild(frame.panel);
+      mountChart(frame.host, trendSpec(card.charts.trend.spec), gen);
+    }
+    if (card.charts && card.charts.wage_levels && card.charts.wage_levels.spec) {
+      const frame = chartFrame(card.charts.wage_levels.spec.title || "");
+      chartRow.appendChild(frame.panel);
+      mountChart(frame.host, wageSpec(card.charts.wage_levels.spec), gen);
+    }
+    const note = (card.charts && card.charts.lottery_note) || (card.history && card.history.lottery_note) || "";
+    lottery.hidden = !note;
+    lottery.textContent = note;
+    fillNumbers(card.history);
+    takeawaySection.hidden = false;
+  } else {
+    takeawaySection.hidden = true;
+    lottery.hidden = true;
+  }
+
+  const alternatives = document.getElementById("alternatives");
+  const altChart = document.getElementById("alternatives-chart");
+  const altNote = document.getElementById("alternatives-note");
+  const altLottery = document.getElementById("alternatives-lottery");
+  altChart.replaceChildren();
+  if (closed && card.alternatives_chart && card.alternatives_chart.spec) {
+    const frame = chartFrame(card.alternatives_chart.spec.title || "");
+    altChart.appendChild(frame.panel);
+    mountChart(frame.host, alternativesSpec(card.alternatives_chart.spec), gen);
+    altNote.hidden = !(card.alternatives_note || "").trim();
+    altNote.textContent = card.alternatives_note || "";
+    const note = (card.alternatives_chart.spec.description || "").trim();
+    altLottery.hidden = !note;
+    altLottery.textContent = note;
+    alternatives.hidden = false;
+  } else {
+    alternatives.hidden = true;
+  }
+
+  fillFollow(card);
+  fillRules(card);
+
+  const button = document.getElementById("check-button");
+  button.disabled = false;
+  button.textContent = "Check this posting";
   document.getElementById("loading").hidden = true;
-  document.getElementById("empty-hint").hidden = true;
   document.getElementById("page-status").hidden = true;
-  const cardNode = document.getElementById("card");
-  cardNode.hidden = false;
-  cardNode.scrollIntoView({ behavior: "smooth", block: "start" });
-  clearFollowUp();
+  document.getElementById("verdict-sheet").hidden = false;
+  document.getElementById("verdict-sheet").scrollIntoView({ behavior: "auto", block: "start" });
+}
+
+function showFailure(gen, message) {
+  if (!still(gen)) return;
+  const button = document.getElementById("check-button");
+  button.disabled = false;
+  button.textContent = "Check this posting";
+  document.getElementById("loading").hidden = true;
+  const status = document.getElementById("page-status");
+  status.hidden = false;
+  status.textContent = message;
+}
+
+function beginCheck() {
+  const gen = ++generation;
+  dropViews();
+  document.getElementById("page-status").hidden = true;
+  document.getElementById("verdict-sheet").hidden = true;
+  document.getElementById("takeaway-section").hidden = true;
+  document.getElementById("alternatives").hidden = true;
+  document.getElementById("follow-up").hidden = true;
+  document.getElementById("rules").hidden = true;
+  const loading = document.getElementById("loading");
+  loading.hidden = false;
+  const button = document.getElementById("check-button");
+  button.disabled = true;
+  button.textContent = "Checking…";
+  loading.scrollIntoView({ behavior: "auto", block: "nearest" });
+  return gen;
 }
 
 async function postCheck(posting, situation, gen) {
@@ -522,20 +565,32 @@ async function postCheck(posting, situation, gen) {
     });
     if (!still(gen)) return;
     let payload = null;
-    try {
-      payload = await response.json();
-    } catch (err) {
-      payload = null;
-    }
+    try { payload = await response.json(); } catch (err) { payload = null; }
     if (!still(gen)) return;
     if (!response.ok || !payload || payload.ok === false || !payload.verdict) {
-      const message = payload && payload.error ? payload.error : "This check could not be completed.";
-      showFailure(gen, message);
+      showFailure(gen, payload && payload.error ? payload.error : "This check could not be completed.");
       return;
     }
     renderCard(payload, gen);
   } catch (err) {
     showFailure(gen, "This check could not be completed.");
+  }
+}
+
+async function loadSaved(name, gen) {
+  try {
+    const response = await fetch("/demo-cards/" + encodeURIComponent(name));
+    if (!still(gen)) return;
+    let payload = null;
+    try { payload = await response.json(); } catch (err) { payload = null; }
+    if (!still(gen)) return;
+    if (!response.ok || !payload || !payload.verdict) {
+      showFailure(gen, "This saved card could not be opened.");
+      return;
+    }
+    renderCard(payload, gen);
+  } catch (err) {
+    showFailure(gen, "This saved card could not be opened.");
   }
 }
 
@@ -550,163 +605,47 @@ document.getElementById("check-form").addEventListener("submit", (event) => {
     return;
   }
   error.hidden = true;
-  markActive("");
-  const gen = beginLoading("check");
+  const gen = beginCheck();
   postCheck(posting, situation.value, gen);
 });
 
 document.getElementById("loading-cancel").addEventListener("click", () => {
   generation += 1;
-  stopClock();
+  const button = document.getElementById("check-button");
+  button.disabled = false;
+  button.textContent = "Check this posting";
   document.getElementById("loading").hidden = true;
-  if (lastCard) {
-    document.getElementById("card").hidden = false;
-    document.getElementById("empty-hint").hidden = true;
-  } else {
-    document.getElementById("empty-hint").hidden = false;
-    markActive("");
-  }
+  if (lastCard) renderCard(lastCard, generation);
 });
 
-async function loadSaved(name, gen) {
-  try {
-    const response = await fetch("/demo-cards/" + encodeURIComponent(name));
-    if (!still(gen)) return;
-    let payload = null;
-    try {
-      payload = await response.json();
-    } catch (err) {
-      payload = null;
-    }
-    if (!still(gen)) return;
-    if (!response.ok || !payload || !payload.verdict) {
-      showFailure(gen, "This saved example could not be opened.");
-      return;
-    }
-    renderCard(payload, gen, true);
-  } catch (err) {
-    showFailure(gen, "This saved example could not be opened.");
-  }
-}
-
-document.querySelectorAll("[data-sample]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const name = button.dataset.sample;
+document.querySelectorAll("[data-sample]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    event.preventDefault();
     document.getElementById("form-error").hidden = true;
-    markActive(name);
-    const gen = beginLoading("sample");
-    loadSaved(name, gen);
+    const gen = ++generation;
+    loadSaved(link.dataset.sample, gen);
   });
 });
 
-function clearFollowUp() {
-  followGen += 1;
-  const status = document.getElementById("follow-up-status");
-  const result = document.getElementById("follow-up-result");
-  status.hidden = true;
-  status.textContent = "";
-  result.hidden = true;
-  result.replaceChildren();
-}
-
-function safeLine(text) {
-  const value = String(text || "").trim();
-  if (!value || value.length > 400) return "";
-  if (/api[_-]?key|token|secret|bearer|authorization/i.test(value)) return "";
-  return value;
-}
-
-function showAskResult(responseOk, payload) {
-  const status = document.getElementById("follow-up-status");
-  const result = document.getElementById("follow-up-result");
-  result.replaceChildren();
-  result.hidden = true;
-  if (!payload || typeof payload !== "object") {
-    status.hidden = false;
-    status.textContent = "The follow-up could not be completed.";
-    return;
-  }
-  const error = safeLine(payload.error);
-  const note = safeLine(payload.note);
-  if (payload.ok === false && error) status.textContent = error;
-  else if (!responseOk) status.textContent = "The follow-up could not be completed.";
-  else status.textContent = note || "The follow-up ran.";
-  status.hidden = false;
-  if (payload.ok === false) return;
-  if (note) result.appendChild(el("p", null, note));
-  const rows = Array.isArray(payload.rows) ? payload.rows : [];
-  const columns = Array.isArray(payload.columns) ? payload.columns : [];
-  if (rows.length) {
-    const table = el("table", { class: "follow-table" });
-    if (columns.length) {
-      const head = el("tr");
-      columns.forEach((name) => head.appendChild(el("th", null, String(name))));
-      table.appendChild(head);
-    }
-    rows.forEach((row) => {
-      const line = el("tr");
-      (Array.isArray(row) ? row : []).forEach((cell) => {
-        line.appendChild(el("td", null, cell == null ? "" : String(cell)));
-      });
-      table.appendChild(line);
-    });
-    result.appendChild(table);
-  }
-  const spec = payload.chart && payload.chart.spec;
-  if (spec) {
-    const panel = chartPanel(spec);
-    result.appendChild(panel);
-    mountChart(panel, spec, generation);
-  }
-  if (result.childNodes.length) result.hidden = false;
-}
-
-async function sendAsk(card, question) {
-  const gen = ++followGen;
-  const status = document.getElementById("follow-up-status");
-  const result = document.getElementById("follow-up-result");
-  result.hidden = true;
-  result.replaceChildren();
-  status.hidden = false;
-  status.textContent = "Sending your question.";
-  if (!card || !(card.employer_name || "").trim()) {
-    status.textContent = "Open a card before sending a question.";
-    return;
-  }
-  try {
-    const response = await fetch("/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ employer: card.employer_name, question: question }),
-    });
-    if (gen !== followGen) return;
-    let payload = null;
-    try {
-      payload = await response.json();
-    } catch (err) {
-      payload = null;
-    }
-    if (gen !== followGen) return;
-    showAskResult(response.ok, payload);
-  } catch (err) {
-    if (gen !== followGen) return;
-    status.hidden = false;
-    status.textContent = "The follow-up could not be completed.";
-  }
-}
-
-document.getElementById("follow-up-send").addEventListener("click", () => {
-  const status = document.getElementById("follow-up-status");
-  const note = document.getElementById("follow-up-note").value.trim();
-  if (!lastCard) {
-    status.hidden = false;
-    status.textContent = "Open a card before sending a question.";
-    return;
-  }
-  if (!note) {
-    status.hidden = false;
-    status.textContent = "Write a question first.";
-    return;
-  }
-  sendAsk(lastCard, note);
+document.getElementById("numbers-toggle").addEventListener("click", () => {
+  const table = document.getElementById("numbers");
+  const open = table.hidden;
+  table.hidden = !open;
+  const button = document.getElementById("numbers-toggle");
+  button.setAttribute("aria-expanded", open ? "true" : "false");
+  button.textContent = open ? "Hide the numbers" : "See the numbers";
 });
+
+document.getElementById("follow-up-note").addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  const status = document.getElementById("follow-up-status");
+  status.hidden = false;
+  status.textContent = "Coming soon.";
+});
+
+window.takeawaySentences = takeawaySentences;
+window.showSavedCard = function (name) {
+  const gen = ++generation;
+  return loadSaved(name, gen);
+};

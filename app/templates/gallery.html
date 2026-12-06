@@ -3,14 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Saved cards · Can I Even Apply?</title>
+  <title>Saved cards · Can I even apply?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/page.css">
 </head>
 <body>
   <a class="skip" href="#gallery">Skip to the cards</a>
   <div class="wrap">
     <header class="site">
-      <p class="eyebrow">For F-1 students</p>
       <h1 class="site-title">Saved cards</h1>
       <p class="site-lead">Every card on this page was saved from a finished check. Opening it does not call a model.</p>
       <p class="gallery-link"><a href="/">Back to the check</a></p>
@@ -35,21 +37,21 @@
       {% for block in blocks %}
       {% set card = block.card %}
       <article class="panel demo-card" id="demo-{{ block.stem }}">
-        <p class="saved-example">saved example</p>
-        <header class="verdict-band {{ block.verdict_class }}">
-          <p class="verdict-kicker">Verdict</p>
-          <h2 class="verdict-word">{{ card.verdict }}</h2>
+        <header class="verdict-band">
+          <h2 class="verdict-word">{% if card.verdict == "OPEN WITH RISK" %}Open, with risk{% elif card.verdict == "NOT MENTIONED" %}Not mentioned{% elif card.verdict == "CLOSED" %}Closed{% elif card.verdict == "UNCLEAR" %}Unclear{% elif card.verdict == "OPEN" %}Open{% else %}{{ card.verdict }}{% endif %}</h2>
           <p class="role">{{ card.role_title }}</p>
           <p class="employer">{{ card.employer_name }} · {{ card.situation }}</p>
         </header>
         {% if card.note %}
         <p class="note">{{ card.note }}</p>
         {% endif %}
-        {% if card.platform_only_note %}
-        <p class="platform-note">{{ card.platform_only_note }}</p>
-        {% endif %}
         {% if card.evidence.quote %}
         <blockquote class="evidence">{{ card.evidence.quote }}</blockquote>
+        {% if card.evidence.source == "platform_field" %}
+        <p class="caption">From a job-board field, not the employer's text.</p>
+        {% elif card.evidence.source == "employer_text" %}
+        <p class="caption">From the employer's text</p>
+        {% endif %}
         {% endif %}
         {% for warning in card.situation_warnings %}
         <p class="warning">{{ warning.text }}</p>
