@@ -24,6 +24,7 @@ from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, ans
 from app.llm import estimate_cost
 from app.pipeline.check import CheckFailed, check_posting, estimate_check_usd
 from app.pipeline.orchestrator import run_history
+from app.rag.retrieve import assert_corpus_matches_route
 from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
 
 FIXTURE_ROUTE = "/fixtures/cards/{name}"
@@ -77,6 +78,8 @@ async def lifespan(app):
     STATE["matcher"] = Matcher(STATE["db"])
     STATE["db_version"] = read_db_version(ROOT / data.get("db_version_path", "data/DB_VERSION")).get("object")
     STATE["lca_rows"] = STATE["db"].one("SELECT COUNT(*) FROM lca")[0]
+    # Gemini query vectors cannot search Vertex corpus vectors (D-112). Refuse before serving.
+    assert_corpus_matches_route(cfg)
     # Before yield, while startup still has CPU. A background thread freezes once Cloud Run
     # throttles CPU outside requests (D-066). /health only reads the cached result.
     if (cfg.get("smoke") or {}).get("llm_check_on_startup"):

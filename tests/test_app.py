@@ -1,4 +1,5 @@
 """Smoke app /health (D-038, D-043, D-046, D-064)."""
+import pytest
 from fastapi.testclient import TestClient
 
 import app.main as M
@@ -99,6 +100,28 @@ def test_startup_checks_finish_before_health_and_health_does_not_call_again(tiny
     assert body["ok"] is True and body["llm_check"]["status"] == "done"
     assert body["llm_check"]["chat_ok"] is True and body["llm_check"]["embedding_ok"] is True
     assert again["llm_check"]["status"] == "done"
+
+
+def test_app_refuses_to_start_when_the_embedding_route_differs(tiny_db, tmp_path, monkeypatch):
+    from app.rag.retrieve import CorpusError, assert_corpus_matches_route
+
+    monkeypatch.setattr(M, "assert_corpus_matches_route", assert_corpus_matches_route)
+    (tmp_path / "DB_VERSION").write_text("object: lca-test.db.gz\nsha256: abc\n")
+    (tmp_path / "embeddings.vertex.npy").write_bytes(b"not-vertex-vectors")
+    (tmp_path / "VERTEX_EMBEDDINGS_VERSION").write_text("route: gemini\n")
+    cfg = {
+        "llm": {"route": "vertex_ai", "models": {}},
+        "data": {
+            "db_path": str(tiny_db),
+            "db_version_path": str(tmp_path / "DB_VERSION"),
+            "corpus_dir": str(tmp_path),
+        },
+        "smoke": {"llm_check_on_startup": False},
+    }
+    monkeypatch.setattr(M, "load_config", lambda: (cfg, M.ROOT / "config.prod.yaml"))
+    with pytest.raises(CorpusError, match="query route is vertex_ai"):
+        with TestClient(M.app):
+            pass
 
 
 def test_startup_survives_llm_errors(tiny_db, tmp_path, monkeypatch):
