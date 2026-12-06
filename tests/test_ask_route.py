@@ -25,14 +25,14 @@ def test_phrase_list_picks_the_route():
     assert keyword_route("Am I eligible for STEM OPT?") == "rules"
     assert keyword_route("Which employers does USCIS list?") is None
     assert keyword_route(
-        "How does Grainger compare with other companies hiring data roles roles in Illinois?"
+        "How does Grainger compare with other companies hiring data roles in Illinois?"
     ) == "compare"
     assert keyword_route("How does Acme compare with other companies?") == "market"
 
 
 def test_comparison_question_parses_the_role_and_state():
     parsed = parse_comparison(
-        "How does Grainger compare with other companies hiring data roles roles in Illinois?"
+        "How does Grainger compare with other companies hiring data roles in Illinois?"
     )
     assert parsed == {"role": "data roles", "state": "Illinois"}
     auditors = parse_comparison(
@@ -46,7 +46,7 @@ def test_comparison_route_does_not_call_the_model(caplog):
     def boom(messages):
         raise AssertionError("model")
 
-    question = "How does Acme compare with other companies hiring data roles roles in New York?"
+    question = "How does Acme compare with other companies hiring data roles in New York?"
     with caplog.at_level("INFO", logger="app.pipeline.ask_route"):
         out = choose_route(question, complete_fn=boom)
     assert out["route"] == "compare"

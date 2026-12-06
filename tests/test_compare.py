@@ -31,7 +31,7 @@ def test_ask_comparison_uses_the_baseline_and_does_not_call_the_model(tiny_db, t
 
     monkeypatch.setattr(M, "load_config", lambda: (_cfg(tiny_db, tmp_path), M.ROOT / "config.prod.yaml"))
     monkeypatch.setattr("app.llm.complete", boom)
-    question = "How does Acme compare with other companies hiring data roles roles in New York?"
+    question = "How does Acme compare with other companies hiring data roles in New York?"
     with TestClient(M.app) as client:
         res = client.post("/ask", json={"employer": "Acme", "question": question})
     body = res.json()
@@ -64,7 +64,7 @@ def test_comparison_adds_the_employer_when_they_are_outside_the_top_10():
         id_by_name[name] = i + 1
         index[("NY", "15-2051")].append((i + 1, 100 - i, 10))
     baselines = Baselines([2025, 2026], {}, [], 0, 0, id_by_name, index, [2025, 2026])
-    question = "How does Company 11 compare with other companies hiring data roles roles in New York?"
+    question = "How does Company 11 compare with other companies hiring data roles in New York?"
     body = answer_comparison(baselines, "Company 11", question)
     assert body["note"] == (
         "Company 11 ranks 12th of 12 companies filing for data roles in New York. "
@@ -91,11 +91,11 @@ def test_singular_yearly_filings_and_a_missing_company(tiny_db, tmp_path, monkey
     with TestClient(M.app) as client:
         beta = client.post("/ask", json={
             "employer": "Beta Inc",
-            "question": "How does Beta Inc compare with other companies hiring data roles roles in Texas?",
+            "question": "How does Beta Inc compare with other companies hiring data roles in Texas?",
         }).json()
         missing = client.post("/ask", json={
             "employer": "Acme",
-            "question": "How does Acme compare with other companies hiring software roles roles in New York?",
+            "question": "How does Acme compare with other companies hiring software roles in New York?",
         }).json()
     assert beta["note"] == (
         "Beta Inc ranks 1st of 1 company filing for data roles in Texas. "

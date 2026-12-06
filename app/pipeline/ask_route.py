@@ -113,21 +113,36 @@ def _normalized(question: str) -> str:
 
 
 _COMPARE = re.compile(
-    r"\bcompare with other companies hiring (.+?) roles in (.+?)\s*\??$",
+    r"\bcompare with other companies hiring (.+) in (.+?)\s*\??$",
     re.IGNORECASE,
 )
 
 
-def parse_comparison(question: str):
-    """The suggested comparison question: a role-family label and a state name.
+def _family_label(middle: str) -> str:
+    """The role-family label inside the hiring phrase.
 
-    The label is matched non-greedily up to ' roles in ', so a label that already
-    ends in 'roles' still comes back whole ('data roles roles in Illinois').
+    The page says "hiring data roles in Illinois" when the label already ends in
+    "roles", and "hiring accountants and auditors roles in New York" otherwise.
     """
+    from app.data.roles import ROLE_FAMILIES
+
+    labels = {fam["label"].lower(): fam["label"] for fam in ROLE_FAMILIES}
+    key = " ".join(middle.lower().split())
+    if key in labels:
+        return labels[key]
+    if key.endswith(" roles"):
+        shorter = key[: -len(" roles")].strip()
+        if shorter in labels:
+            return labels[shorter]
+    return " ".join(middle.split())
+
+
+def parse_comparison(question: str):
+    """The suggested comparison question: a role-family label and a state name."""
     match = _COMPARE.search(" ".join((question or "").split()))
     if not match:
         return None
-    role = match.group(1).strip()
+    role = _family_label(match.group(1))
     state = match.group(2).strip(" ?.!")
     if not role or not state:
         return None

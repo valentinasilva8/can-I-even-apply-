@@ -375,6 +375,7 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert html.index('class="brand"') < html.index('class="wrap"')
     assert html.index('class="brand"') < html.index('class="site-title"')
     assert "compare with other companies hiring " in script
+    assert '/roles$/i.test(role) ? role : role + " roles"' in script
     assert "compare with another company" not in script
     assert "Built by an international student, for international applicants." in html
     assert "See the numbers" in html

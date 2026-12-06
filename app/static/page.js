@@ -562,7 +562,8 @@ function comparisonQuestion(card) {
   const role = String(history.role_family || "").trim();
   const state = String(history.state_name || "").trim();
   if (role && state) {
-    return "How does " + employer + " compare with other companies hiring " + role + " roles in " + state + "?";
+    const hiring = /roles$/i.test(role) ? role : role + " roles";
+    return "How does " + employer + " compare with other companies hiring " + hiring + " in " + state + "?";
   }
   return "How does " + employer + " compare with other companies?";
 }
