@@ -401,6 +401,12 @@ th, td {
 th:first-child, td:first-child { text-align: left; }
 th { color: var(--graphite); font-size: 13px; line-height: 1.4; }
 
+.alternatives-lead {
+  margin: 0 0 16px;
+  font-size: 18px;
+  line-height: 1.45;
+}
+
 .alternatives-note { margin-top: 16px; }
 
 .follow-up { max-width: 68ch; }

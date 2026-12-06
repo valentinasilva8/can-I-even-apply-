@@ -479,23 +479,36 @@ function checkedOn(when) {
   return "Checked " + pick("month") + " " + pick("day") + ", " + pick("year");
 }
 
-function recruiterQuestion(text) {
-  const value = (text || "").trim();
-  if (!value || /\?\s*$/.test(value)) return value;
-  const whether = value.match(/^Ask the recruiter whether (.+?)\.?$/i);
-  if (whether) {
-    let body = whether[1];
-    body = body.replace(/ and whether they /i, ", and will they ");
-    body = body.replace(/, and whether they /i, ", and will they ");
-    if (/^they will /i.test(body)) return "Will they " + body.slice("they will ".length) + "?";
-    if (/^they hire /i.test(body)) return "Do " + body + "?";
-    if (/^this role is open /i.test(body)) return "Is this role open " + body.slice("this role is open ".length) + "?";
-    return body.charAt(0).toUpperCase() + body.slice(1) + "?";
+const STATE_NAMES = {
+  AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
+  CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia",
+  FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois",
+  IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana",
+  ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota",
+  MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada",
+  NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York",
+  NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon",
+  PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota",
+  TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia",
+  WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
+};
+
+const FILING_HISTORY_NOTE = "A filing history isn't a promise to sponsor this role. And OPT and CPT hires don't show up in this data, so a company with no filings may still hire students.";
+
+function recruiterQuestion(card) {
+  const value = ((card && card.ask_recruiter) || "").trim();
+  if (/\?\s*$/.test(value)) return value;
+  if (/Handshake sponsorship badge/i.test(value)) {
+    return "Can you confirm the Handshake sponsorship badge? It is not in the job description.";
   }
-  const confirm = value.match(/^Ask the recruiter to confirm (?:that )?(.+?)\.?$/i);
-  if (confirm) {
-    const body = confirm[1];
-    return "Can you confirm " + body.charAt(0).toLowerCase() + body.slice(1) + "?";
+  const situation = (card && card.situation) || "";
+  if (card && card.verdict === "OPEN") return "Does the sponsorship in this posting cover your timeline?";
+  if (card && card.verdict === "OPEN WITH RISK") return "Will you sponsor an H-1B after this role?";
+  if (card && card.verdict === "NOT MENTIONED") {
+    return "Do you hire students on " + situation + ", and will you sponsor an H-1B later?";
+  }
+  if (card && card.verdict === "UNCLEAR") {
+    return "Is this role open to students on " + situation + ", and will you sponsor an H-1B?";
   }
   return value;
 }
@@ -512,18 +525,20 @@ function stampSvg(uid, verdict) {
     + '<filter id="' + uid + '-ink" x="-5%" y="-5%" width="110%" height="110%">'
     + '<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>'
     + '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" result="d"/>'
-    + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.55" result="speck"/>'
+    + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 2.15" result="speck"/>'
     + '<feComposite in="d" in2="speck" operator="in"/>'
     + "</filter>"
     + '<path id="' + uid + '-arc-top" d="M 40 115 A 75 75 0 0 1 190 115"/>'
     + '<path id="' + uid + '-arc-bot" d="M 36 115 A 79 79 0 0 0 194 115"/>'
     + "</defs>"
-    + '<g filter="url(#' + uid + '-ink)" fill="none" stroke="#2F5D5B" opacity="0.9">'
+    + '<g filter="url(#' + uid + '-ink)" fill="none" stroke="#2F5D5B" opacity="1">'
     + '<circle cx="115" cy="115" r="106" stroke-width="5"/>'
     + '<circle cx="115" cy="115" r="97" stroke-width="1.6"/>'
     + '<circle cx="115" cy="115" r="58" stroke-width="1.6"/>'
-    + '<text fill="#2F5D5B" stroke="none" font-family="IBM Plex Mono, monospace" font-size="13" letter-spacing="2"><textPath href="#' + uid + '-arc-top" startOffset="50%" text-anchor="middle">Can I even apply?</textPath></text>'
-    + '<text fill="#2F5D5B" stroke="none" font-family="IBM Plex Mono, monospace" font-size="12" letter-spacing="1.5"><textPath href="#' + uid + '-arc-bot" startOffset="50%" text-anchor="middle">' + checkedOn() + "</textPath></text>"
+    + "</g>"
+    + '<g fill="#2F5D5B" stroke="none" opacity="1">'
+    + '<text font-family="IBM Plex Mono, monospace" font-size="13" letter-spacing="2"><textPath href="#' + uid + '-arc-top" startOffset="50%" text-anchor="middle">Can I even apply?</textPath></text>'
+    + '<text font-family="IBM Plex Mono, monospace" font-size="12" letter-spacing="1.5"><textPath href="#' + uid + '-arc-bot" startOffset="50%" text-anchor="middle">' + checkedOn() + "</textPath></text>"
     + center
     + "</g></svg>";
 }
@@ -546,7 +561,7 @@ function renderCard(card, gen) {
   document.getElementById("means").textContent = window.meansFor(card);
   const closed = card.verdict === "CLOSED";
   document.getElementById("ask-block").hidden = closed;
-  if (!closed) document.getElementById("ask-recruiter").textContent = recruiterQuestion(card.ask_recruiter);
+  if (!closed) document.getElementById("ask-recruiter").textContent = recruiterQuestion(card);
 
   const quote = ((card.evidence && card.evidence.quote) || "").trim();
   const evidence = document.getElementById("evidence");
@@ -609,6 +624,7 @@ function renderCard(card, gen) {
   }
 
   const alternatives = document.getElementById("alternatives");
+  const altLead = document.getElementById("alternatives-lead");
   const altChart = document.getElementById("alternatives-chart");
   const altNote = document.getElementById("alternatives-note");
   const altLottery = document.getElementById("alternatives-lottery");
@@ -617,14 +633,19 @@ function renderCard(card, gen) {
     const frame = chartFrame(card.alternatives_chart.spec.title || "");
     altChart.appendChild(frame.panel);
     mountChart(frame.host, alternativesSpec(card.alternatives_chart.spec), gen);
-    altNote.hidden = !(card.alternatives_note || "").trim();
-    altNote.textContent = card.alternatives_note || "";
+    const code = (card.alternatives && card.alternatives[0] && card.alternatives[0].state) || "";
+    const state = STATE_NAMES[code] || code;
+    altLead.hidden = !state;
+    altLead.textContent = state ? "Companies that filed for this role in " + state + "." : "";
+    altNote.hidden = false;
+    altNote.textContent = FILING_HISTORY_NOTE;
     const note = (card.alternatives_chart.spec.description || "").trim();
     altLottery.hidden = !note;
     altLottery.textContent = note;
     alternatives.hidden = false;
   } else {
     alternatives.hidden = true;
+    altLead.hidden = true;
   }
 
   fillFollow(card);

@@ -385,6 +385,12 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert "Checking the official rules" in html
     assert "Matching the employer to its filings" in html
     assert 'aria-pressed="true"' in html
+    assert "Will you sponsor an H-1B after this role?" in script
+    assert "Will they sponsor" not in script
+    assert "Companies that filed for this role in " in script
+    assert "A filing history isn't a promise to sponsor this role." in script
+    assert "-2.2 2.15" in script
+    assert 'opacity="1"' in script
     assert "now or in the future" in script
     assert "prefers-reduced-motion" in script
     assert "text/event-stream" in script
