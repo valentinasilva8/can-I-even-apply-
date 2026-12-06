@@ -78,7 +78,7 @@ async def lifespan(app):
     STATE["matcher"] = Matcher(STATE["db"])
     STATE["db_version"] = read_db_version(ROOT / data.get("db_version_path", "data/DB_VERSION")).get("object")
     STATE["lca_rows"] = STATE["db"].one("SELECT COUNT(*) FROM lca")[0]
-    # Gemini query vectors cannot search Vertex corpus vectors (D-112). Refuse before serving.
+    # Gemini query vectors cannot search Vertex corpus vectors (D-114). Refuse before serving.
     assert_corpus_matches_route(cfg)
     # Before yield, while startup still has CPU. A background thread freezes once Cloud Run
     # throttles CPU outside requests (D-066). /health only reads the cached result.
