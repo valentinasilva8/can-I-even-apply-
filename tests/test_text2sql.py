@@ -7,7 +7,8 @@ from app.data.db import ReadOnlyDB
 from app.data.history import db_years
 from app.data.matcher import Matcher
 from app.data.text2sql import (
-    SYSTEM, SqlRejected, answer_question, execute_checked, user_message, validate_model_sql,
+    SYSTEM, SqlRejected, answer_question, execute_checked, plain_count_note, user_message,
+    validate_model_sql,
 )
 from app.llm import CostLimit, ensure_budget
 from tests.conftest import REAL_DB
@@ -103,6 +104,45 @@ def test_answer_builds_a_bar_and_adds_the_lottery_note_for_entry_level(tiny_db):
     assert out["chart"]["lottery_note"]
     assert "17.8%" in out["chart"]["spec"]["description"]
     assert "Fiscal years: FY2025 to FY2026" in out["chart"]["spec"]["description"]
+
+
+def test_plain_year_count_states_every_year_without_column_names():
+    note = plain_count_note(
+        "Grainger",
+        "How many entry-level H-1Bs did Grainger file each year?",
+        ["fiscal_year", "filings"],
+        [[2024, 6], [2025, 4]],
+    )
+    assert note == (
+        "Grainger filed 10 entry-level H-1Bs: 6 in FY2024, 4 in FY2025, "
+        "and none in FY2023 or FY2026."
+    )
+    assert "fiscal_year" not in note and "pw_wage" not in note
+
+
+def test_answer_replaces_a_column_name_note_with_the_count(tiny_db):
+    db = ReadOnlyDB(tiny_db)
+    match = {"status": "found", "family_id": 1, "family_name": "Acme"}
+
+    def fake(messages):
+        return {"text": json.dumps({
+            "sql": "SELECT fiscal_year, COUNT(*) AS filings FROM employer_lca WHERE pw_wage_level = 'I' GROUP BY fiscal_year",
+            "chart": "line", "x": "fiscal_year", "y": "filings",
+            "note": "Entry-level filings are defined as those with pw_wage_level = 'I'.",
+        })}
+
+    out = answer_question(
+        db, match, "How many entry-level H-1Bs did Acme file each year?",
+        complete_fn=fake, years=[2023, 2024, 2025, 2026],
+    )
+    assert out["note"].startswith("Acme filed")
+    assert "entry-level" in out["note"]
+    assert out["note"] == plain_count_note("Acme", out["question"], out["columns"], out["rows"])
+    assert "pw_wage_level" not in out["note"] and "_" not in out["note"]
+    assert out["chart"]["spec"]["mark"] == "bar"
+    assert [row["fiscal_year"] for row in out["chart"]["spec"]["data"]["values"]] == [
+        "FY2023", "FY2024", "FY2025", "FY2026",
+    ]
 
 
 def test_question_is_wrapped_as_untrusted():

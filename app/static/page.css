@@ -50,6 +50,23 @@ a:hover { color: var(--teal); }
 
 .prose { max-width: 68ch; }
 
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+
+.brand-mark { display: block; width: 28px; height: 28px; flex: none; }
+
+.brand-name {
+  font-family: "Newsreader", "Iowan Old Style", Palatino, serif;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
 .site-title {
   margin: 0;
   font-size: 30px;
@@ -83,11 +100,14 @@ a:hover { color: var(--teal); }
 
 .how {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
-  margin: 20px 0 0;
+  grid-template-columns: 0.8fr 1fr 1.8fr;
+  gap: 28px;
+  width: 100%;
+  margin: 22px 0 0;
   padding: 0;
   list-style: none;
+  font-size: 16px;
+  line-height: 1.35;
 }
 
 .how li {
@@ -97,13 +117,17 @@ a:hover { color: var(--teal); }
   margin: 0;
 }
 
-.how p { margin: 0; }
+.how p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
 
 .how-num {
   font-family: var(--mono);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
-  line-height: 1.45;
+  line-height: 1.35;
   color: var(--teal);
 }
 

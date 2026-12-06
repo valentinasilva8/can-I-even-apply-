@@ -370,6 +370,9 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert "A question to ask the recruiter" in html
     assert html.index("ask-recruiter") < html.index('id="follow-up"')
     assert "What's an H-1B?" in html
+    assert 'class="brand-name">Can I even apply?' in html
+    assert 'href="/static/mark.svg"' in html
+    assert html.index('class="brand"') < html.index('class="site-title"')
     assert "Built by an international student, for international applicants." in html
     assert "See the numbers" in html
     assert 'role="switch"' in html

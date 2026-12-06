@@ -4,7 +4,7 @@ Code builds every spec. The follow-up path may only ask for a bar or a line.
 Anything else is rejected before it is returned.
 """
 from app.data.history import LOTTERY_NOTE
-from app.schemas.card import build_alternatives_spec
+from app.schemas.card import FISCAL_YEARS, build_alternatives_spec
 
 VEGA_SCHEMA = "https://vega.github.io/schema/vega-lite/v5.json"
 MARKS = ("bar", "line")
@@ -17,6 +17,22 @@ FORBIDDEN_KEYS = {
     "params", "datasets", "url", "signals", "resolve",
 }
 LINE_X = {"fiscal_year", "source_quarter"}
+# Visible words for column names. The data key stays the column so the spec still validates.
+_AXIS_TITLES = {
+    "fiscal_year": "Fiscal year",
+    "source_quarter": "Quarter",
+    "filings": "Filings",
+    "n": "Filings",
+    "count": "Filings",
+    "pw_wage_level": "Wage level",
+    "worksite_state": "State",
+    "employer_state": "State",
+    "employer_name": "Employer",
+    "job_title": "Job title",
+    "soc_title": "Occupation",
+    "annual_wage": "Wage",
+}
+_WAGE_LABELS = {"I": "Level I", "II": "Level II", "III": "Level III", "IV": "Level IV"}
 
 
 class ChartRejected(ValueError):
@@ -215,6 +231,44 @@ def role_state_chart(by_year, recent_n, recent_label, role_label, state, employe
     )
 
 
+def _axis_title(name):
+    key = (name or "").strip()
+    if key in _AXIS_TITLES:
+        return _AXIS_TITLES[key]
+    words = key.replace("_", " ").strip()
+    if not words:
+        return "Result"
+    return words[0].upper() + words[1:]
+
+
+def _year_number(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    text = str(value).strip().upper()
+    if text.startswith("FY"):
+        text = text[2:]
+    if text.isdigit():
+        return int(text)
+    return None
+
+
+def _fill_fiscal_years(values, x_field, y_field):
+    """One bar for every year in the database, with 0 where the query returned no row."""
+    totals = {}
+    for row in values:
+        year = _year_number(row.get(x_field))
+        if year is None:
+            continue
+        totals[year] = totals.get(year, 0) + row[y_field]
+    years = list(FISCAL_YEARS)
+    for year in sorted(totals):
+        if year not in years:
+            years.append(year)
+    return [{x_field: f"FY{year}", y_field: totals.get(year, 0)} for year in years]
+
+
 def followup_chart(choice, columns, rows, employer, years_label, mentions_entry_level=False):
     """Build a bar or line spec from a whitelist choice. Reject every other mark."""
     if not isinstance(choice, dict):
@@ -230,9 +284,7 @@ def followup_chart(choice, columns, rows, employer, years_label, mentions_entry_
         raise ChartRejected("x and y must be columns in the result")
     if x == "employer_fein" or y == "employer_fein":
         raise ChartRejected("that column is not available")
-    if chart == "line" and x not in LINE_X:
-        raise ChartRejected("a line chart is only allowed when x is fiscal_year or source_quarter")
-    x_field = "fiscal_year" if chart == "line" and x == "fiscal_year" else x
+    x_field = "fiscal_year" if x == "fiscal_year" else x
     values = []
     for row in rows:
         rec = dict(zip(columns, row))
@@ -242,21 +294,26 @@ def followup_chart(choice, columns, rows, employer, years_label, mentions_entry_
         x_value = rec[x]
         if not _scalars(x_value):
             raise ChartRejected("the x column must be plain text or a number")
-        if x_field == "fiscal_year" and isinstance(x_value, int):
-            x_value = f"FY{x_value}"
+        if x == "pw_wage_level":
+            x_value = _WAGE_LABELS.get(str(x_value).strip().upper(), x_value)
         values.append({x_field: x_value, y: y_value})
-    sort = None
-    x_type = "ordinal"
-    if chart == "line" and x == "fiscal_year":
-        sort = [v["fiscal_year"] for v in values]
+    if x == "fiscal_year":
+        values = _fill_fiscal_years(values, x_field, y)
+    # Four points or fewer read more clearly as bars, including a full FY2023–FY2026 axis.
+    if len(values) <= 4:
+        chart = "bar"
+    elif chart == "line" and x not in LINE_X:
+        raise ChartRejected("a line chart is only allowed when x is fiscal_year or source_quarter")
+    sort = [row[x_field] for row in values] if x == "fiscal_year" else None
+    x_title = _axis_title(x_field)
+    y_title = _axis_title(y)
     extra = LOTTERY_NOTE if mentions_entry_level else ""
-    # Description names the y column, which is what the bar or line measures.
-    what = f"the follow-up result column {y} from certified H-1B LCAs"
+    what = y_title.lower()
     if mentions_entry_level:
         what += " (this result is about the entry-level wage tier, Level I)"
     description = _description(what, _employer(employer), years_label, extra)
-    title = f"{y} by {x_field}, {years_label}"
-    spec = _spec(description, title, values, chart, x_field, x_field, x_type, y, y, sort=sort)
+    title = f"{y_title} by {x_title}, {years_label}"
+    spec = _spec(description, title, values, chart, x_field, x_title, "ordinal", y, y_title, sort=sort)
     return _chart("followup", what, years_label, spec, lottery=mentions_entry_level)
 
 

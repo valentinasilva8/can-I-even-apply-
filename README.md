@@ -43,7 +43,7 @@ Stay on the card from task 2. Type each question into **Ask a follow-up** and pr
 
 1. `How many entry-level H-1Bs did Grainger file each year?`
 
-You should see a short answer, a bar or line chart of the yearly counts, and a collapsed **See the query** block. Open it to read the SQL. The wording of the answer is written for that result.
+You should see a plain-words answer that states how many entry-level H-1Bs Grainger filed, with the count in each year from FY2023 to FY2026, including a year with none. The chart is bars for those four years, titled in plain words. A collapsed **See the query** block holds the SQL.
 
 2. `How many days of unemployment are allowed on OPT?`
 

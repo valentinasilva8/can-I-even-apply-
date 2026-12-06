@@ -8,14 +8,25 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/page.css">
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
 </head>
 <body>
   <a class="skip" href="#verdict-sheet">Skip to the verdict</a>
   <div class="wrap" id="top">
-    <header class="site prose">
+    <header class="site">
+      <div class="prose">
+      <p class="brand">
+        <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="12.5" fill="none" stroke="#2F5D5B" stroke-width="2"></circle>
+          <circle cx="14" cy="14" r="9.5" fill="none" stroke="#2F5D5B" stroke-width="1"></circle>
+          <text x="14" y="19" text-anchor="middle" font-family="Newsreader, serif" font-size="14" font-weight="600" fill="#2F5D5B">?</text>
+        </svg>
+        <span class="brand-name">Can I even apply?</span>
+      </p>
       <h1 class="site-title">The posting tells you what they say. Their H-1B filings tell you <span class="do-mark">what they do<svg class="do-underline" viewBox="0 0 140 14" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 C 16 4, 28 12, 44 7 S 72 3, 90 8 S 118 12, 138 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span>.</h1>
       <p class="site-aside">The job hunt is exhausting enough. You shouldn't spend it on applications that were never open to you.</p>
       <p class="site-aside">Most postings never say whether they hire international applicants. Paste one in, and we'll tell you what it says, then show you what the company has actually done, using four years of its H-1B filings.</p>
+      </div>
       <ol class="how">
         <li>
           <span class="how-num">1</span>
@@ -30,10 +41,12 @@
           <p><b>We check the record.</b> The company's H-1B filings, how many were entry level, and similar companies that do sponsor. Then ask a follow-up about the company or the rules.</p>
         </li>
       </ol>
+      <div class="prose">
       <details class="h1b-more">
         <summary>What's an H-1B?</summary>
         <p>It's the work visa most international graduates move to when OPT runs out. The employer has to sponsor it by filing paperwork for you and entering you in a yearly lottery. A company's past H-1B filings show whether it has done that before, and for whom.</p>
       </details>
+      </div>
     </header>
 
     <form id="check-form" class="sheet form-sheet">

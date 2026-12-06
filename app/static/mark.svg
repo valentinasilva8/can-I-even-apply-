@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+  <circle cx="14" cy="14" r="12.5" fill="none" stroke="#2F5D5B" stroke-width="2"/>
+  <circle cx="14" cy="14" r="9.5" fill="none" stroke="#2F5D5B" stroke-width="1"/>
+  <text x="14" y="19" text-anchor="middle" font-family="Newsreader, serif" font-size="14" font-weight="600" fill="#2F5D5B">?</text>
+</svg>
