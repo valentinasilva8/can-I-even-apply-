@@ -22,7 +22,7 @@ from app.data.baselines import build_baselines
 from app.data.db import ReadOnlyDB
 from app.data.matcher import Matcher
 from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, answer_market, answer_question
-from app.llm import CostLimit, estimate_cost
+from app.llm import MODEL_UNAVAILABLE, CostLimit, ModelNoResponse, estimate_cost
 from app.pipeline.ask_route import RouteError, choose_route, keyword_route, log_route, out_of_scope_result
 from app.rag.ask_rules import answer_rules
 from app.rag.retrieve import get_index
@@ -192,6 +192,8 @@ def check(body: CheckIn):
         card = check_posting(
             STATE["db"], STATE["matcher"], cfg, body.posting, body.situation, body.student_note,
         )
+    except ModelNoResponse:
+        return JSONResponse({"ok": False, "error": MODEL_UNAVAILABLE}, status_code=503)
     except CheckFailed as exc:
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
     CHECK.record(card.cost_usd)
@@ -244,29 +246,36 @@ def ask(body: AskIn):
         }
     try:
         decision = choose_route(body.question, cfg=cfg)
+    except ModelNoResponse:
+        return JSONResponse({"ok": False, "error": MODEL_UNAVAILABLE}, status_code=503)
     except (RouteError, CostLimit) as exc:
         return {
             "ok": False, "route": None, "route_method": "structured", "error": str(exc),
             "rows": [], "chart": None, "sql": "",
         }
     route = decision["route"]
-    if route == "out_of_scope":
-        result = out_of_scope_result()
-    elif route == "rules":
-        from app.llm import embed_texts
+    try:
+        if route == "out_of_scope":
+            result = out_of_scope_result()
+        elif route == "rules":
+            from app.llm import resilient_embed
 
-        result = answer_rules(body.question, get_index(), lambda texts: embed_texts(cfg, texts))
-    elif route == "market":
-        result = answer_market(STATE["db"], body.question, cfg=cfg)
-    else:
-        match = STATE["matcher"].match(body.employer)
-        if match.get("status") != "found":
-            result = {
-                "ok": False, "error": "employer not found", "family_id": None,
-                "rows": [], "chart": None, "sql": "",
-            }
+            result = answer_rules(
+                body.question, get_index(), lambda texts: resilient_embed(cfg, texts),
+            )
+        elif route == "market":
+            result = answer_market(STATE["db"], body.question, cfg=cfg)
         else:
-            result = answer_question(STATE["db"], match, body.question, cfg=cfg)
+            match = STATE["matcher"].match(body.employer)
+            if match.get("status") != "found":
+                result = {
+                    "ok": False, "error": "employer not found", "family_id": None,
+                    "rows": [], "chart": None, "sql": "",
+                }
+            else:
+                result = answer_question(STATE["db"], match, body.question, cfg=cfg)
+    except ModelNoResponse:
+        return JSONResponse({"ok": False, "error": MODEL_UNAVAILABLE}, status_code=503)
     result["route"] = route
     result["route_method"] = decision["method"]
     _merge_usage(result, decision.get("usage"))

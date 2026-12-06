@@ -171,7 +171,7 @@ def choose_route(question: str, cfg=None, complete_fn=None) -> dict:
         except CostLimit as exc:
             raise RouteError(str(exc)) from exc
         from app import llm
-        resp = llm.complete(
+        resp = llm.resilient_complete(
             cfg, "router", messages, reasoning_effort="low",
             response_schema=ROUTE_SCHEMA, schema_name="ask_route",
         )

@@ -92,6 +92,7 @@ class Classification:
     latency_s: float = 0.0
     input_tokens: int = 0
     output_tokens: int = 0
+    timed_out: bool = False
 
 
 def reasoning_effort(rule) -> str:

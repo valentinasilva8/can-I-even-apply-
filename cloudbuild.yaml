@@ -69,52 +69,53 @@ steps:
           --format='value(status.latestCreatedRevisionName)' | tail -n 1 | tr -d '[:space:]')"
         test -n "$$REV"
         printf '%s\n' "$$REV" > /workspace/.revision
+        SERVICE_URL="$$(gcloud run services describe ${_SERVICE} --region=${_REGION} --format='value(status.url)')"
+        test -n "$$SERVICE_URL"
+        HOST="$${SERVICE_URL#https://}"
+        HOST="$${HOST%/}"
+        printf '%s\n' "https://smoke---$$HOST" > /workspace/.smoke-url
         echo "Deployed $$REV with tag smoke and no traffic"
 
-  # Smoke the tagged URL only. A failure stops the build before the traffic step.
+  # Smoke the tagged URL only. No gcloud and no python outside this image.
+  # A failure stops the build before the traffic step.
   # The SDL posting is CLOSED from the employer's own citizenship line.
   - id: smoke
-    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
-    entrypoint: bash
+    name: python:3.12-slim
+    entrypoint: python
     args:
-      - -euo
-      - pipefail
       - -c
       - |
-        REV="$$(tr -d '[:space:]' < /workspace/.revision)"
-        test -n "$$REV"
-        URL="$$(gcloud run services describe ${_SERVICE} --region=${_REGION} --format=json | python3 -c '
-        import json, sys
-        rev = open("/workspace/.revision", encoding="utf-8").read().strip()
-        data = json.load(sys.stdin)
-        status = data.get("status", {})
-        service = status.get("url") or ""
-        for item in status.get("traffic", []):
-            if item.get("revisionName") != rev or item.get("tag") != "smoke":
-                continue
-            url = item.get("url")
-            if not url and service.startswith("https://"):
-                url = "https://smoke---" + service[len("https://"):]
-            if url:
-                print(url)
-            break
-        ')"
-        test -n "$$URL"
-        echo "Smoking $$URL for revision $$REV"
-        CODE="$$(curl -sS -o /tmp/saved-card.json -w '%{http_code}' --max-time 60 "$$URL/demo-cards/closed")"
-        test "$$CODE" = "200"
-        grep -Eq '"verdict"[[:space:]]*:[[:space:]]*"CLOSED"' /tmp/saved-card.json
-        python3 -c 'import json,pathlib; pathlib.Path("/tmp/sdl-check.json").write_text(json.dumps({"posting": pathlib.Path("data/examples/postings/sdl_ml_llm_intern.txt").read_text(encoding="utf-8"), "situation": "CPT"}))'
-        ok=0
-        for attempt in 1 2; do
-          CODE="$$(curl -sS -o /tmp/sdl-check-out.json -w '%{http_code}' --max-time 150 -H 'Content-Type: application/json' --data-binary @/tmp/sdl-check.json "$$URL/check")"
-          if [ "$$CODE" = "200" ] && grep -Eq '"verdict"[[:space:]]*:[[:space:]]*"CLOSED"' /tmp/sdl-check-out.json; then
-            ok=1
-            break
-          fi
-          echo "SDL check attempt $$attempt returned $$CODE"
-        done
-        test "$$ok" = "1"
+        import json, re, urllib.error, urllib.request
+        from pathlib import Path
+        url = Path("/workspace/.smoke-url").read_text(encoding="utf-8").strip()
+        if not url.startswith("https://smoke---"):
+            raise SystemExit("smoke url is missing")
+        print("Smoking", url)
+
+        def fetch(method, path, payload=None, timeout=60):
+            data = None if payload is None else json.dumps(payload).encode("utf-8")
+            headers = {"Content-Type": "application/json"} if data else {}
+            req = urllib.request.Request(url + path, data=data, headers=headers, method=method)
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    return resp.status, resp.read()
+            except urllib.error.HTTPError as exc:
+                return exc.code, exc.read()
+
+        code, body = fetch("GET", "/demo-cards/closed", timeout=60)
+        if code != 200 or not re.search(br'"verdict"\s*:\s*"CLOSED"', body):
+            raise SystemExit("saved card failed " + str(code))
+        posting = Path("/workspace/data/examples/postings/sdl_ml_llm_intern.txt").read_text(encoding="utf-8")
+        payload = {"posting": posting, "situation": "CPT"}
+        ok = False
+        for attempt in (1, 2):
+            code, body = fetch("POST", "/check", payload, timeout=150)
+            if code == 200 and re.search(br'"verdict"\s*:\s*"CLOSED"', body):
+                ok = True
+                break
+            print("SDL check attempt", attempt, "returned", code)
+        if not ok:
+            raise SystemExit("SDL check did not return CLOSED")
 
   # Reached only after the smoke step succeeds.
   - id: traffic

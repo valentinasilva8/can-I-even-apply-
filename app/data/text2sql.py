@@ -269,8 +269,8 @@ def answer_question(db, match, question, cfg=None, complete_fn=None, years=None)
         except CostLimit as exc:
             return {"ok": False, "error": str(exc), "rows": [], "chart": None}
         from app import llm
-        resp = llm.complete(cfg, "text2sql", messages, reasoning_effort="low",
-                            response_schema=SCHEMA, schema_name="followup")
+        resp = llm.resilient_complete(cfg, "text2sql", messages, reasoning_effort="low",
+                                     response_schema=SCHEMA, schema_name="followup")
     else:
         resp = complete_fn(messages)
     try:
@@ -368,8 +368,8 @@ def answer_market(db, question, cfg=None, complete_fn=None, years=None):
         except CostLimit as exc:
             return {"ok": False, "route": "market", "error": str(exc), "rows": [], "chart": None}
         from app import llm
-        resp = llm.complete(cfg, "text2sql", messages, reasoning_effort="low",
-                            response_schema=SCHEMA, schema_name="followup")
+        resp = llm.resilient_complete(cfg, "text2sql", messages, reasoning_effort="low",
+                                     response_schema=SCHEMA, schema_name="followup")
     else:
         resp = complete_fn(messages)
     try:
