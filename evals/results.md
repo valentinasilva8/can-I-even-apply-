@@ -1515,3 +1515,21 @@ Macro F1 (one call, LLM plus rules, labels with support): 1.000.
 An orchestrator run counts as a change only when the card gains a more_context item (nearby state, compare company, or extra slice). The check log line is `changed_card=true` in that case. A tool result that is not shown does not count. Earlier logs counted a tool result as a change even when the student could not see it. No full eval was rerun for this definition. The rate is the share of orchestrator runs with `changed_card=true`.
 
 On 2026-12-05 the four sample postings were checked once (Bridge Legal OPT, Grainger CPT, Space Dynamics Laboratory CPT, Clearwater Analytics CPT). One of the four ran the orchestrator (Clearwater, NOT MENTIONED). It added no more_context item. Changed-card rate for that run: 0/1. The other three checks did not run the orchestrator, so they are not in the rate.
+
+## D-043 item 4 smoke slice on the deployed Vertex check
+
+On 2026-12-05 at about 9:10 PM ET, the 20 rows in `evals/datasets/smoke_slice.json` were sent to the deployed POST /check (Vertex, gemini-3.8-flash). The Gemini label is `pred_label` from a `gemini/` eval run, preferring gemini-3.8-flash. The Vertex label is the majority of `run_agreement.categories`.
+
+Recorded as 18/20 labels, 19/20 verdicts. Total card cost was $0.414863. No single check was over $5. The hourly limit stayed at 30, which covers these 20 calls, and the daily cap stayed at $2.
+
+The Gemini verdict is `llm_plus_rules_verdict` from the eval run named on each slice row. The Vertex verdict is the deployed card verdict. c029 and r017 are NOT MENTIONED on both, per D-072. Their labels differ: Gemini `citizenship_or_clearance_required` (mandatory false; the combiner treats that as silent), Vertex `silent`.
+
+| id | Vertex label | Gemini label | Vertex verdict | Gemini verdict | Cost |
+| --- | --- | --- | --- | --- | --- |
+| c029 | silent | citizenship_or_clearance_required | NOT MENTIONED | NOT MENTIONED | $0.020543 |
+| r017 | silent | citizenship_or_clearance_required | NOT MENTIONED | NOT MENTIONED | $0.020356 |
+| c011 | authorized_to_work_only | authorized_to_work_only | UNCLEAR | OPEN WITH RISK | $0.019768 |
+
+c011 is the one verdict mismatch. All three Vertex runs said `authorized_to_work_only`. The deployed check needs an employer for that category, and the sentence names none, so the card is UNCLEAR. The Gemini eval combines the same label with history already supplied, so it is OPEN WITH RISK. Prompt text was not changed.
+
+The Vertex cost is the full check (classifier, and guidance when the verdict is not CLOSED). It is not comparable to the one-call Gemini eval cost, so the 10 percent cost check in D-043 was not applied.

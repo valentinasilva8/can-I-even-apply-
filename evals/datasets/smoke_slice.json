@@ -1,0 +1,188 @@
+{
+  "status": "PROPOSED",
+  "decision": "D-043",
+  "seed": 43,
+  "note": "20 eval rows. At least one of each gold label, plus Grainger. Not drawn from the few-shot pool. Gemini labels are pred_label from a gemini/ eval run, preferring gemini-3.8-flash.",
+  "rows": [
+    {
+      "id": "grainger_ds_intern",
+      "level": "posting",
+      "gold_label": "authorized_to_work_only",
+      "situation": "CPT",
+      "gemini_label": "authorized_to_work_only",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "c029",
+      "level": "sentence",
+      "gold_label": "citizenship_or_clearance_required",
+      "situation": "CPT",
+      "gemini_label": "citizenship_or_clearance_required",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003923Z-effort-high/rows.jsonl"
+    },
+    {
+      "id": "planted-046",
+      "level": "posting",
+      "gold_label": "excludes_f1_students",
+      "situation": "OPT",
+      "gemini_label": "excludes_f1_students",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "r011",
+      "level": "sentence",
+      "gold_label": "explicitly_welcomes",
+      "situation": "CPT",
+      "gemini_label": "explicitly_welcomes",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003923Z-effort-high/rows.jsonl"
+    },
+    {
+      "id": "w012",
+      "level": "sentence",
+      "gold_label": "no_sponsorship_offered",
+      "situation": "CPT",
+      "gemini_label": "no_sponsorship_offered",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "c021",
+      "level": "sentence",
+      "gold_label": "silent",
+      "situation": "OPT",
+      "gemini_label": "silent",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003923Z-effort-high/rows.jsonl"
+    },
+    {
+      "id": "jpr_civil_engineering_intern",
+      "level": "posting",
+      "gold_label": "excludes_f1_students",
+      "situation": "CPT",
+      "gemini_label": "excludes_f1_students",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "r017",
+      "level": "sentence",
+      "gold_label": "citizenship_or_clearance_required",
+      "situation": "CPT",
+      "gemini_label": "citizenship_or_clearance_required",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "c011",
+      "level": "sentence",
+      "gold_label": "authorized_to_work_only",
+      "situation": "CPT",
+      "gemini_label": "authorized_to_work_only",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003923Z-effort-high/rows.jsonl"
+    },
+    {
+      "id": "landsend_merch_planning_intern",
+      "level": "posting",
+      "gold_label": "authorized_to_work_only",
+      "situation": "CPT",
+      "gemini_label": "authorized_to_work_only",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "c086",
+      "level": "sentence",
+      "gold_label": "silent",
+      "situation": "OPT",
+      "gemini_label": "silent",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003923Z-effort-high/rows.jsonl"
+    },
+    {
+      "id": "sdl_ml_llm_intern",
+      "level": "posting",
+      "gold_label": "citizenship_or_clearance_required",
+      "situation": "CPT",
+      "gemini_label": "citizenship_or_clearance_required",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "planted-038",
+      "level": "posting",
+      "gold_label": "no_sponsorship_offered",
+      "situation": "OPT",
+      "gemini_label": "no_sponsorship_offered",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "c096",
+      "level": "sentence",
+      "gold_label": "silent",
+      "situation": "OPT",
+      "gemini_label": "silent",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003923Z-effort-high/rows.jsonl"
+    },
+    {
+      "id": "c009",
+      "level": "sentence",
+      "gold_label": "silent",
+      "situation": "CPT",
+      "gemini_label": "silent",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003923Z-effort-high/rows.jsonl"
+    },
+    {
+      "id": "duolingo_ai_research_engineer",
+      "level": "posting",
+      "gold_label": "silent",
+      "situation": "OPT",
+      "gemini_label": "silent",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "planted-016",
+      "level": "posting",
+      "gold_label": "no_sponsorship_offered",
+      "situation": "OPT",
+      "gemini_label": "no_sponsorship_offered",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "c078",
+      "level": "sentence",
+      "gold_label": "silent",
+      "situation": "OPT",
+      "gemini_label": "silent",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003923Z-effort-high/rows.jsonl"
+    },
+    {
+      "id": "planted-008",
+      "level": "posting",
+      "gold_label": "excludes_f1_students",
+      "situation": "OPT",
+      "gemini_label": "excludes_f1_students",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    },
+    {
+      "id": "w004",
+      "level": "sentence",
+      "gold_label": "excludes_f1_students",
+      "situation": "CPT",
+      "gemini_label": "excludes_f1_students",
+      "gemini_model": "gemini/gemini-3.8-flash",
+      "gemini_run": "20261205T003126Z-effort-low/rows.jsonl"
+    }
+  ]
+}
