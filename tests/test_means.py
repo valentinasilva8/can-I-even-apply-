@@ -60,3 +60,9 @@ def test_the_named_examples_are_editable_sentences():
     table = _table()
     for key, sentence in EXAMPLES.items():
         assert table[key] == sentence
+
+
+def test_means_reads_the_card_category():
+    text = (ROOT / "app" / "static" / "means.js").read_text(encoding="utf-8")
+    assert "card.category" in text
+    assert "function categoryFor" not in text

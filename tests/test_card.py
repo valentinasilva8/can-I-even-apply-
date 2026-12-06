@@ -47,6 +47,12 @@ def _raw(name):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def test_card_categories_are_the_prescan_labels():
+    from app.pipeline.prescan import CATEGORIES
+
+    assert card_schema.CATEGORY_LABELS == CATEGORIES
+
+
 def test_wording_matches_the_history_module():
     import app.data.history as H
 
@@ -69,6 +75,11 @@ def test_every_fixture_is_a_card_and_round_trips():
         seen.add(card.verdict)
         raw = _raw(name)
         assert card.model_dump(mode="json") == raw
+        assert card.evidence_source == card.evidence.source
+        if card.run_agreement.agreed:
+            assert card.category == card.run_agreement.categories[0]
+        else:
+            assert card.category == "silent"
         assert card.disclaimer == DISCLAIMER
         assert "fein" not in json.dumps(raw).lower()
         if card.guidance:

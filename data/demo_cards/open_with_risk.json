@@ -5,6 +5,8 @@
     "quote": "US work authorization required",
     "source": "platform_field"
   },
+  "category": "authorized_to_work_only",
+  "evidence_source": "platform_field",
   "platform_only_note": "This line is a job-board field, not the employer's own description.",
   "situation": "CPT",
   "situation_warnings": [],

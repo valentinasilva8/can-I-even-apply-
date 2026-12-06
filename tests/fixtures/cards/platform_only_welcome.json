@@ -5,6 +5,8 @@
     "quote": "Eligible for visa sponsorship",
     "source": "platform_field"
   },
+  "category": "explicitly_welcomes",
+  "evidence_source": "platform_field",
   "platform_only_note": "This welcome comes only from the Handshake badge.",
   "situation": "OPT",
   "situation_warnings": [],

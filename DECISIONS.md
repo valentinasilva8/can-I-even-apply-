@@ -1055,3 +1055,12 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: The saved cards and the chart sizes should be reviewable without another check.
 - Evidence: app/gallery.py; app/templates/gallery.html; tests/test_gallery.py.
 - Tradeoff or risk: The sample alternatives bars are not filings for a named employer. The role-and-state chart uses the one recent count stored on the Grainger card, not a year-by-year series.
+
+### D-108: The card stores category and evidence source
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: Card gains category (one of the six prescan labels) and evidence_source. POST /check fills category from the category already chosen before the verdict is combined, and evidence_source from the same source stored on evidence. The page picks the "what this means" sentence from category, verdict, and situation. Company baselines (a percentile among sponsors in the last two fiscal years, the Level I share across all sponsors, and a rank for a role family in a state) are computed from the database at startup and served by GET /baselines. They are not card fields and they do not call a model.
+- Options considered: keep guessing the category from the note; add the baseline numbers as card fields.
+- Why: The note does not always name the category, and the baselines are counts, not a new verdict.
+- Evidence: app/schemas/card.py; app/pipeline/check.py; app/data/baselines.py.
+- Tradeoff or risk: Saved cards and fixtures have to carry the two fields. The percentile uses the last two fiscal years in the database, while the yearly average on the card uses every year the card shows.

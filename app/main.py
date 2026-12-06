@@ -18,6 +18,7 @@ from app import smoke
 from app.ask_budget import ASK, CHECK, UNPRICED_MESSAGE
 from app.config import ROOT, config_source_label, load_config
 from app.gallery import gallery_view
+from app.data.baselines import build_baselines
 from app.data.db import ReadOnlyDB
 from app.data.matcher import Matcher
 from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, answer_question
@@ -77,6 +78,7 @@ async def lifespan(app):
     STATE["matcher"] = Matcher(STATE["db"])
     STATE["db_version"] = read_db_version(ROOT / data.get("db_version_path", "data/DB_VERSION")).get("object")
     STATE["lca_rows"] = STATE["db"].one("SELECT COUNT(*) FROM lca")[0]
+    STATE["baselines"] = build_baselines(STATE["db"])
     # Before yield, while startup still has CPU. A background thread freezes once Cloud Run
     # throttles CPU outside requests (D-066). /health only reads the cached result.
     if (cfg.get("smoke") or {}).get("llm_check_on_startup"):
@@ -191,6 +193,16 @@ def check(body: CheckIn):
         return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
     CHECK.record(card.cost_usd)
     return card.model_dump(mode="json")
+
+
+@app.get("/baselines")
+def baselines(family: str = "", state: str = "", soc: str = ""):
+    """Percentile, Level I share, and role-family rank. Precomputed at startup. No model call."""
+    built = STATE.get("baselines")
+    if built is None:
+        raise HTTPException(status_code=503, detail="Baselines are not ready.")
+    codes = [part.strip() for part in (soc or "").split(",") if part.strip()]
+    return built.lookup(family, state, codes)
 
 
 @app.post("/history")

@@ -33,7 +33,7 @@ from app.pipeline.orchestrator import (
     choose_with_llm,
     orchestrator_should_run,
 )
-from app.pipeline.prescan import prescan
+from app.pipeline.prescan import CATEGORIES, prescan
 from app.pipeline.router import plan_route, with_weak_alternatives
 from app.pipeline.tools import apply_optional
 from app.pipeline.verdict import (
@@ -449,6 +449,8 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
         "verdict": verdict.verdict,
         "note": card_note,
         "evidence": {"quote": quote, "source": source},
+        "category": category if category in CATEGORIES else "silent",
+        "evidence_source": source,
         "platform_only_note": platform_note,
         "situation": situation,
         "situation_warnings": warnings,

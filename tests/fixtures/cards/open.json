@@ -5,6 +5,8 @@
     "quote": "Eligible for visa sponsorship and open to candidates with OPT/CPT",
     "source": "employer_text"
   },
+  "category": "explicitly_welcomes",
+  "evidence_source": "employer_text",
   "platform_only_note": "",
   "situation": "OPT",
   "situation_warnings": [],

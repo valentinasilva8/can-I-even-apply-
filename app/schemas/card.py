@@ -22,6 +22,22 @@ from app.notes import ALTERNATIVES_NOTE, LOTTERY_NOTE, NO_RECORD_NOTE
 
 VERDICTS = ("OPEN", "OPEN WITH RISK", "CLOSED", "NOT MENTIONED", "UNCLEAR")
 VerdictLabel = Literal["OPEN", "OPEN WITH RISK", "CLOSED", "NOT MENTIONED", "UNCLEAR"]
+CATEGORY_LABELS = (
+    "citizenship_or_clearance_required",
+    "excludes_f1_students",
+    "no_sponsorship_offered",
+    "authorized_to_work_only",
+    "explicitly_welcomes",
+    "silent",
+)
+CategoryLabel = Literal[
+    "citizenship_or_clearance_required",
+    "excludes_f1_students",
+    "no_sponsorship_offered",
+    "authorized_to_work_only",
+    "explicitly_welcomes",
+    "silent",
+]
 EvidenceSource = Literal["employer_text", "platform_field", "none"]
 HistoryStrength = Literal["strong entry-level history", "some history", "weak or no history", ""]
 HistoryPurpose = Literal["explains_wording", "context", "skipped"]
@@ -411,6 +427,8 @@ class Card(_Strict):
     verdict: VerdictLabel
     note: str = ""
     evidence: Evidence
+    category: CategoryLabel
+    evidence_source: EvidenceSource
     platform_only_note: str = ""
     situation: Situation
     situation_warnings: list[SituationWarning] = []
@@ -447,6 +465,8 @@ class Card(_Strict):
     def card_rules(self):
         if not self.run_agreement.agreed and self.verdict != "UNCLEAR":
             raise ValueError("When the 3 runs disagree, the verdict is UNCLEAR.")
+        if self.evidence_source != self.evidence.source:
+            raise ValueError("evidence_source must match evidence.source.")
         if self.evidence.source == "platform_field":
             if self.verdict == "CLOSED":
                 raise ValueError("A platform-only restriction cannot be CLOSED.")

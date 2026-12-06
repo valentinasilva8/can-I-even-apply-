@@ -5,6 +5,8 @@
     "quote": "We are unfortunately unable to offer OPT/CPT sponsorship for this internship.",
     "source": "employer_text"
   },
+  "category": "excludes_f1_students",
+  "evidence_source": "employer_text",
   "platform_only_note": "",
   "situation": "CPT",
   "situation_warnings": [

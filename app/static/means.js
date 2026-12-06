@@ -1,7 +1,6 @@
 /* What the verdict means for this student.
-   Keyed by verdict, category, and situation. The card has no category field.
-   categoryFor reads the verdict, the note, and the situation warnings the card already stores.
-   Edit a sentence here. Do not add a card field. */
+   Keyed by verdict, category, and situation. The card stores category.
+   Edit a sentence here. */
 const MEANS = {
   'OPEN|citizenship_or_clearance_required|CPT': 'The card reads Open, for a student on CPT.',
   'OPEN|citizenship_or_clearance_required|OPT': 'The card reads Open, for a student on OPT.',
@@ -95,37 +94,13 @@ const MEANS = {
   'UNCLEAR|silent|STEM OPT': 'The wording did not resolve to one reading, so this card does not say whether you can apply on STEM OPT.',
 };
 
-function categoryFor(card) {
-  const verdict = card.verdict;
-  const note = card.note || "";
-  const warnings = (card.situation_warnings || []).map((item) => item.text || "").join(" ");
-  if (verdict === "NOT MENTIONED") return "silent";
-  if (verdict === "OPEN") return "explicitly_welcomes";
-  if (verdict === "CLOSED") {
-    if (note.indexOf("excludes students on F-1") !== -1) return "excludes_f1_students";
-    return "citizenship_or_clearance_required";
-  }
-  if (verdict === "OPEN WITH RISK") {
-    if (note.indexOf("will not sponsor") !== -1 || warnings.indexOf("will not sponsor") !== -1) {
-      return "no_sponsorship_offered";
-    }
-    return "authorized_to_work_only";
-  }
-  const agreed = card.run_agreement && card.run_agreement.categories;
-  if (agreed && agreed.length && agreed.every((item) => item === agreed[0]) && MEANS[verdict + "|" + agreed[0] + "|" + card.situation]) {
-    return agreed[0];
-  }
-  return "silent";
-}
-
 function meansFor(card) {
-  const category = categoryFor(card);
+  const category = card.category || "silent";
   const key = card.verdict + "|" + category + "|" + card.situation;
   return MEANS[key] || "The card reads " + (card.verdict || "unclear") + ", for a student on " + (card.situation || "this status") + ".";
 }
 
 if (typeof window !== "undefined") {
   window.MEANS = MEANS;
-  window.categoryFor = categoryFor;
   window.meansFor = meansFor;
 }

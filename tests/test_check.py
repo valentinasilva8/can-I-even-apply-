@@ -340,7 +340,14 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     script = (ROOT / "app" / "static" / "page.js").read_text(encoding="utf-8")
     assert 'fetch("/check"' in script
     assert 'fetch("/ask"' not in script
+    assert 'fetch("/baselines?"' in script
     assert "Coming soon." in script
+    assert "A question to ask the recruiter" in html
+    assert html.index("ask-recruiter") < html.index('id="follow-up"')
+    assert "What's an H-1B?" in html
+    assert "Built by an international student, for international applicants." in html
+    assert "See the numbers" in html
+    assert 'role="switch"' in html
     assert 'fetch("/history"' not in script
     assert "more-fixtures" not in html
     assert "sample-postings" not in html

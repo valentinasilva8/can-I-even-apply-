@@ -128,58 +128,83 @@ function displayedAverage(avg) {
   return { text: String(exact), n: exact };
 }
 
-function takeawaySentences(card) {
+function comma(n) {
+  return Number(n).toLocaleString("en-US");
+}
+
+function shareText(part, whole) {
+  if (!whole) return "0%";
+  const rounded = Math.round((100 * part) / whole * 10) / 10;
+  const shown = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  return shown + "%";
+}
+
+function percentilePhrase(baseline) {
+  if (!baseline || baseline.below == null || !baseline.sponsors || !baseline.two_year_filings) return "";
+  const shown = Math.floor((100 * baseline.below) / baseline.sponsors * 10) / 10;
+  if (shown <= 0) return "";
+  const text = Number.isInteger(shown) ? String(shown) : shown.toFixed(1);
+  return ", more than " + text + "% of companies that sponsor anyone";
+}
+
+function ordinal(n) {
+  const value = Number(n);
+  const mod100 = value % 100;
+  const mod10 = value % 10;
+  let suffix = "th";
+  if (mod100 < 11 || mod100 > 13) {
+    if (mod10 === 1) suffix = "st";
+    else if (mod10 === 2) suffix = "nd";
+    else if (mod10 === 3) suffix = "rd";
+  }
+  return comma(value) + suffix;
+}
+
+function takeawayParagraph(card, baseline) {
   const name = card.employer_name || "This employer";
   const history = card.history;
   if (!history || history.found === false) {
-    return [
-      name + " was not found in the H-1B filings.",
-      "There is no yearly record to read, so this card has no entry-level signal from the data.",
-    ];
+    return name + " was not found in the H-1B filings. There is no yearly record to read, so this card has no entry-level signal from the data.";
   }
   const years = history.by_year || [];
-  if (!years.length) {
-    return [name + " has no yearly filing counts on this card."];
-  }
+  if (!years.length) return name + " has no yearly filing counts on this card.";
   const total = years.reduce((sum, row) => sum + Number(row.filings || 0), 0);
   const entry = years.reduce((sum, row) => sum + Number(row.level_i || 0), 0);
   const latest = years[years.length - 1];
-  const avg = total / years.length;
-  const shown = displayedAverage(avg);
-  const wages = history.wage_levels || [];
-  const senior = wages
-    .filter((row) => row.level === "III" || row.level === "IV")
-    .reduce((sum, row) => sum + Number(row.filings || 0), 0);
-  const earlier = wages
-    .filter((row) => row.level === "I" || row.level === "II")
-    .reduce((sum, row) => sum + Number(row.filings || 0), 0);
-  const wageNote = senior > earlier && senior > 0 ? ", mostly at senior wage levels" : "";
+  const shown = displayedAverage(total / years.length);
+  const compare = percentilePhrase(baseline);
   let volume;
   if (total === 0) {
     volume = name + " filed no H-1Bs in these " + yearWord(years.length) + ".";
   } else if (shown.n === 0) {
-    volume = name + " filed " + total + " " + plural(total, "H-1B", "H-1Bs") + " across " + yearWord(years.length) + wageNote + ".";
+    volume = name + " filed " + comma(total) + " " + plural(total, "H-1B", "H-1Bs") + " across " + yearWord(years.length) + compare + ".";
   } else {
-    volume = name + " files " + shown.text + " " + plural(shown.n, "H-1B", "H-1Bs") + " a year" + wageNote + ".";
+    const amount = shown.text.indexOf("about ") === 0 ? "about " + comma(shown.n) : comma(shown.n);
+    volume = name + " files " + amount + " " + plural(shown.n, "H-1B", "H-1Bs") + " a year" + compare + ".";
   }
+  if (total === 0) return volume;
+  const allShare = baseline && baseline.filings ? shareText(baseline.level_i, baseline.filings) : null;
+  const ownShare = shareText(entry, total);
+  const compared = allShare ? ", compared with " + allShare + " across all sponsors" : "";
   let entryLine;
   if (entry === 0) {
-    entryLine = "None were entry level in " + yearWord(years.length) + ".";
+    entryLine = "None of them in " + yearWord(years.length) + " were entry level (" + ownShare + compared + ").";
   } else {
-    const latestBit = Number(latest.level_i) === 0
-      ? "none in FY" + latest.fiscal_year
-      : Number(latest.level_i) + " " + plural(latest.level_i, "was", "were") + " in FY" + latest.fiscal_year;
-    entryLine = "Only " + entry + " " + plural(entry, "was", "were") + " entry level in " + yearWord(years.length) + ", and " + latestBit + ".";
+    const belowAll = !allShare || (entry / total) < (baseline.level_i / baseline.filings);
+    const lead = belowAll ? "Only " : "";
+    const latestN = Number(latest.level_i || 0);
+    const latestBit = latestN === 0
+      ? ", and none in FY" + latest.fiscal_year
+      : ", and " + comma(latestN) + " " + plural(latestN, "was", "were") + " in FY" + latest.fiscal_year;
+    entryLine = lead + comma(entry) + " of them in " + yearWord(years.length) + " " + plural(entry, "was", "were") + " entry level (" + ownShare + compared + ")" + latestBit + ".";
   }
-  let signal = "For an entry-level role, that's a limited signal.";
-  if (entry === 0 || (Number(latest.level_i) === 0 && entry < 15)) {
-    signal = "For an entry-level role, that's a weak signal.";
-  } else if (card.history_strength === "strong entry-level history") {
-    signal = "For an entry-level role, that's a strong signal in these filings.";
-  } else if (card.history_strength === "weak or no history") {
-    signal = "For an entry-level role, that's a weak signal.";
+  let rankBit = "";
+  const role = (history.role_family || "").trim();
+  const stateName = (history.state_name || "").trim();
+  if (role && stateName && baseline && baseline.rank && baseline.ranked_of) {
+    rankBit = " For " + role + " in " + stateName + ", it ranks " + ordinal(baseline.rank) + " of " + comma(baseline.ranked_of) + " employers.";
   }
-  return [volume, entryLine, signal];
+  return volume + " " + entryLine + rankBit;
 }
 
 function axis(field, title, labels) {
@@ -335,10 +360,14 @@ function chartFrame(title) {
 function fillNumbers(history) {
   const wrap = document.getElementById("numbers");
   const toggle = document.getElementById("numbers-toggle");
+  const box = document.getElementById("numbers-check");
+  const label = document.getElementById("numbers-label");
   wrap.replaceChildren();
   wrap.hidden = true;
   toggle.hidden = true;
-  toggle.setAttribute("aria-expanded", "false");
+  box.checked = false;
+  box.setAttribute("aria-expanded", "false");
+  label.textContent = "See the numbers";
   const years = history && history.by_year;
   if (!years || !years.length) return;
   const table = el("table");
@@ -354,7 +383,6 @@ function fillNumbers(history) {
   });
   wrap.appendChild(table);
   toggle.hidden = false;
-  toggle.textContent = "See the numbers";
 }
 
 function hostLabel(url) {
@@ -407,10 +435,8 @@ function fillRules(card) {
 
 function fillFollow(card) {
   const section = document.getElementById("follow-up");
-  const recruiter = document.getElementById("ask-recruiter");
   const examples = document.getElementById("follow-examples");
   const status = document.getElementById("follow-up-status");
-  recruiter.textContent = card.ask_recruiter || "";
   examples.replaceChildren();
   const employer = card.employer_name || "this employer";
   const questions = [
@@ -442,6 +468,7 @@ function renderCard(card, gen) {
   document.getElementById("role-line").textContent = card.role_title || "";
   document.getElementById("employer-line").textContent = (card.employer_name || "") + " · " + (card.situation || "");
   document.getElementById("means").textContent = window.meansFor(card);
+  document.getElementById("ask-recruiter").textContent = card.ask_recruiter || "";
 
   const quote = ((card.evidence && card.evidence.quote) || "").trim();
   const evidence = document.getElementById("evidence");
@@ -471,7 +498,13 @@ function renderCard(card, gen) {
   more.replaceChildren();
   const closed = card.verdict === "CLOSED";
   if (!closed && card.history) {
-    takeawaySentences(card).forEach((sentence) => takeaway.appendChild(el("p", null, sentence)));
+    const paragraph = el("p");
+    paragraph.textContent = takeawayParagraph(card, null);
+    takeaway.appendChild(paragraph);
+    loadBaseline(card, gen).then((baseline) => {
+      if (!still(gen) || !baseline) return;
+      paragraph.textContent = takeawayParagraph(card, baseline);
+    });
     (card.more_context || []).forEach((item) => {
       if (item && item.text) more.appendChild(el("p", null, item.text));
     });
@@ -494,6 +527,8 @@ function renderCard(card, gen) {
   } else {
     takeawaySection.hidden = true;
     lottery.hidden = true;
+    document.getElementById("numbers").hidden = true;
+    document.getElementById("numbers-toggle").hidden = true;
   }
 
   const alternatives = document.getElementById("alternatives");
@@ -627,13 +662,12 @@ document.querySelectorAll("[data-sample]").forEach((link) => {
   });
 });
 
-document.getElementById("numbers-toggle").addEventListener("click", () => {
+document.getElementById("numbers-check").addEventListener("change", () => {
+  const box = document.getElementById("numbers-check");
   const table = document.getElementById("numbers");
-  const open = table.hidden;
-  table.hidden = !open;
-  const button = document.getElementById("numbers-toggle");
-  button.setAttribute("aria-expanded", open ? "true" : "false");
-  button.textContent = open ? "Hide the numbers" : "See the numbers";
+  table.hidden = !box.checked;
+  box.setAttribute("aria-expanded", box.checked ? "true" : "false");
+  document.getElementById("numbers-label").textContent = box.checked ? "Hide the numbers" : "See the numbers";
 });
 
 document.getElementById("follow-up-note").addEventListener("keydown", (event) => {
@@ -644,7 +678,22 @@ document.getElementById("follow-up-note").addEventListener("keydown", (event) =>
   status.textContent = "Coming soon.";
 });
 
-window.takeawaySentences = takeawaySentences;
+function loadBaseline(card, gen) {
+  const history = card.history;
+  if (!history || !history.found) return Promise.resolve(null);
+  const params = new URLSearchParams();
+  params.set("family", card.employer_name || "");
+  if ((history.role_family || "").trim() && (history.state || "").trim()) {
+    params.set("state", history.state);
+    params.set("soc", (history.soc_codes || []).join(","));
+  }
+  return fetch("/baselines?" + params.toString()).then((response) => {
+    if (!response.ok || !still(gen)) return null;
+    return response.json();
+  }).catch(() => null);
+}
+
+window.takeawayParagraph = takeawayParagraph;
 window.showSavedCard = function (name) {
   const gen = ++generation;
   return loadSaved(name, gen);
