@@ -378,6 +378,10 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert '/roles$/i.test(role) ? role : role + " roles"' in script
     assert "compare with another company" not in script
     assert "Built by an international student, for international applicants." in html
+    assert "16 of 16 unseen postings" in html
+    assert html.index("16 of 16 unseen postings") < html.index("0 told a student they could apply when they couldn't")
+    assert html.index("0 told a student they could apply when they couldn't") < html.index("about 2 cents per check")
+    assert "196 test cases" in html
     assert "See the numbers" in html
     assert 'role="switch"' in html
     assert 'fetch("/history"' not in script

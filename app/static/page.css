@@ -535,6 +535,7 @@ th { color: var(--graphite); font-size: 13px; line-height: 1.4; }
   color: var(--graphite);
 }
 .tested a { color: var(--teal); }
+.tested-more { margin-top: 8px; }
 
 .site-footer { margin-top: 64px; color: var(--graphite); font-size: 16px; }
 .site-footer p { margin: 0; }

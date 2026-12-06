@@ -4,6 +4,8 @@ The router picks this. No model writes the SQL. The numbers come from the same
 startup aggregate the takeaway uses for rank: filings and Level I counts grouped
 by employer, limited to the role family's SOC codes and one state.
 """
+import math
+
 from app.charts import comparison_chart
 from app.data.history import format_years
 from app.data.roles import ROLE_FAMILIES
@@ -39,6 +41,7 @@ def _ordinal(n):
 
 
 def _per_year(total, years):
+    """Yearly rate for the bars. The sentence rounds this to a whole number."""
     n = years or 1
     rate = total / n
     if abs(rate - round(rate)) < 1e-9:
@@ -53,8 +56,10 @@ def _percent(part, whole):
 
 
 def _rate_phrase(rate):
-    unit = "H-1B" if rate == 1 else "H-1Bs"
-    return f"{rate} {unit} a year"
+    """Nearest whole number, half up, so 44.5 is about 45."""
+    rounded = int(math.floor(float(rate) + 0.5))
+    unit = "H-1B" if rounded == 1 else "H-1Bs"
+    return f"about {rounded} {unit} a year"
 
 
 def _sql(state, soc_codes):

@@ -384,7 +384,7 @@ def comparison_chart(rows, employer, role_label, state_label, years_label):
         "mark": "bar",
         "encoding": {
             "x": {"field": "filings", "type": "quantitative", "title": "Filings a year"},
-            "y": {"field": "employer", "type": "nominal", "title": "Employer", "sort": order},
+            "y": {"field": "employer", "type": "nominal", "title": None, "sort": order},
             "color": {
                 "field": "series",
                 "type": "nominal",

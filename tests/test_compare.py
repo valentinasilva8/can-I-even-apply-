@@ -40,7 +40,7 @@ def test_ask_comparison_uses_the_baseline_and_does_not_call_the_model(tiny_db, t
     assert body["route_method"] == "keyword"
     assert body["note"] == (
         "Acme ranks 1st of 1 company filing for data roles in New York. "
-        "It files 6 H-1Bs a year there, and 100% of its filings were entry-level, "
+        "It files about 6 H-1Bs a year there, and 100% of its filings were entry-level, "
         "compared with 100% for the group."
     )
     assert "GROUP BY" in body["sql"]
@@ -50,6 +50,7 @@ def test_ask_comparison_uses_the_baseline_and_does_not_call_the_model(tiny_db, t
     assert spec["title"] == "H-1B filings a year for data roles in New York"
     assert spec["encoding"]["x"]["type"] == "quantitative"
     assert spec["encoding"]["y"]["type"] == "nominal"
+    assert spec["encoding"]["y"]["title"] is None
     assert spec["encoding"]["color"]["scale"]["range"] == ["#2F5D5B", "#B9C7C3"]
     assert spec["data"]["values"] == [
         {"employer": "Acme", "filings": 6, "series": "This employer"},
@@ -68,7 +69,7 @@ def test_comparison_adds_the_employer_when_they_are_outside_the_top_10():
     body = answer_comparison(baselines, "Company 11", question)
     assert body["note"] == (
         "Company 11 ranks 12th of 12 companies filing for data roles in New York. "
-        "It files 44.5 H-1Bs a year there, and 11% of its filings were entry-level, "
+        "It files about 45 H-1Bs a year there, and 11% of its filings were entry-level, "
         "compared with 11% for the group."
     )
     values = body["chart"]["spec"]["data"]["values"]
@@ -99,7 +100,7 @@ def test_singular_yearly_filings_and_a_missing_company(tiny_db, tmp_path, monkey
         }).json()
     assert beta["note"] == (
         "Beta Inc ranks 1st of 1 company filing for data roles in Texas. "
-        "It files 1 H-1B a year there, and 100% of its filings were entry-level, "
+        "It files about 1 H-1B a year there, and 100% of its filings were entry-level, "
         "compared with 100% for the group."
     )
     assert missing["note"] == "No company has certified H-1B filings for software roles in New York."
