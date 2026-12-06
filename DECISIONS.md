@@ -1055,3 +1055,12 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: The saved cards and the chart sizes should be reviewable without another check.
 - Evidence: app/gallery.py; app/templates/gallery.html; tests/test_gallery.py.
 - Tradeoff or risk: The sample alternatives bars are not filings for a named employer. The role-and-state chart uses the one recent count stored on the Grainger card, not a year-by-year series.
+
+### D-108: Alternatives widen from the worksite state to neighboring states, then nationwide
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: When a CLOSED, OPEN WITH RISK, or UNCLEAR card looks for similar employers and the same role family in the worksite state has none, the search tries neighboring states, then every state. The alternatives note names the scope. A same-state list starts "These are in Indiana." A wider list starts "No similar employers in Indiana, so these are nationwide." or "so these are in neighboring states." A posting that names several states uses a Locations line when that line names one state. No new card field is added.
+- Options considered: leave the list empty when the worksite state has no match; add an alternatives_scope field.
+- Why: A student with a closed posting in a thin state should still see employers. The sentence has to say the list is not limited to that state.
+- Evidence: app/data/alternatives.py; app/data/states.py; tests/test_alternatives.py.
+- Tradeoff or risk: A nationwide list can name employers far from the worksite. Neighboring states are a fixed border list. The Locations line is ignored when it names more than one state.

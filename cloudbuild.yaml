@@ -59,6 +59,26 @@ steps:
       # If D-045 is rejected (config stays in Secret Manager, D-017), add this line:
       # - --update-secrets=/secrets/config.yaml=can-i-apply-config:latest
 
+  # After the revision is up: one saved card (no model call) and one real check.
+  # The SDL posting is CLOSED from the employer's own citizenship line.
+  - id: smoke
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -euo
+      - pipefail
+      - -c
+      - |
+        URL="$$(gcloud run services describe ${_SERVICE} --region=${_REGION} --format='value(status.url)')"
+        test -n "$$URL"
+        CODE="$$(curl -sS -o /tmp/saved-card.json -w '%{http_code}' --max-time 60 "$$URL/demo-cards/closed")"
+        test "$$CODE" = "200"
+        grep -Eq '"verdict"[[:space:]]*:[[:space:]]*"CLOSED"' /tmp/saved-card.json
+        python3 -c 'import json,pathlib; pathlib.Path("/tmp/sdl-check.json").write_text(json.dumps({"posting": pathlib.Path("data/examples/postings/sdl_ml_llm_intern.txt").read_text(encoding="utf-8"), "situation": "CPT"}))'
+        CODE="$$(curl -sS -o /tmp/sdl-check-out.json -w '%{http_code}' --max-time 120 -H 'Content-Type: application/json' --data-binary @/tmp/sdl-check.json "$$URL/check")"
+        test "$$CODE" = "200"
+        grep -Eq '"verdict"[[:space:]]*:[[:space:]]*"CLOSED"' /tmp/sdl-check-out.json
+
 images:
   - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/app:$BUILD_ID
 

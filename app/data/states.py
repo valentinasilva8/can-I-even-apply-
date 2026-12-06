@@ -120,10 +120,10 @@ NEARBY = {
 _POSTAL = re.compile(r"(?:,\s*|\s)([A-Z]{2})\b")
 
 
-def extract_state(text):
-    """The only state named in text, or None when there is not exactly one."""
+def states_named(text):
+    """Every state name or postal abbreviation in text."""
     if not text:
-        return None
+        return set()
     found = set()
     masked = text
     for name, abbr in STATE_NAMES:
@@ -135,6 +135,32 @@ def extract_state(text):
         abbr = match.group(1)
         if abbr in ABBR:
             found.add(abbr)
+    return found
+
+
+def extract_state(text):
+    """The only state named in text, or None when there is not exactly one."""
+    found = states_named(text)
+    if len(found) == 1:
+        return next(iter(found))
+    return None
+
+
+_LOCATIONS_LINE = re.compile(r"(?im)^\s*locations?\s*:\s*(.+)$")
+
+
+def alternatives_state(text):
+    """State for the similar-employer search.
+
+    One state in the whole posting is that state. A posting that names several
+    states still uses a Locations line when that line names exactly one state.
+    """
+    one = extract_state(text)
+    if one:
+        return one
+    found = set()
+    for match in _LOCATIONS_LINE.finditer(text or ""):
+        found.update(states_named(match.group(1)))
     if len(found) == 1:
         return next(iter(found))
     return None
