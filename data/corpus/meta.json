@@ -89,7 +89,7 @@
     "uscis-weighted-selection-001",
     "uscis-weighted-selection-002"
   ],
-  "embed_tokens_note": "embed_tokens and embed_cost_usd add the 2026-12-05 appends to the original API call. Fee chunks were dropped from the shipped files without a second embed. estimated_tokens and estimated_cost_usd are the estimate from the first embed only.",
+  "embed_tokens_note": "embed_tokens and embed_cost_usd add the 2026-12-05 appends to the original API call. Fee chunks were dropped from the shipped files without a second embed. estimated_tokens and estimated_cost_usd are the estimate from the first embed only. The Gemini matrix is embeddings.gemini.npy. Production vectors are a separate Vertex file (D-112).",
   "added_pages": [
     "sits-stem-cip",
     "uscis-students-employment",

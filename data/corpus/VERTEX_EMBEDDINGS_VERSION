@@ -1,0 +1,11 @@
+# Placeholder. The Vertex vectors are not in git.
+# In Cloud Shell, on this branch, run: bash scripts/embed_corpus_vertex.sh
+# That embeds data/corpus/chunks.jsonl through vertex_ai/gemini-embedding-2 with
+# Application Default Credentials, uploads the file, and prints the SHA-256 and
+# the gsutil command. Replace the four lines below with what it prints.
+# Until then the object is not in the bucket, so cloudbuild.yaml's copy fails,
+# and sha256sum -c would also fail because this hash is not the file's hash.
+object: corpus/embeddings-vertex-PLACEHOLDER.npy
+sha256: 0000000000000000000000000000000000000000000000000000000000000000
+bytes: 0
+route: vertex_ai

@@ -1,9 +1,12 @@
 """Chunk the saved guidance pages and embed them with gemini-embedding-2.
 
 Run after offline/fetch_corpus.py. Refuses to call the API when the price-table
-estimate is over $5. Writes data/corpus/chunks.jsonl, embeddings.npy, and meta.json.
+estimate is over $5. Writes data/corpus/chunks.jsonl, the route's .npy, and meta.json.
+The Gemini route writes embeddings.gemini.npy. The Vertex route is
+scripts/embed_corpus_vertex.sh, which embeds chunks.jsonl and does not rewrite it.
 The app reads those files. It does not run this script.
 """
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -22,6 +25,7 @@ from app.llm import (  # noqa: E402
     model_name,
 )
 from app.rag.corpus_filter import FEE_ONLY_PAGES, citable_chunk  # noqa: E402
+from app.rag.retrieve import EMBEDDING_FILES  # noqa: E402
 from offline.corpus_text import chunk_page, read_page  # noqa: E402
 
 PAGES_DIR = ROOT / "data" / "corpus" / "pages"
@@ -81,13 +85,27 @@ def embed_all(cfg, chunks, batch=BATCH) -> tuple[list, dict]:
     return vectors, totals
 
 
-def write_corpus(chunks, vectors, meta, directory=CORPUS_DIR):
+def write_corpus(chunks, vectors, meta, directory=CORPUS_DIR, route="gemini"):
     directory.mkdir(parents=True, exist_ok=True)
     chunks_path = directory / "chunks.jsonl"
     with open(chunks_path, "w") as handle:
         for chunk in chunks:
             handle.write(json.dumps(chunk, ensure_ascii=False) + "\n")
-    np.save(directory / "embeddings.npy", np.asarray(vectors, dtype=np.float32))
+    name = EMBEDDING_FILES.get(route)
+    if not name:
+        raise RuntimeError(f"no embedding file for route {route}")
+    array = np.asarray(vectors, dtype=np.float32)
+    np.save(directory / name, array)
+    if route == "gemini":
+        raw = (directory / name).read_bytes()
+        stamp = {
+            "route": "gemini",
+            "model": meta.get("embed_model"),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "chunks": len(chunks),
+            "dimensions": int(array.shape[1]) if array.size else 0,
+        }
+        (directory / "embeddings.gemini.json").write_text(json.dumps(stamp, indent=2) + "\n")
     (directory / "meta.json").write_text(json.dumps(meta, indent=2))
 
 
@@ -125,7 +143,7 @@ def run(cfg, directory=CORPUS_DIR, pages_dir=PAGES_DIR):
     )
     vectors, totals = embed_all(cfg, chunks)
     meta = build_meta(pages, chunks, vectors, totals, cfg, model, estimate, projected)
-    write_corpus(chunks, vectors, meta, directory)
+    write_corpus(chunks, vectors, meta, directory, route=(cfg.get("llm") or {}).get("route"))
     return meta
 
 
