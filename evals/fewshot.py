@@ -1,6 +1,6 @@
 """Few-shot pool and the sentence split. Drawn only from data/examples/real_sentences.csv.
 
-Full postings are never few-shot examples. feasibility/planted.csv stays a separate planted set.
+Full postings are never few-shot examples. docs/process/feasibility/planted.csv stays a separate planted set.
 The split is PROPOSED (D-080) until Valentina accepts it.
 """
 import csv
@@ -11,7 +11,7 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PLANTED = ROOT / "feasibility" / "planted.csv"
+PLANTED = ROOT / "docs" / "process" / "feasibility" / "planted.csv"
 SENTENCES = ROOT / "data" / "examples" / "real_sentences.csv"
 POOL_PATH = ROOT / "evals" / "datasets" / "fewshot_pool.proposed.json"
 SETS_PATH = ROOT / "evals" / "datasets" / "fewshot_sets.json"
@@ -30,7 +30,7 @@ NOTE = (
     "PROPOSED (D-080). About two real sentences per label, seed 43. "
     "Sentences from the same posting stay on the pool side, so a sibling of a few-shot "
     "example is not in the sentence eval set. Full postings are eval only. "
-    "feasibility/planted.csv is a separate planted set and is not in this pool."
+    "docs/process/feasibility/planted.csv is a separate planted set and is not in this pool."
 )
 
 
@@ -185,7 +185,7 @@ def build_split(rows: list[dict] | None = None, seed: int = SEED) -> dict:
         "held_out_sibling_ids": sibling_ids,
         "sentence_eval_ids": eval_ids,
         "full_postings": "every file in data/examples/postings is eval only, never few-shot",
-        "planted": "feasibility/planted.csv is scored separately and is not in this pool",
+        "planted": "docs/process/feasibility/planted.csv is scored separately and is not in this pool",
         "per_label": {label: [i for i in pool_ids if by_id[i]["label"] == label] for label in LABELS},
     }
 
@@ -217,7 +217,7 @@ def build_pool(rows: list[dict] | None = None, split: dict | None = None) -> dic
         "waiting_on": "Valentina accepting the split. The sentences are her labels.",
         "source": "data/examples/real_sentences.csv",
         "drawn_from": "about 2 sentences per label, seed 43, grouped so one posting stays on one side",
-        "not_drawn_from": ["data/examples/postings/", "feasibility/planted.csv"],
+        "not_drawn_from": ["data/examples/postings/", "docs/process/feasibility/planted.csv"],
         "note": NOTE,
         "examples": examples,
     }

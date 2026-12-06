@@ -3,7 +3,7 @@
   "decision": "D-080",
   "seed": 43,
   "source": "data/examples/real_sentences.csv",
-  "note": "PROPOSED (D-080). About two real sentences per label, seed 43. Sentences from the same posting stay on the pool side, so a sibling of a few-shot example is not in the sentence eval set. Full postings are eval only. feasibility/planted.csv is a separate planted set and is not in this pool.",
+  "note": "PROPOSED (D-080). About two real sentences per label, seed 43. Sentences from the same posting stay on the pool side, so a sibling of a few-shot example is not in the sentence eval set. Full postings are eval only. docs/process/feasibility/planted.csv is a separate planted set and is not in this pool.",
   "pool_ids": [
     "c043",
     "w009",
@@ -156,7 +156,7 @@
     "w017"
   ],
   "full_postings": "every file in data/examples/postings is eval only, never few-shot",
-  "planted": "feasibility/planted.csv is scored separately and is not in this pool",
+  "planted": "docs/process/feasibility/planted.csv is scored separately and is not in this pool",
   "per_label": {
     "citizenship_or_clearance_required": [
       "c057",

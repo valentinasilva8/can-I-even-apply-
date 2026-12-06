@@ -177,6 +177,31 @@ def test_missing_price_does_not_call_the_model(tiny_db, monkeypatch):
     assert called == []
 
 
+def test_answer_summary_uses_the_low_effort_deadline(monkeypatch):
+    from app.data.text2sql import summarize_rows
+
+    seen = {}
+
+    def fake(cfg, step, messages, response_schema=None, **kwargs):
+        seen["step"] = step
+        seen["schema_name"] = kwargs.get("schema_name")
+        return {
+            "text": json.dumps({"answer": "Acme had 10."}),
+            "input_tokens": 1, "output_tokens": 1, "cost_usd": 0.001,
+        }
+
+    monkeypatch.setattr("app.llm.low_effort_within", fake)
+    cfg = {
+        "llm": {"route": "gemini", "models": {"text2sql": "gemini-3.8-flash"}},
+        "prices": {"gemini-3.8-flash": {"input": 1.50, "output": 7.50}},
+        "gemini": {"api_key": "test"},
+    }
+    text, usage = summarize_rows("Acme", "how many", ["total"], [(10,)], cfg)
+    assert text == "Acme had 10."
+    assert seen == {"step": "text2sql", "schema_name": "followup_sentence"}
+    assert usage["calls"] == 1
+
+
 @pytest.mark.skipif(not REAL_DB.exists(), reason="data/lca.db not built")
 def test_real_db_wrapper_matches_a_direct_count():
     db = ReadOnlyDB(REAL_DB)

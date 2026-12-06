@@ -1,7 +1,7 @@
 """Pull candidate work-authorization sentences out of the feasibility Test 4 postings. No labels.
 
 Usage: python scripts/extract_candidates.py
-Reads feasibility/results/test4_postings_full.jsonl and test4_postings_full_extended.jsonl
+Reads docs/process/feasibility/results/test4_postings_full.jsonl and test4_postings_full_extended.jsonl
 (postings deduplicated by URL) and writes data/examples/candidates_unlabeled.csv with columns
 company,role_title,text,source_url.
 
@@ -16,8 +16,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SOURCES = [ROOT / "feasibility" / "results" / "test4_postings_full.jsonl",
-           ROOT / "feasibility" / "results" / "test4_postings_full_extended.jsonl"]
+SOURCES = [ROOT / "docs" / "process" / "feasibility" / "results" / "test4_postings_full.jsonl",
+           ROOT / "docs" / "process" / "feasibility" / "results" / "test4_postings_full_extended.jsonl"]
 OUT = ROOT / "data" / "examples" / "candidates_unlabeled.csv"
 
 PATTERNS = re.compile(r"""

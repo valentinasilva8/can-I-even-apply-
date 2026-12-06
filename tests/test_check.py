@@ -338,7 +338,13 @@ def test_an_unpriced_check_makes_no_model_call(tiny_db, monkeypatch):
 def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     cfg = _cfg()
     with _client(monkeypatch, tiny_db, cfg) as client:
-        html = client.get("/").text
+        page = client.get("/")
+        html = page.text
+        assert page.headers["cache-control"] == "no-cache"
+        css = client.get("/static/page.css?v=dev")
+        assert css.status_code == 200
+        assert css.headers["content-type"].startswith("text/css")
+        assert css.headers["cache-control"] == "no-cache"
     script = (ROOT / "app" / "static" / "page.js").read_text(encoding="utf-8")
     assert 'fetch("/check"' in script
     assert 'fetch("/ask"' in script
@@ -371,9 +377,17 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert html.index("ask-recruiter") < html.index('id="follow-up"')
     assert "What's an H-1B?" in html
     assert 'class="brand-name">Can I even apply?' in html
-    assert 'href="/static/mark.svg"' in html
+    assert 'href="/static/mark.svg?v=dev"' in html
+    assert 'href="/static/page.css?v=dev"' in html
+    assert 'class="brand" href="/"' in html
+    assert 'width="48"' in html
+    assert '<ul class="how">' in html
+    assert '<ol class="how">' not in html
+    assert "list-style: none" in css.text
+    assert "repeat(3, minmax(0, 1fr))" in css.text
     assert html.index('class="brand"') < html.index('class="wrap"')
-    assert html.index('class="brand"') < html.index('class="site-title"')
+    assert html.index('class="wrap"') < html.index('class="brand-name"')
+    assert html.index('class="brand-name"') < html.index('class="site-title"')
     assert "compare with other companies hiring " in script
     assert '/roles$/i.test(role) ? role : role + " roles"' in script
     assert "compare with another company" not in script
@@ -416,6 +430,18 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     assert 'fetch("/samples/"' in script
     for path in (r.path for r in M.app.routes):
         assert not path.rstrip("/").endswith("z")
+
+
+def test_asset_version_follows_the_build_sha(tiny_db, monkeypatch):
+    monkeypatch.setenv("ASSET_VERSION", "abc123def")
+    cfg = _cfg()
+    with _client(monkeypatch, tiny_db, cfg) as client:
+        html = client.get("/").text
+        css = client.get("/static/page.css?v=abc123def")
+    assert 'href="/static/page.css?v=abc123def"' in html
+    assert 'src="/static/page.js?v=abc123def"' in html
+    assert css.status_code == 200
+    assert css.headers["cache-control"] == "public, max-age=31536000, immutable"
 
 
 def _events(response):

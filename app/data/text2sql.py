@@ -493,10 +493,10 @@ def summarize_rows(employer, question, columns, rows, cfg):
     from app.llm import ModelNoResponse
     from app import llm
     try:
-        resp = llm.resilient_complete(
+        resp = llm.low_effort_within(
             cfg, "text2sql",
             [{"role": "system", "content": _SUMMARY_SYSTEM}, {"role": "user", "content": user}],
-            reasoning_effort="low", response_schema=SUMMARY_SCHEMA, schema_name="followup_sentence",
+            response_schema=SUMMARY_SCHEMA, schema_name="followup_sentence",
         )
     except ModelNoResponse:
         return "", None

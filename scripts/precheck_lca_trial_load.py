@@ -28,7 +28,7 @@ OUT = os.path.join(ROOT, "results", "precheck_lca_values.json")
 # Older header spellings mapped to the FY2026 spelling.
 RENAMES = {"H-1B_DEPENDENT": "H_1B_DEPENDENT"}
 
-# Same column set as the feasibility loader (feasibility/load_lca.py).
+# Same column set as the feasibility loader (docs/process/feasibility/load_lca.py).
 KEEP = [
     "CASE_NUMBER", "CASE_STATUS", "RECEIVED_DATE", "DECISION_DATE", "VISA_CLASS",
     "JOB_TITLE", "SOC_CODE", "SOC_TITLE", "FULL_TIME_POSITION", "BEGIN_DATE", "END_DATE",

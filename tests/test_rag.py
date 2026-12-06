@@ -282,6 +282,49 @@ def test_vertex_query_refuses_a_gemini_corpus_file(tmp_path):
         load_index(tmp_path, route="vertex_ai")
 
 
+def test_low_effort_retry_stays_inside_58_seconds(monkeypatch):
+    from app.llm import ModelNoResponse, low_effort_within
+
+    calls = []
+    clock = {"t": 0.0}
+    monkeypatch.setattr("app.llm.time.perf_counter", lambda: clock["t"])
+
+    def fake_complete(cfg, step, messages, reasoning_effort=None, response_schema=None, **kwargs):
+        calls.append((reasoning_effort, kwargs.get("timeout_seconds"), clock["t"]))
+        clock["t"] += kwargs["timeout_seconds"]
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr("app.llm.complete", fake_complete)
+    with pytest.raises(ModelNoResponse):
+        low_effort_within({}, "guidance", [{"role": "user", "content": "q"}], response_schema={})
+    assert calls == [("low", 30.0, 0.0), ("low", 28.0, 30.0)]
+
+
+def test_explain_uses_a_30_second_call_inside_58_seconds(monkeypatch):
+    seen = {}
+
+    def fake(cfg, step, messages, response_schema=None, **kwargs):
+        seen["step"] = step
+        seen.update(kwargs)
+        return {
+            "text": json.dumps({"claims": []}),
+            "input_tokens": 1, "output_tokens": 1, "cost_usd": 0.0,
+            "latency_s": 0.1, "model": "m",
+        }
+
+    monkeypatch.setattr("app.llm.low_effort_within", fake)
+    cfg = {
+        "llm": {"route": "gemini", "models": {"guidance": "gemini-3.8-flash"}},
+        "prices": {"gemini-3.8-flash": {"input": 1.50, "output": 7.50}},
+        "gemini": {"api_key": "test"},
+    }
+    explain("OPT", "silent", "internship", _chunks(), cfg=cfg)
+    assert seen["step"] == "guidance"
+    assert seen["per_call"] == 30
+    assert seen["deadline_s"] == 58.0
+    assert seen["schema_name"] == "guidance"
+
+
 def test_vertex_embeddings_version_records_the_uploaded_object():
     text = (ROOT / "data" / "corpus" / "VERTEX_EMBEDDINGS_VERSION").read_text()
     assert "route: vertex_ai" in text

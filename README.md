@@ -1,74 +1,80 @@
 # Can I even apply?
 
-An F-1 student pastes a job posting and picks CPT, OPT, or STEM OPT. The page says whether that posting lets them apply, quotes the line it used, and, when the posting is not closed, shows the employer's certified H-1B filings.
+Most job postings never say whether they hire international students. F-1 students apply anyway and find out later. Paste a posting, pick CPT, OPT, or STEM OPT, and this agent tells you whether the posting rules you in or out, quotes the exact line, and shows what the company has actually done with H-1B visas.
 
-Live app: https://can-i-apply-jq4klbcf7q-ue.a.run.app
+**Live app:** https://can-i-apply-jq4klbcf7q-ue.a.run.app · about 10 seconds per check (longer after the site has been idle)
+Not legal advice. Confirm with your school's DSO. Design, evaluation, cost, and risks: [DESIGN.md](DESIGN.md). [Decision log](docs/process/DECISIONS.md).
 
-A check calls the model and usually finishes in about 10 seconds, longer on the first check after the site is idle. The status line under the form shows the server's limit message when a check is refused.
+## What it does
 
-## 1. Closed posting, via Try one
+| You get | How |
+|---|---|
+| A verdict: Open, Open with risk, Closed, Not mentioned, or Unclear | A keyword pre-scan plus three parallel model readings. If they disagree, a high-effort rerun; if still unclear, the answer is Unclear, never a guess. Only the employer's own words can close a posting. |
+| The exact line that decided it | Every verdict quotes its evidence from the posting. |
+| The company's H-1B record | 4 years of Department of Labor filings ([2,073,208 certified rows](results/build_fy2023-2026-v2.json), FY2023 to FY2026): filings per year, entry-level share against all sponsors, rank for your role and state, and similar companies that do sponsor when a posting is closed. |
+| Answers to follow-up questions | A router sends each question to employer data (model-written SQL), market comparisons (fixed aggregate query), official rules (retrieval with citations), or a polite refusal. |
 
-1. Open https://can-i-apply-jq4klbcf7q-ue.a.run.app
-2. Under the posting box, next to **Try one**, click **Closed**. The box fills with the Space Dynamics Laboratory summer intern posting, and **CPT** stays selected. This step only fills the box.
-3. Click **Check this posting**.
+```mermaid
+flowchart LR
+  P[Posting + CPT/OPT/STEM OPT] --> S[Keyword pre-scan]
+  S --> F[3 parallel readings, low effort]
+  F -->|disagree| H[High-effort rerun]
+  F --> V[Verdict rules]
+  H --> V
+  V -->|Closed| A[Alternatives that sponsor]
+  V -->|otherwise| D[H-1B history + charts]
+  V --> R[Official rules, cited]
+  D --> Q[Follow-up router]
+  Q --> T[Text2SQL on employer data]
+  Q --> M[Market comparison]
+  Q --> G[Rules RAG]
+```
 
-You should see:
+**Under the hood:** Gemini Flash on Vertex AI for reading and SQL, gemini-embedding-2 for retrieval over [27 official pages](data/corpus/meta.json) ([258 passages](data/corpus/chunks.jsonl)), a read-only SQLite copy of the filings, Vega-Lite charts, FastAPI on Cloud Run with a smoke test that must pass before any deploy gets traffic. Those pages are USCIS, DHS Study in the States, ICE, the Department of Labor, the eCFR student rule, and one Federal Register proclamation.
 
-- A stamp that reads **Closed**, and the headline **This posting rules you out.**
-- The line **Space Dynamics Laboratory · CPT** and the role **Summer Intern - Machine Learning and Large Language Models**.
-- The sentence **This posting requires US citizenship or a clearance, so it is closed for a student on CPT.**
-- A quote that includes **Must be a U.S. citizen with the ability to obtain and maintain a U.S. Government security clearance**, captioned **From the employer's text**.
-- No yearly filing history and no wage-level chart. The "A question to ask the recruiter" block stays hidden.
-- Under **Rules for CPT**, the line **This posting is closed, so official guidance is not retrieved.**
+**How well it works:** [16 of 16](https://github.com/valentinasilva8/can-I-even-apply-/pull/25) correct verdicts on postings it had never seen, after Pfizer's gold label was corrected to a mandatory citizenship line (the scored run recorded 15 of 16 before that correction), and 0 cases of telling a student they could apply when they couldn't ([evals/results.md](evals/results.md)). About $0.02 and 6.4 seconds per check ([open](data/demo_cards/open.json), [open with risk](data/demo_cards/open_with_risk.json), [closed](data/demo_cards/closed.json), [not mentioned](data/demo_cards/not_mentioned.json)).
 
-## 2. Open with risk, via Try one
+## Try it: three tasks
 
-1. On the same page, next to **Try one**, click **With a risk**. The box fills with the Grainger data science intern posting, and **CPT** is selected. This step only fills the box.
-2. Click **Check this posting**.
+**1. A posting that rules you out.** Next to **Try one**, click **Closed**, then **Check this posting**.
+You should see a **Closed** stamp, **This posting rules you out.**, and the quote **Must be a U.S. citizen with the ability to obtain and maintain a U.S. Government security clearance**. No history is shown: the posting already decided.
 
-You should see:
+**2. Open, with a risk.** Click **With a risk** (Grainger, CPT), then **Check this posting**.
+You should see an **Open with risk** stamp, the quote **US work authorization required**, Grainger's H-1B history in plain words with how it compares to other sponsors, two bar charts, and a question to ask the recruiter.
 
-- A stamp that reads **Open** / **with risk**, and the headline **You can apply, with a risk.**
-- Grainger, the situation CPT, and a role line for the data science internship.
-- A sentence that CPT can cover this internship because it is work authorization, and that the posting does not say whether the employer sponsors.
-- The quote **US work authorization required**, captioned **From a job-board field, not the employer's text.**
-- A recruiter question asking whether they will sponsor an H-1B after this role.
-- A history paragraph about Grainger's certified H-1B filings over the years in the database, including how small the entry-level share is. After the baseline lookup returns, that paragraph can add how Grainger compares with other sponsors.
-- Two bar charts: certified filings by fiscal year, and filings by wage level. **See the numbers** opens the yearly table.
-- Under **Ask a follow-up**, suggested questions, including one about Grainger's entry-level H-1B filings.
+**3. Follow-ups on the Grainger card.** Type each under **Ask a follow-up** and press Enter.
 
-## 3. Two follow-ups on the Grainger card
+| Ask | You should see |
+|---|---|
+| `How does Grainger compare with other companies hiring data roles in Illinois?` | Grainger's rank among data-role sponsors in Illinois, its entry-level share against the group, and a chart with Grainger highlighted. |
+| `How many entry-level H-1Bs did Grainger file each year?` | The count per year, FY2023 to FY2026, a bar chart, and the SQL under **See the query**. |
+| `If my H-1B is selected while I'm on OPT, can I keep working after my OPT ends?` | Yes, under cap-gap: F-1 status and work authorization continue when a cap-subject H-1B petition is pending or approved. Each claim links to an official page (USCIS or the eCFR). |
 
-Stay on the card from task 2. Type each question into **Ask a follow-up** and press Enter. A suggested question calls the same path.
+To check all three at once: `python scripts/readme_smoke.py`
 
-1. `How many entry-level H-1Bs did Grainger file each year?`
+## Concepts, where they live, and the test that proves it
 
-You should see a plain-words answer that states how many entry-level H-1Bs Grainger filed, with the count in each year from FY2023 to FY2026, including a year with none. The chart is bars for those four years, titled in plain words. A collapsed **See the query** block holds the SQL.
-
-2. `How many days of unemployment are allowed on OPT?`
-
-You should see an answer that the limit is 90 days, then the cited sentences, each with a source link and a fetch date. Those sentences are taken from the official pages the app retrieved.
-
-## Where the concepts live
-
-| Concept | File | Function |
+| Concept | Code | Proof |
 |---|---|---|
-| Structured output | `app/llm.py` | `complete` |
-| Guardrails | `app/guardrails.py`, `app/pipeline/verdict.py` | `wrap_untrusted`, `combine`, `_clamp` |
-| Dynamic reasoning effort | `app/pipeline/consistency.py` | `fanout_with_escalation` |
-| Offline eval suite | `evals/run_evals.py` | `run` |
-| Semantic RAG | `app/rag/retrieve.py` | `retrieve` |
-| Text2SQL | `app/data/text2sql.py` | `answer_question` |
-| Permissions on data access | `app/data/db.py` | `connect` |
-| Generating charts | `app/charts.py` | `followup_chart` |
-| Parallel fan-out | `app/pipeline/consistency.py` | `fanout` |
-| Router pattern | `app/pipeline/ask_route.py` | `choose_route`. A comparison question is a fixed query chosen by the router, not model-written SQL |
+| Structured output | `app/llm.py` `complete` | `tests/test_classifier.py::test_cost_uses_the_config_price_table` |
+| Guardrails | `app/guardrails.py`, `app/pipeline/verdict.py` `combine` | `tests/test_classifier.py::test_run_indexes_are_different_subsets_of_the_pool`, `tests/test_verdict.py::test_hard_block_agreement_on_employer_text_is_closed` |
+| Dynamic reasoning effort | `app/pipeline/consistency.py` `fanout_with_escalation` | `tests/test_consistency.py::test_only_the_outlier_is_rerun_at_high_effort` |
+| Parallel fan-out | `app/pipeline/consistency.py` `fanout` | `tests/test_consistency.py::test_fanout_runs_three_indexes_together` |
+| Semantic RAG | `app/rag/retrieve.py` `retrieve` | `tests/test_rag.py::test_search_returns_the_nearest_chunk_with_citation_fields` |
+| Text2SQL | `app/data/text2sql.py` `answer_question` | `tests/test_text2sql.py::test_answer_builds_a_bar_and_adds_the_lottery_note_for_entry_level` |
+| Permissions on data access | `app/data/db.py` `connect` (read-only, authorizer, private columns blocked) | `tests/test_permissions.py::test_denied` |
+| Generating charts | `app/charts.py` | `tests/test_charts.py::test_followup_fiscal_year_fills_every_year_and_uses_bars` |
+| Router pattern | `app/pipeline/ask_route.py` `choose_route` | `tests/test_ask_route.py::test_unmatched_question_uses_one_structured_call` |
+| Offline eval suite | `evals/run_evals.py`, `evals/run_unseen.py` | [evals/results.md](evals/results.md) (run `20261203T234029Z-full`) |
 
-`complete` sends a strict JSON schema. The classifier, the ask router, and Text2SQL pass their schemas into it. `wrap_untrusted` marks the posting as data the model must not obey. `check_citations` in the same file drops a guidance claim that does not match a retrieved chunk. `combine` turns a disagreement between the pre-scan and the classifier, or between the three classifier runs, into UNCLEAR. `_clamp` keeps a hard block from becoming OPEN, and it turns a CLOSED verdict into UNCLEAR unless the evidence is employer text. `fanout_with_escalation` starts the three classifier runs at low effort and reruns only a disagreement at high effort. `run` scores a fixed posting set and writes `evals/runs/` plus `evals/results.md`. `retrieve` embeds the query and ranks corpus chunks by similarity. `answer_question` turns one follow-up into a single checked `SELECT`. `connect` opens the database read-only and installs an authorizer that allows only whitelisted reads and denies `employer_fein`. `followup_chart` builds a Vega-Lite bar or line from the model's choice and rejects any other mark. The history charts on a card are `trend_chart` and `wage_chart` in the same file. `fanout` runs classifier indexes 0, 1, and 2 with `asyncio.gather`. `choose_route` sends a follow-up to employer SQL, market SQL, official rules, or a refusal. When the question is how one company compares with other companies hiring a role family in a state, it chooses `answer_comparison` in `app/data/compare.py` instead. That one is a fixed query on the market aggregates, grouped by employer for that role family and state, not model-written SQL. `plan_route` in `app/pipeline/router.py` is the separate code router that decides which sections a check card includes.
+## Limits
 
-## Run locally / run evals
+- **An LCA is not a hire.** The data counts certified Labor Condition Applications, an early step before an H-1B petition. Companies file some that never become petitions, so counts overstate actual H-1B hires.
+- **Filings show the past, not your odds.** A filing history doesn't mean the company will sponsor you, and OPT and CPT hires don't appear in this data at all.
+- **The latest year may be partial.** Filings run through [September 30, 2026](results/precheck_lca_values.json); a low FY2026 count can mean "not yet."
+- **Job-board badges are weaker evidence** than the employer's own words. They can open a posting but never close one.
 
-From the repo root, with Python 3.12:
+## Run it locally
 
 ```
 pip install -r requirements-dev.txt
@@ -76,13 +82,4 @@ python -m pytest
 uvicorn app.main:app --host 127.0.0.1 --port 8080
 ```
 
-The server opens `data/lca.db`, which is not in git. Cloud Build copies it into the image. A local `config.yaml` (gitignored) holds the Gemini key for dev and evals. With no local file, the app loads `config.prod.yaml` and calls Vertex.
-
-Evals, from the repo root:
-
-```
-python -m evals.run_evals --estimate
-python -m evals.run_phase3 --estimate
-```
-
-`--estimate` prints a cost and does not call the model. `--dry-run` and `--full` on `python -m evals.run_evals` do call the model and need the local config. Reports land in `evals/runs/` and `evals/results.md`.
+`data/lca.db` is not in git; Cloud Build copies it into the image. Locally, a gitignored `config.yaml` holds the Gemini key; without it the app uses `config.prod.yaml` and Vertex AI. Evals: `python -m evals.run_evals --estimate` prints the cost without calling the model; `--full` runs it.
