@@ -184,6 +184,62 @@
       "fetch_date": "2026-12-05",
       "chars": 3935,
       "truncated": false
+    },
+    {
+      "id": "uscis-cap-gap",
+      "url": "https://www.uscis.gov/working-in-the-united-states/temporary-workers/h-1b-specialty-occupations/extension-of-post-completion-optional-practical-training-opt-and-f-1-status-for-eligible-students",
+      "title": "Extension of Post Completion Optional Practical Training (OPT) and F-1 Status for Eligible Students under the H-1B Cap-Gap Regulations | USCIS",
+      "fetch_date": "2026-12-05",
+      "chars": 13076,
+      "truncated": false
+    },
+    {
+      "id": "sits-opt-unemployment",
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/unemployment-counter",
+      "title": "Unemployment Counter | Study in the States",
+      "fetch_date": "2026-12-05",
+      "chars": 2550,
+      "truncated": false
+    },
+    {
+      "id": "sits-opt-reporting",
+      "url": "https://studyinthestates.dhs.gov/sevis-help-hub/student-records/fm-student-employment/f-1-add-edit-delete-optional-practical",
+      "title": "F-1 Add, Edit, Delete Optional Practical Training (OPT) Employer | Study in the States",
+      "fetch_date": "2026-12-05",
+      "chars": 11471,
+      "truncated": false
+    },
+    {
+      "id": "sits-stem-reporting",
+      "url": "https://studyinthestates.dhs.gov/stem-opt-hub/for-students/students-stem-opt-reporting-requirements",
+      "title": "Students: STEM OPT Reporting Requirements | Study in the States",
+      "fetch_date": "2026-12-05",
+      "chars": 6970,
+      "truncated": false
+    },
+    {
+      "id": "sits-stem-employer-reporting",
+      "url": "https://studyinthestates.dhs.gov/stem-opt-hub/for-employers/employers-stem-opt-reporting-requirements",
+      "title": "Employers: STEM OPT Reporting Requirements | Study in the States",
+      "fetch_date": "2026-12-05",
+      "chars": 4890,
+      "truncated": false
+    },
+    {
+      "id": "everify-stem-opt",
+      "url": "https://www.e-verify.gov/faq/am-i-required-to-participate-in-e-verify-in-order-to-hire-f-1-students-who-seek-a-stem-opt",
+      "title": "Am I required to participate in E-Verify in order to hire F-1 students who seek a STEM OPT extension? | E-Verify",
+      "fetch_date": "2026-12-05",
+      "chars": 1735,
+      "truncated": false
+    },
+    {
+      "id": "cfr-214-2-f",
+      "url": "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/subpart-A/section-214.2#p-214.2(f)",
+      "title": "8 CFR 214.2(f) Students | eCFR",
+      "fetch_date": "2026-12-05",
+      "chars": 84033,
+      "truncated": false
     }
   ],
   "skipped": [
@@ -208,5 +264,5 @@
       "reason": "HTTP 403"
     }
   ],
-  "pages": 23
+  "pages": 30
 }
