@@ -2,6 +2,7 @@
 
 employer: SQL limited to the matched employer.
 market: SQL over every certified H-1B filing.
+compare: a fixed aggregate for one role family in one state. Not model-written SQL.
 rules: official guidance, no SQL.
 out_of_scope: a fixed refusal, no SQL and no retrieval.
 
@@ -18,7 +19,7 @@ log = logging.getLogger(__name__)
 OUT_OF_SCOPE_TEXT = "I can answer questions about H-1B filings and F-1 work rules."
 
 # Public route names on the response. The model uses the longer SQL names.
-PUBLIC_ROUTES = ("employer", "market", "rules", "out_of_scope")
+PUBLIC_ROUTES = ("employer", "market", "rules", "out_of_scope", "compare")
 MODEL_ROUTES = ("employer_sql", "market_sql", "rules", "out_of_scope")
 MODEL_TO_PUBLIC = {
     "employer_sql": "employer",
@@ -111,8 +112,51 @@ def _normalized(question: str) -> str:
     return " ".join((question or "").lower().split())
 
 
+_COMPARE = re.compile(
+    r"\bcompare with other companies hiring (.+) in (.+?)\s*\??$",
+    re.IGNORECASE,
+)
+
+
+def _family_label(middle: str) -> str:
+    """The role-family label inside the hiring phrase.
+
+    The page says "hiring data roles in Illinois" when the label already ends in
+    "roles", and "hiring accountants and auditors roles in New York" otherwise.
+    """
+    from app.data.roles import ROLE_FAMILIES
+
+    labels = {fam["label"].lower(): fam["label"] for fam in ROLE_FAMILIES}
+    key = " ".join(middle.lower().split())
+    if key in labels:
+        return labels[key]
+    if key.endswith(" roles"):
+        shorter = key[: -len(" roles")].strip()
+        if shorter in labels:
+            return labels[shorter]
+    return " ".join(middle.split())
+
+
+def parse_comparison(question: str):
+    """The suggested comparison question: a role-family label and a state name."""
+    match = _COMPARE.search(" ".join((question or "").split()))
+    if not match:
+        return None
+    role = _family_label(match.group(1))
+    state = match.group(2).strip(" ?.!")
+    if not role or not state:
+        return None
+    return {"role": role, "state": state}
+
+
 def keyword_route(question: str):
-    """market or rules when exactly one phrase list matches. None when that is not confident."""
+    """market or rules when exactly one phrase list matches. None when that is not confident.
+
+    A comparison question also contains 'other companies', which would be market.
+    The more specific pattern wins, and it never asks the model to write SQL.
+    """
+    if parse_comparison(question):
+        return "compare"
     text = _normalized(question)
     market = any(phrase in text for phrase in _MARKET)
     rules = any(phrase in text for phrase in _RULES)

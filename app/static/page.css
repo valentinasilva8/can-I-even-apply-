@@ -45,10 +45,32 @@ a:hover { color: var(--teal); }
 .wrap {
   width: min(1040px, 100%);
   margin: 0 auto;
-  padding: 48px 48px 64px;
+  /* The corner lockup is 36px tall at 24px from the top. The column starts below it. */
+  padding: 76px 48px 64px;
 }
 
 .prose { max-width: 68ch; }
+
+.brand {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  z-index: 2;
+}
+
+.brand-mark { display: block; width: 36px; height: 36px; flex: none; }
+
+.brand-name {
+  font-family: "Newsreader", "Iowan Old Style", Palatino, serif;
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--ink);
+}
 
 .site-title {
   margin: 0;
@@ -79,6 +101,39 @@ a:hover { color: var(--teal); }
   font-size: 16px;
   line-height: 1.45;
   color: var(--graphite);
+}
+
+.how {
+  display: grid;
+  grid-template-columns: 0.8fr 1fr 1.8fr;
+  gap: 28px;
+  width: 100%;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.how li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+}
+
+.how p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.how-num {
+  font-family: var(--mono);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--teal);
 }
 
 .h1b-more { margin: 4px 0 0; }
@@ -181,7 +236,10 @@ textarea:focus,
 .pill span { font-size: 14px; opacity: .8; }
 .pill[aria-pressed="true"] { background: #1E1C19; color: #FBF9F4; border-color: #1E1C19; }
 .pill:focus-visible { outline: 2px solid #2F5D5B; outline-offset: 2px; }
-@media (max-width: 640px) { .pills { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .pills { grid-template-columns: 1fr; }
+  .how { grid-template-columns: 1fr; }
+}
 
 .try-one {
   margin: 12px 0 0;
@@ -409,7 +467,29 @@ th { color: var(--graphite); font-size: 13px; line-height: 1.4; }
 
 .alternatives-note { margin-top: 16px; }
 
-.follow-up { max-width: 68ch; }
+.follow-up { max-width: 720px; }
+.follow-answer { margin: 16px 0 0; }
+.follow-query { margin-top: 16px; }
+.follow-query summary {
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--teal);
+  min-height: 44px;
+}
+.follow-sql {
+  margin: 8px 0 0;
+  padding: 12px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.45;
+  background: #FBF9F4;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+}
 .section-title {
   margin: 0 0 16px;
   font-size: 30px;
@@ -455,6 +535,7 @@ th { color: var(--graphite); font-size: 13px; line-height: 1.4; }
   color: var(--graphite);
 }
 .tested a { color: var(--teal); }
+.tested-more { margin-top: 8px; }
 
 .site-footer { margin-top: 64px; color: var(--graphite); font-size: 16px; }
 .site-footer p { margin: 0; }
@@ -496,8 +577,9 @@ th { color: var(--graphite); font-size: 13px; line-height: 1.4; }
 }
 
 @media (max-width: 600px) {
+  .brand { top: 16px; left: 16px; }
   body { font-size: 17px; line-height: 1.55; }
-  .wrap { padding: 20px 20px 40px; }
+  .wrap { padding: 68px 20px 40px; }
   .site-title, .section-title { font-size: 24px; line-height: 1.25; }
   .site-aside, .h1b-more p { font-size: 15px; line-height: 1.45; }
   .role, .rules summary, .chart-title { font-size: 19px; line-height: 1.3; }

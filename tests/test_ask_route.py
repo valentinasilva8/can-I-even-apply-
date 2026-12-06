@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 import app.main as M
 from app.data.text2sql import SqlRejected, execute_market, validate_model_sql
 from app.pipeline.ask_route import (
-    OUT_OF_SCOPE_TEXT, RouteError, choose_route, keyword_route,
+    OUT_OF_SCOPE_TEXT, RouteError, choose_route, keyword_route, parse_comparison,
 )
 from app.rag.ask_rules import answer_rules
 from app.rag.retrieve import CorpusIndex, load_index
@@ -24,6 +24,35 @@ def test_phrase_list_picks_the_route():
     assert keyword_route("What is OPT?") == "rules"
     assert keyword_route("Am I eligible for STEM OPT?") == "rules"
     assert keyword_route("Which employers does USCIS list?") is None
+    assert keyword_route(
+        "How does Grainger compare with other companies hiring data roles in Illinois?"
+    ) == "compare"
+    assert keyword_route("How does Acme compare with other companies?") == "market"
+
+
+def test_comparison_question_parses_the_role_and_state():
+    parsed = parse_comparison(
+        "How does Grainger compare with other companies hiring data roles in Illinois?"
+    )
+    assert parsed == {"role": "data roles", "state": "Illinois"}
+    auditors = parse_comparison(
+        "How does Acme compare with other companies hiring accountants and auditors roles in New York?"
+    )
+    assert auditors == {"role": "accountants and auditors", "state": "New York"}
+    assert parse_comparison("How does Acme compare with other companies?") is None
+
+
+def test_comparison_route_does_not_call_the_model(caplog):
+    def boom(messages):
+        raise AssertionError("model")
+
+    question = "How does Acme compare with other companies hiring data roles in New York?"
+    with caplog.at_level("INFO", logger="app.pipeline.ask_route"):
+        out = choose_route(question, complete_fn=boom)
+    assert out["route"] == "compare"
+    assert out["method"] == "keyword"
+    assert out["usage"]["calls"] == 0
+    assert "route=compare" in caplog.text
 
 
 def test_keyword_match_does_not_call_the_model_and_is_logged(caplog):

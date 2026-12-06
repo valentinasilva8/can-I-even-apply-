@@ -32,13 +32,13 @@ prices:
 
 # Per Cloud Run instance. A call over either limit returns an error and does not call the model.
 ask:
-  max_calls_per_hour: 30
-  daily_cap_usd: 2
+  max_calls_per_hour: 150
+  daily_cap_usd: 10
 
 # Same shape for POST /check. A separate counter from ask.
 check:
-  max_calls_per_hour: 30
-  daily_cap_usd: 2
+  max_calls_per_hour: 150
+  daily_cap_usd: 10
 
 data:
   db_path: data/lca.db

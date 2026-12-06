@@ -425,15 +425,159 @@ function fillRules(card) {
   section.hidden = false;
 }
 
+let askGeneration = 0;
+
+function followSpec(spec) {
+  const mark = spec.mark;
+  const colorEncoding = spec.encoding && spec.encoding.color;
+  const styled = typeof mark === "string"
+    ? (colorEncoding ? { type: mark } : { type: mark, color: "#2F5D5B" })
+    : Object.assign({}, mark || { type: "bar" }, colorEncoding ? {} : { color: (mark && mark.color) || "#2F5D5B" });
+  const count = (spec.data && spec.data.values && spec.data.values.length) || 0;
+  const drawn = Object.assign({}, spec, {
+    width: "container",
+    height: colorEncoding ? Math.max(chartHeight(), count * 36) : chartHeight(),
+    mark: styled,
+  });
+  delete drawn.title;
+  return drawn;
+}
+
+function clearFollowResult() {
+  document.getElementById("follow-answer").textContent = "";
+  document.getElementById("follow-answer").hidden = true;
+  document.getElementById("follow-chart").replaceChildren();
+  const cites = document.getElementById("follow-cites");
+  cites.replaceChildren();
+  cites.hidden = true;
+  const query = document.getElementById("follow-query");
+  query.hidden = true;
+  query.open = false;
+  document.getElementById("follow-sql").textContent = "";
+  document.getElementById("follow-result").hidden = true;
+}
+
+function showFollowError(message) {
+  clearFollowResult();
+  const status = document.getElementById("follow-up-status");
+  status.hidden = false;
+  status.textContent = message || "The model did not respond. Try again.";
+}
+
+function renderFollowCitations(citations) {
+  const host = document.getElementById("follow-cites");
+  host.replaceChildren();
+  if (!citations || !citations.length) {
+    host.hidden = true;
+    return;
+  }
+  host.hidden = false;
+  const list = el("ul", { class: "rules-list" });
+  citations.forEach((cite) => {
+    const item = el("li");
+    const claim = ((cite && cite.quoted_claim) || "").trim();
+    if (claim) item.appendChild(document.createTextNode(claim));
+    if (cite && cite.url) {
+      const tag = el("span", { class: "source-tag" });
+      const when = cite.fetch_date ? " · " + cite.fetch_date : "";
+      const link = el("a", { href: cite.url }, hostLabel(cite.url) + when);
+      link.target = "_blank";
+      link.rel = "noreferrer";
+      tag.appendChild(link);
+      if (claim) item.appendChild(document.createElement("br"));
+      item.appendChild(tag);
+    }
+    list.appendChild(item);
+  });
+  host.appendChild(list);
+}
+
+function renderFollow(payload, gen) {
+  if (gen !== askGeneration) return;
+  if (!payload || payload.ok === false) {
+    showFollowError(payload && payload.error ? payload.error : "The model did not respond. Try again.");
+    return;
+  }
+  const status = document.getElementById("follow-up-status");
+  status.hidden = true;
+  status.textContent = "";
+  const citations = payload.citations || [];
+  const note = (payload.note || "").trim();
+  const joined = citations.map((cite) => ((cite && cite.quoted_claim) || "").trim()).filter(Boolean).join(" ");
+  const answer = document.getElementById("follow-answer");
+  answer.hidden = !note || (citations.length > 0 && note === joined);
+  answer.textContent = note;
+  renderFollowCitations(citations);
+  const chartHost = document.getElementById("follow-chart");
+  chartHost.replaceChildren();
+  const spec = payload.chart && payload.chart.spec;
+  if (spec) {
+    const frame = chartFrame(spec.title || "");
+    chartHost.appendChild(frame.panel);
+    const lottery = ((payload.chart && payload.chart.lottery_note) || "").trim();
+    if (lottery) chartHost.appendChild(el("p", { class: "caption" }, lottery));
+    mountChart(frame.host, followSpec(spec), generation);
+  }
+  const sql = (payload.sql || "").trim();
+  const query = document.getElementById("follow-query");
+  query.hidden = !sql;
+  query.open = false;
+  document.getElementById("follow-sql").textContent = sql;
+  document.getElementById("follow-result").hidden = false;
+}
+
+async function askFollow(question) {
+  const text = (question || "").trim();
+  if (!text) return;
+  document.getElementById("follow-up-note").value = text;
+  const gen = ++askGeneration;
+  clearFollowResult();
+  const status = document.getElementById("follow-up-status");
+  status.hidden = false;
+  status.textContent = "Looking that up.";
+  const employer = (lastCard && lastCard.employer_name) || "";
+  try {
+    const response = await fetch("/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ employer: employer, question: text }),
+    });
+    if (gen !== askGeneration) return;
+    let payload = null;
+    try { payload = await response.json(); } catch (err) { payload = null; }
+    if (!response.ok || !payload || payload.ok === false) {
+      showFollowError(payload && payload.error ? payload.error : "The model did not respond. Try again.");
+      return;
+    }
+    renderFollow(payload, gen);
+  } catch (err) {
+    if (gen !== askGeneration) return;
+    showFollowError("The model did not respond. Try again.");
+  }
+}
+
+function comparisonQuestion(card) {
+  const employer = card.employer_name || "this employer";
+  const history = card.history || {};
+  const role = String(history.role_family || "").trim();
+  const state = String(history.state_name || "").trim();
+  if (role && state) {
+    const hiring = /roles$/i.test(role) ? role : role + " roles";
+    return "How does " + employer + " compare with other companies hiring " + hiring + " in " + state + "?";
+  }
+  return "How does " + employer + " compare with other companies?";
+}
+
 function fillFollow(card) {
   const section = document.getElementById("follow-up");
   const examples = document.getElementById("follow-examples");
   const status = document.getElementById("follow-up-status");
   examples.replaceChildren();
+  clearFollowResult();
   const employer = card.employer_name || "this employer";
   const questions = [
     "How many entry-level H-1Bs did " + employer + " file?",
-    "How does " + employer + " compare with another company?",
+    comparisonQuestion(card),
     "What do the official pages say about " + card.situation + "?",
   ];
   questions.forEach((question, index) => {
@@ -441,8 +585,7 @@ function fillFollow(card) {
     const link = el("a", { href: "#follow-up" }, question);
     link.addEventListener("click", (event) => {
       event.preventDefault();
-      status.hidden = false;
-      status.textContent = "Coming soon.";
+      askFollow(question);
     });
     examples.appendChild(link);
   });
@@ -918,19 +1061,27 @@ document.querySelectorAll(".pill").forEach((pill) => {
 document.querySelectorAll("[data-fill]").forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
+    const error = document.getElementById("form-error");
     fetch("/samples/" + encodeURIComponent(link.dataset.fill)).then((response) => {
       if (!response.ok) return null;
       return response.json();
     }).then((payload) => {
-      if (!payload || !payload.posting) return;
+      if (!payload || !payload.posting) {
+        error.hidden = false;
+        error.textContent = "This example could not be loaded.";
+        return;
+      }
       const box = document.getElementById("posting");
       box.value = payload.posting;
       box.dispatchEvent(new Event("input"));
       document.querySelectorAll(".pill").forEach((pill) => {
         pill.setAttribute("aria-pressed", pill.dataset.situation === payload.situation ? "true" : "false");
       });
-      document.getElementById("form-error").hidden = true;
-    }).catch(() => {});
+      error.hidden = true;
+    }).catch(() => {
+      error.hidden = false;
+      error.textContent = "This example could not be loaded.";
+    });
   });
 });
 
@@ -945,9 +1096,7 @@ document.getElementById("numbers-check").addEventListener("change", () => {
 document.getElementById("follow-up-note").addEventListener("keydown", (event) => {
   if (event.key !== "Enter") return;
   event.preventDefault();
-  const status = document.getElementById("follow-up-status");
-  status.hidden = false;
-  status.textContent = "Coming soon.";
+  askFollow(event.currentTarget.value);
 });
 
 function loadBaseline(card, gen) {

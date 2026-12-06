@@ -18,6 +18,8 @@ COPY evals/__init__.py evals/fewshot.py evals/
 COPY evals/datasets/fewshot_sets.json evals/datasets/fewshot_pool.proposed.json evals/datasets/
 # Saved example cards. The sample buttons read this directory and do not call a model.
 COPY data/demo_cards/ data/demo_cards/
+# Try one reads these files. The page fills the box and does not call a model.
+COPY data/examples/postings/ data/examples/postings/
 # Copied into the build context by cloudbuild.yaml from Cloud Storage; never committed (D-016).
 COPY data/lca.db data/lca.db
 

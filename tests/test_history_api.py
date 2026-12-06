@@ -90,7 +90,13 @@ def test_ask_uses_the_model_result_and_rejects_a_bad_chart(tiny_db, tmp_path, mo
     body = res.json()
     assert body["ok"] is True
     assert [r[1] for r in body["rows"]] == [3, 12]
-    assert body["chart"]["spec"]["mark"] == "line"
+    assert body["chart"]["spec"]["mark"] == "bar"
+    assert [row["fiscal_year"] for row in body["chart"]["spec"]["data"]["values"]] == [
+        "FY2023", "FY2024", "FY2025", "FY2026",
+    ]
+    assert body["note"] == (
+        "Acme filed 15 H-1Bs: 3 in FY2025, 12 in FY2026, and none in FY2023 or FY2024."
+    )
     assert "FY2025 to FY2026" in body["chart"]["fiscal_years"]
     assert blank.status_code == 400
 

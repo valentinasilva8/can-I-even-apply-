@@ -24,8 +24,9 @@ _STATE = re.compile(r"^[A-Z]{2}$")
 
 
 class Baselines:
-    def __init__(self, recent_years, two_year, sorted_counts, level_i, filings, id_by_name, role_index):
+    def __init__(self, recent_years, two_year, sorted_counts, level_i, filings, id_by_name, role_index, all_years=None):
         self.recent_years = list(recent_years)
+        self.all_years = list(all_years if all_years is not None else recent_years)
         self.two_year = two_year
         self.sorted_counts = sorted_counts
         self.sponsors = len(sorted_counts)
@@ -62,14 +63,46 @@ class Baselines:
         if not codes:
             return None, None
         totals = {}
-        for code in codes:
-            for other_id, filings in self.role_index.get((state, code), ()):
-                totals[other_id] = totals.get(other_id, 0) + filings
+        for row in self.role_totals(state, codes):
+            totals[row["family_id"]] = row["filings"]
         mine = totals.get(family_id, 0)
         if mine <= 0:
             return None, None
         better = sum(1 for filings in totals.values() if filings > mine)
         return better + 1, len(totals)
+
+    def role_totals(self, state, soc_codes):
+        """Filings and Level I counts by employer for these SOC codes in one state.
+
+        The index is the startup GROUP BY. This adds those rows up. It does not
+        read individual filings.
+        """
+        if not _STATE.fullmatch(state or ""):
+            return []
+        codes = [code for code in soc_codes if _SOC.fullmatch(code or "")]
+        if not codes:
+            return []
+        names = {family_id: name for name, family_id in self.id_by_name.items()}
+        totals = {}
+        for code in codes:
+            for row in self.role_index.get((state, code), ()):
+                family_id, filings = row[0], row[1]
+                level_i = row[2] if len(row) > 2 else 0
+                slot = totals.setdefault(family_id, [0, 0])
+                slot[0] += int(filings)
+                slot[1] += int(level_i)
+        out = [
+            {
+                "family_id": family_id,
+                "name": names.get(family_id) or "",
+                "filings": filings,
+                "level_i": level_i,
+            }
+            for family_id, (filings, level_i) in totals.items()
+            if filings > 0
+        ]
+        out.sort(key=lambda row: (-row["filings"], row["name"].lower()))
+        return out
 
 
 def _years(db):
@@ -112,7 +145,8 @@ def build_baselines(db):
     id_by_name = {name: family_id for family_id, name in id_rows}
     grouped = db.conn.execute(
         f"""
-        SELECT family_id, worksite_state, soc6, COUNT(*)
+        SELECT family_id, worksite_state, soc6, COUNT(*),
+               COALESCE(SUM(pw_wage_level = 'I'), 0)
         FROM lca
         WHERE visa_class = 'H-1B'
           AND fiscal_year IN ({_marks(len(years))})
@@ -123,6 +157,9 @@ def build_baselines(db):
         years,
     ).fetchall()
     role_index = {}
-    for family_id, state, soc, count in grouped:
-        role_index.setdefault((state, soc), []).append((family_id, count))
-    return Baselines(recent, two_year, sorted(two_year.values()), int(level_i), int(filings), id_by_name, role_index)
+    for family_id, state, soc, count, level_i_count in grouped:
+        role_index.setdefault((state, soc), []).append((family_id, int(count), int(level_i_count)))
+    return Baselines(
+        recent, two_year, sorted(two_year.values()), int(level_i), int(filings),
+        id_by_name, role_index, years,
+    )

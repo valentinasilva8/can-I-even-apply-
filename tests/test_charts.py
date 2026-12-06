@@ -110,16 +110,41 @@ def test_whitelist_rejects_other_marks():
         validate_spec(spec)
 
 
-def test_followup_line_normalizes_fiscal_year_labels():
+def test_followup_fiscal_year_fills_every_year_and_uses_bars():
     chart = followup_chart(
         {"chart": "line", "x": "fiscal_year", "y": "n"},
-        ["fiscal_year", "n"], [(2025, 3), (2026, 12)], "Acme", "FY2025 to FY2026",
+        ["fiscal_year", "n"], [(2025, 3), (2026, 12)], "Acme", "FY2023 to FY2026",
         mentions_entry_level=True,
     )
-    validate_spec(chart["spec"])
-    assert chart["spec"]["mark"] == "line"
-    assert [r["fiscal_year"] for r in chart["spec"]["data"]["values"]] == ["FY2025", "FY2026"]
+    spec = chart["spec"]
+    validate_spec(spec)
+    assert spec["mark"] == "bar"
+    assert [r["fiscal_year"] for r in spec["data"]["values"]] == ["FY2023", "FY2024", "FY2025", "FY2026"]
+    assert [r["n"] for r in spec["data"]["values"]] == [0, 0, 3, 12]
+    assert spec["encoding"]["x"]["title"] == "Fiscal year"
+    assert spec["encoding"]["y"]["title"] == "Entry-level filings"
+    assert spec["title"] == "Entry-level filings by fiscal year"
     assert chart["lottery_note"] == LOTTERY_NOTE
+
+
+def test_followup_wage_axis_uses_plain_words():
+    chart = followup_chart(
+        {"chart": "bar", "x": "pw_wage_level", "y": "filings"},
+        ["pw_wage_level", "filings"], [("I", 12), ("II", 3)], "Acme", "FY2023 to FY2026",
+    )
+    spec = chart["spec"]
+    validate_spec(spec)
+    assert spec["encoding"]["x"]["title"] == "Wage level"
+    assert [row["pw_wage_level"] for row in spec["data"]["values"]] == ["Level I", "Level II"]
+    assert spec["title"] == "Filings by Wage level, FY2023 to FY2026"
+
+
+def test_followup_line_still_requires_a_time_axis_when_there_are_many_points():
+    with pytest.raises(ChartRejected, match="line chart"):
+        followup_chart(
+            {"chart": "line", "x": "state", "y": "n"},
+            ["state", "n"], [(f"S{i}", i) for i in range(5)], "Acme", "FY2026",
+        )
 
 
 def test_no_fein_in_chart_json(tiny_db):
