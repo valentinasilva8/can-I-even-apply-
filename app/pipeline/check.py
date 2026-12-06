@@ -67,12 +67,12 @@ _VEGA = "https://vega.github.io/schema/vega-lite/v5.json"
 PLATFORM_OTHER_NOTE = "This line is a job-board field, not the employer's own description."
 ASK_RECRUITER = {
     CLOSED: "This posting is closed for F-1 students. Confirm that with your DSO before you spend time on an application.",
-    OPEN: "Ask the recruiter to confirm that the sponsorship in this posting covers your timeline.",
-    OPEN_RISK: "Ask the recruiter whether they will sponsor an H-1B after this role.",
-    NOT_MENTIONED: "Ask the recruiter whether they hire students on {situation} and whether they sponsor an H-1B later.",
-    "UNCLEAR": "Ask the recruiter whether this role is open to students on {situation}, and whether they sponsor an H-1B.",
+    OPEN: "Does the sponsorship in this posting cover your timeline?",
+    OPEN_RISK: "Will you sponsor an H-1B after this role?",
+    NOT_MENTIONED: "Do you hire students on {situation}, and will you sponsor an H-1B later?",
+    "UNCLEAR": "Is this role open to students on {situation}, and will you sponsor an H-1B?",
 }
-PLATFORM_ASK = "Ask the recruiter to confirm the Handshake sponsorship badge. It is not in the job description."
+PLATFORM_ASK = "Can you confirm the Handshake sponsorship badge? It is not in the job description."
 
 
 class CheckFailed(RuntimeError):
@@ -266,9 +266,35 @@ def _add_usage(total, source):
         total["cost_usd"] += float(cost)
 
 
+def _step(on_progress, name, **fields):
+    """Tell the page which real stage is starting. No-op when the caller did not ask."""
+    if on_progress is None:
+        return
+    event = {"progress": name}
+    for key, value in fields.items():
+        if value:
+            event[key] = value
+    on_progress(event)
+
+
+def _agreement_meta(clfs, disagree):
+    """What the three readings actually did. Empty when no reading came back."""
+    count = len(clfs or [])
+    if not count:
+        return ""
+    if disagree:
+        return "the readings differ"
+    return f"{count} of {count} agree"
+
+
 def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
-                  embed_fn=None, chooser=None):
-    """Run one check and return a Card. Raises CheckFailed when the card cannot be built."""
+                  embed_fn=None, chooser=None, on_progress=None):
+    """Run one check and return a Card. Raises CheckFailed when the card cannot be built.
+
+    on_progress, when set, is called with reading, asking, filings, and rules as those
+    stages start. filings and rules are skipped when the verdict is CLOSED, because
+    those stages do not run.
+    """
     started = time.perf_counter()
     prepared = prepare_posting(posting)
     if not prepared.strip():
@@ -276,8 +302,10 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
     if situation not in ("CPT", "OPT", "STEM OPT"):
         raise CheckFailed("Pick CPT, OPT, or STEM OPT.")
     note = (student_note or "").strip()
+    _step(on_progress, "reading")
     rule = prescan(prepared)
     app_timeout = app_escalation_timeout_seconds(cfg)
+    _step(on_progress, "asking")
     clfs, _rerun, escalation = fanout_with_escalation(
         cfg, prepared, rule, timeout_seconds=app_timeout,
         low_timeout=CLASSIFIER_CALL_TIMEOUT,
@@ -285,11 +313,17 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
     if clfs and all(clf.timed_out for clf in clfs):
         raise ModelNoResponse()
     disagree = runs_disagree(clfs)
+    _step(on_progress, "asking", meta=_agreement_meta(clfs, disagree))
     picked = _pick(clfs)
     category = _category(rule, picked, disagree)
     query = _employer_query(clfs)
+    _step(on_progress, "matching")
     match = matcher.match(query) if query else {"status": "not_found", "family_id": None, "family_name": None}
     found = match.get("status") == "found"
+    matched = (match.get("family_name") or "").strip() if found else ""
+    if not matched:
+        matched = query or "the employer"
+    _step(on_progress, "matching", label=f"Matching {matched} to its filings")
     role_type = picked.role_type if picked and not picked.parse_error else "unknown"
     verdict = combine(
         rule, None if picked is None or picked.parse_error else picked, situation, "",
@@ -303,10 +337,12 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
     years = db_years(db)
     history = None
     if verdict.verdict != CLOSED and found:
+        _step(on_progress, "filings")
         soc = list(role["soc6"]) if role else None
         history = company_history(db, match.get("family_id"), soc, state, years=years)
         route = with_weak_alternatives(route, history.get("strength"), WEAK)
     elif verdict.verdict != CLOSED:
+        _step(on_progress, "filings")
         history = company_history(db, None, None, state, years=years)
     employer_name = (match.get("family_name") or "").strip() if found else ""
     if not employer_name:
@@ -334,6 +370,8 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
         summary = GUIDANCE_SKIP_SUMMARY
         skip_reason = GUIDANCE_SKIP_REASON
     else:
+        _step(on_progress, "rules")
+
         def _seconds_left():
             return CHECK_DEADLINE_S - (time.perf_counter() - started)
 

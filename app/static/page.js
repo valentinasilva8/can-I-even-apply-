@@ -139,13 +139,9 @@ function shareText(part, whole) {
   return shown + "%";
 }
 
-function sponsorPhrase(baseline) {
-  if (!baseline || baseline.below == null || !baseline.sponsors || !baseline.two_year_filings) {
-    return "an occasional sponsor";
-  }
-  const share = baseline.below / baseline.sponsors;
-  if (share >= 0.99) return "a large sponsor";
-  if (share >= 0.9) return "a regular sponsor";
+function sponsorPhrase(perYear) {
+  if (perYear >= 1000) return "a large sponsor";
+  if (perYear >= 50) return "a regular sponsor";
   return "an occasional sponsor";
 }
 
@@ -182,7 +178,7 @@ function takeawayParagraph(card, baseline) {
     : (shown.text.indexOf("about ") === 0 ? "about " + comma(shown.n) : comma(shown.n))
       + " " + plural(shown.n, "H-1B", "H-1Bs") + " a year";
   let opening = baseline
-    ? name + " is " + sponsorPhrase(baseline) + ", " + amount
+    ? name + " is " + sponsorPhrase(shown.n) + ", " + amount
     : name + " files " + amount;
   const role = (history.role_family || "").trim();
   const stateName = (history.state_name || "").trim();
@@ -198,7 +194,7 @@ function takeawayParagraph(card, baseline) {
   const latestN = Number(latest.level_i || 0);
   const latestBit = latestN === 0
     ? ", and none in FY" + latest.fiscal_year
-    : ", and " + comma(latestN) + " " + plural(latestN, "was", "were") + " in FY" + latest.fiscal_year;
+    : ", and " + comma(latestN) + " " + plural(latestN, "entry-level filing", "entry-level filings") + " in FY" + latest.fiscal_year;
   const lead = belowAll ? "But only " : "";
   return opening + " " + lead + ownShare + " of its filings were entry level" + compared + latestBit + ".";
 }
@@ -456,15 +452,116 @@ function fillFollow(card) {
   section.hidden = false;
 }
 
+const VERDICT_HEADLINES = {
+  "OPEN": "This posting lets you apply.",
+  "OPEN WITH RISK": "You can apply, with a risk.",
+  "CLOSED": "This posting rules you out.",
+  "NOT MENTIONED": "The posting doesn't say.",
+  "UNCLEAR": "The wording doesn't settle it.",
+};
+
+const STAMP_LINES = {
+  "OPEN": ["Open"],
+  "OPEN WITH RISK": ["Open", "with risk"],
+  "CLOSED": ["Closed"],
+  "NOT MENTIONED": ["Not", "mentioned"],
+  "UNCLEAR": ["Unclear"],
+};
+
+function checkedOn(when) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).formatToParts(when || new Date());
+  const pick = (type) => parts.find((part) => part.type === type).value;
+  return "Checked " + pick("month") + " " + pick("day") + ", " + pick("year");
+}
+
+const STATE_NAMES = {
+  AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
+  CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia",
+  FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois",
+  IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana",
+  ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan", MN: "Minnesota",
+  MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska", NV: "Nevada",
+  NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York",
+  NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon",
+  PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota",
+  TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia",
+  WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
+};
+
+const FILING_HISTORY_NOTE = "A filing history isn't a promise to sponsor this role. And OPT and CPT hires don't show up in this data, so a company with no filings may still hire students.";
+
+function recruiterQuestion(card) {
+  const value = ((card && card.ask_recruiter) || "").trim();
+  if (/\?\s*$/.test(value)) return value;
+  if (/Handshake sponsorship badge/i.test(value)) {
+    return "Can you confirm the Handshake sponsorship badge? It is not in the job description.";
+  }
+  const situation = (card && card.situation) || "";
+  if (card && card.verdict === "OPEN") return "Does the sponsorship in this posting cover your timeline?";
+  if (card && card.verdict === "OPEN WITH RISK") return "Will you sponsor an H-1B after this role?";
+  if (card && card.verdict === "NOT MENTIONED") {
+    return "Do you hire students on " + situation + ", and will you sponsor an H-1B later?";
+  }
+  if (card && card.verdict === "UNCLEAR") {
+    return "Is this role open to students on " + situation + ", and will you sponsor an H-1B?";
+  }
+  return value;
+}
+
+function stampSvg(uid, verdict) {
+  const lines = STAMP_LINES[verdict] || ["Unclear"];
+  const spoken = verdict === "OPEN WITH RISK" ? "Open, with risk" : verdict === "NOT MENTIONED" ? "Not mentioned" : lines[0];
+  const center = lines.length === 1
+    ? '<text x="115" y="122" fill="#2F5D5B" stroke="none" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="22" font-weight="500">' + lines[0] + "</text>"
+    : '<text x="115" y="110" fill="#2F5D5B" stroke="none" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="21" font-weight="500">' + lines[0] + "</text>"
+      + '<text x="115" y="134" fill="#2F5D5B" stroke="none" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="500">' + lines[1] + "</text>";
+  return '<svg id="verdict-stamp" class="stamp" role="img" aria-label="Verdict: ' + spoken + '" viewBox="0 0 230 230">'
+    + "<defs>"
+    + '<filter id="' + uid + '-ink" x="-5%" y="-5%" width="110%" height="110%">'
+    + '<feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>'
+    + '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" result="d"/>'
+    + '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 2.15" result="speck"/>'
+    + '<feComposite in="d" in2="speck" operator="in"/>'
+    + "</filter>"
+    + '<path id="' + uid + '-arc-top" d="M 40 115 A 75 75 0 0 1 190 115"/>'
+    + '<path id="' + uid + '-arc-bot" d="M 36 115 A 79 79 0 0 0 194 115"/>'
+    + "</defs>"
+    + '<g filter="url(#' + uid + '-ink)" fill="none" stroke="#2F5D5B" opacity="1">'
+    + '<circle cx="115" cy="115" r="106" stroke-width="5"/>'
+    + '<circle cx="115" cy="115" r="97" stroke-width="1.6"/>'
+    + '<circle cx="115" cy="115" r="58" stroke-width="1.6"/>'
+    + "</g>"
+    + '<g fill="#2F5D5B" stroke="none" opacity="1">'
+    + '<text font-family="IBM Plex Mono, monospace" font-size="13" letter-spacing="2"><textPath href="#' + uid + '-arc-top" startOffset="50%" text-anchor="middle">Can I even apply?</textPath></text>'
+    + '<text font-family="IBM Plex Mono, monospace" font-size="12" letter-spacing="1.5"><textPath href="#' + uid + '-arc-bot" startOffset="50%" text-anchor="middle">' + checkedOn() + "</textPath></text>"
+    + center
+    + "</g></svg>";
+}
+
+function mountStamp(verdict) {
+  const current = document.getElementById("verdict-stamp");
+  const holder = document.createElement("div");
+  holder.innerHTML = stampSvg("s" + generation, verdict);
+  current.replaceWith(holder.firstElementChild);
+}
+
 function renderCard(card, gen) {
   if (!still(gen)) return;
   dropViews();
   lastCard = card;
-  document.getElementById("verdict-word").textContent = verdictWords(card.verdict);
+  mountStamp(card.verdict);
+  document.getElementById("verdict-headline").textContent = VERDICT_HEADLINES[card.verdict] || verdictWords(card.verdict);
   document.getElementById("role-line").textContent = card.role_title || "";
   document.getElementById("employer-line").textContent = (card.employer_name || "") + " · " + (card.situation || "");
   document.getElementById("means").textContent = window.meansFor(card);
-  document.getElementById("ask-recruiter").textContent = card.ask_recruiter || "";
+  const closed = card.verdict === "CLOSED";
+  document.getElementById("ask-block").hidden = closed;
+  if (!closed) document.getElementById("ask-recruiter").textContent = recruiterQuestion(card);
 
   const quote = ((card.evidence && card.evidence.quote) || "").trim();
   const evidence = document.getElementById("evidence");
@@ -492,7 +589,6 @@ function renderCard(card, gen) {
   takeaway.replaceChildren();
   chartRow.replaceChildren();
   more.replaceChildren();
-  const closed = card.verdict === "CLOSED";
   if (!closed && card.history) {
     const paragraph = el("p");
     paragraph.textContent = takeawayParagraph(card, null);
@@ -528,6 +624,7 @@ function renderCard(card, gen) {
   }
 
   const alternatives = document.getElementById("alternatives");
+  const altLead = document.getElementById("alternatives-lead");
   const altChart = document.getElementById("alternatives-chart");
   const altNote = document.getElementById("alternatives-note");
   const altLottery = document.getElementById("alternatives-lottery");
@@ -536,14 +633,19 @@ function renderCard(card, gen) {
     const frame = chartFrame(card.alternatives_chart.spec.title || "");
     altChart.appendChild(frame.panel);
     mountChart(frame.host, alternativesSpec(card.alternatives_chart.spec), gen);
-    altNote.hidden = !(card.alternatives_note || "").trim();
-    altNote.textContent = card.alternatives_note || "";
+    const code = (card.alternatives && card.alternatives[0] && card.alternatives[0].state) || "";
+    const state = STATE_NAMES[code] || code;
+    altLead.hidden = !state;
+    altLead.textContent = state ? "Companies that filed for this role in " + state + "." : "";
+    altNote.hidden = false;
+    altNote.textContent = FILING_HISTORY_NOTE;
     const note = (card.alternatives_chart.spec.description || "").trim();
     altLottery.hidden = !note;
     altLottery.textContent = note;
     alternatives.hidden = false;
   } else {
     alternatives.hidden = true;
+    altLead.hidden = true;
   }
 
   fillFollow(card);
@@ -569,9 +671,59 @@ function showFailure(gen, message) {
   status.textContent = message;
 }
 
+const STEP_ICONS = {
+  done: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><path d="M3 9.5 L7.5 14 L15 4" stroke="#2F5D5B" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  now: '<svg class="dot-now" aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="5" fill="#B4532A"/></svg>',
+  pending: '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18"><circle cx="9" cy="9" r="4.5" stroke="#B9C7C3" stroke-width="1.6" fill="none"/></svg>',
+};
+
+function paintStep(item) {
+  const state = item.dataset.state || "pending";
+  const icon = item.querySelector(".step-icon");
+  if (!icon || icon.dataset.drawn === state) return;
+  icon.innerHTML = STEP_ICONS[state] || STEP_ICONS.pending;
+  icon.dataset.drawn = state;
+}
+
+function resetSteps() {
+  document.querySelectorAll("#loading-steps [data-step]").forEach((item) => {
+    item.dataset.state = "pending";
+    const label = item.querySelector(".step-label");
+    if (label && item.dataset.label) label.textContent = item.dataset.label;
+    const meta = item.querySelector(".meta");
+    if (meta) meta.textContent = "";
+    const icon = item.querySelector(".step-icon");
+    if (icon) icon.dataset.drawn = "";
+    paintStep(item);
+  });
+}
+
+function showStep(name, extra) {
+  const items = [...document.querySelectorAll("#loading-steps [data-step]")];
+  let reached = false;
+  items.forEach((item) => {
+    if (item.dataset.step === name) {
+      item.dataset.state = "now";
+      reached = true;
+      if (extra && extra.label) {
+        const label = item.querySelector(".step-label");
+        if (label) label.textContent = extra.label;
+      }
+      if (extra && extra.meta) {
+        const meta = item.querySelector(".meta");
+        if (meta) meta.textContent = extra.meta;
+      }
+    } else if (!reached && item.dataset.state === "now") {
+      item.dataset.state = "done";
+    }
+    paintStep(item);
+  });
+}
+
 function beginCheck() {
   const gen = ++generation;
   dropViews();
+  resetSteps();
   document.getElementById("page-status").hidden = true;
   document.getElementById("verdict-sheet").hidden = true;
   document.getElementById("takeaway-section").hidden = true;
@@ -587,14 +739,53 @@ function beginCheck() {
   return gen;
 }
 
+async function readEvents(response, gen) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let card = null;
+  let failed = "";
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    if (!still(gen)) return;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    let split = buffer.indexOf("\n\n");
+    while (split >= 0) {
+      const block = buffer.slice(0, split);
+      buffer = buffer.slice(split + 2);
+      const data = block.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+      if (data) {
+        let event = null;
+        try { event = JSON.parse(data); } catch (err) { event = null; }
+        if (event && still(gen)) {
+          if (event.progress) showStep(event.progress, event);
+          if (event.card) card = event.card;
+          if (event.ok === false) failed = event.error || "This check could not be completed.";
+        }
+      }
+      split = buffer.indexOf("\n\n");
+    }
+  }
+  if (!still(gen)) return;
+  if (failed) showFailure(gen, failed);
+  else if (card && card.verdict) renderCard(card, gen);
+  else showFailure(gen, "This check could not be completed.");
+}
+
 async function postCheck(posting, situation, gen) {
   try {
     const response = await fetch("/check", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
       body: JSON.stringify({ posting: posting, situation: situation, student_note: "" }),
     });
     if (!still(gen)) return;
+    const type = response.headers.get("content-type") || "";
+    if (type.indexOf("text/event-stream") !== -1 && response.ok && response.body) {
+      await readEvents(response, gen);
+      return;
+    }
     let payload = null;
     try { payload = await response.json(); } catch (err) { payload = null; }
     if (!still(gen)) return;
@@ -628,7 +819,7 @@ async function loadSaved(name, gen) {
 document.getElementById("check-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const posting = document.getElementById("posting").value.trim();
-  const situation = document.querySelector('input[name="situation"]:checked');
+  const situation = document.querySelector('.pill[aria-pressed="true"]');
   const error = document.getElementById("form-error");
   if (!posting || !situation) {
     error.hidden = false;
@@ -637,7 +828,7 @@ document.getElementById("check-form").addEventListener("submit", (event) => {
   }
   error.hidden = true;
   const gen = beginCheck();
-  postCheck(posting, situation.value, gen);
+  postCheck(posting, situation.dataset.situation, gen);
 });
 
 document.getElementById("loading-cancel").addEventListener("click", () => {
@@ -649,12 +840,97 @@ document.getElementById("loading-cancel").addEventListener("click", () => {
   if (lastCard) renderCard(lastCard, generation);
 });
 
-document.querySelectorAll("[data-sample]").forEach((link) => {
+const SNIPPETS = [
+  "Must be a U.S. citizen with the ability to obtain and maintain a U.S. Government security clearance",
+  "This role is not eligible for visa or immigration sponsorship, now or in the future.",
+  "Eligible for visa sponsorship and open to candidates with OPT/CPT",
+];
+
+function setupGhost() {
+  const box = document.getElementById("posting");
+  const ghost = document.getElementById("paste-ghost");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let index = 0;
+  let timer = null;
+
+  function visible() {
+    return box.value.trim() === "" && document.activeElement !== box;
+  }
+
+  function paint() {
+    ghost.textContent = SNIPPETS[index];
+    ghost.hidden = !visible();
+  }
+
+  function stop() {
+    if (timer != null) {
+      window.clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  function start() {
+    stop();
+    if (reduce.matches || !visible()) return;
+    timer = window.setInterval(() => {
+      if (!visible()) {
+        stop();
+        return;
+      }
+      index = (index + 1) % SNIPPETS.length;
+      paint();
+    }, 3200);
+  }
+
+  box.addEventListener("focus", () => {
+    stop();
+    ghost.hidden = true;
+  });
+  box.addEventListener("blur", paint);
+  box.addEventListener("input", () => {
+    if (box.value.trim()) {
+      stop();
+      ghost.hidden = true;
+    } else {
+      paint();
+    }
+  });
+  reduce.addEventListener("change", () => {
+    if (reduce.matches) stop();
+    else start();
+    paint();
+  });
+  paint();
+  start();
+}
+
+setupGhost();
+resetSteps();
+
+document.querySelectorAll(".pill").forEach((pill) => {
+  pill.addEventListener("click", () => {
+    document.querySelectorAll(".pill").forEach((other) => {
+      other.setAttribute("aria-pressed", other === pill ? "true" : "false");
+    });
+  });
+});
+
+document.querySelectorAll("[data-fill]").forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
-    document.getElementById("form-error").hidden = true;
-    const gen = ++generation;
-    loadSaved(link.dataset.sample, gen);
+    fetch("/samples/" + encodeURIComponent(link.dataset.fill)).then((response) => {
+      if (!response.ok) return null;
+      return response.json();
+    }).then((payload) => {
+      if (!payload || !payload.posting) return;
+      const box = document.getElementById("posting");
+      box.value = payload.posting;
+      box.dispatchEvent(new Event("input"));
+      document.querySelectorAll(".pill").forEach((pill) => {
+        pill.setAttribute("aria-pressed", pill.dataset.situation === payload.situation ? "true" : "false");
+      });
+      document.getElementById("form-error").hidden = true;
+    }).catch(() => {});
   });
 });
 

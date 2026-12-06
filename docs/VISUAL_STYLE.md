@@ -29,11 +29,11 @@ Warm paper and dark ink, one accent, no traffic lights. The verdict is carried b
 | `#D8D1C4` | Rule | Lines: borders, dividers, chart gridlines |
 | `#2F5D5B` | Deep teal | Data: Level I bars and lines in charts, links |
 | `#B9C7C3` | Mist | Data: "other wage levels" and any secondary series in charts |
-| `#B4532A` | Clay | Accent: the "Check this posting" button and the one highlighted phrase in the evidence quote. Nowhere else |
+| `#B4532A` | Clay | Accent: the "Check this posting" button, the one highlighted phrase in the evidence quote, the underline under "what they do", and the dot on the loading step that is running now |
 
 Rules:
 - No gradients anywhere.
-- Clay appears at most twice on a screen: the main button and the highlighted words inside the quoted evidence.
+- Clay appears in four places only: the main button, the highlighted words inside the quoted evidence, the underline under "what they do", and the current loading step.
 - Charts use only Deep teal and Mist, with Rule for gridlines and Graphite for labels.
 - Verdict differences come from wording, not color. Every verdict uses Ink.
 
@@ -41,12 +41,13 @@ Rules:
 
 Two fonts, both free on Google Fonts, both with full Latin support.
 
-- **Newsreader** (serif) for headlines, the verdict, explanations, and body text. Editorial and readable, close in spirit to the NYT without its licensed fonts.
+- **Newsreader** (serif) for headlines, explanations, and body text. Editorial and readable, close in spirit to the NYT without its licensed fonts. The verdict mark is a teal passport stamp set in IBM Plex Mono. The sentence beside it stays in Newsreader.
 - **IBM Plex Mono** for anything quoted from the posting, numbers in tables, SQL, chart labels, source names, and fetch dates. It plays the same role as Stripe's code blocks: the evidence.
 
 | Use | Font | Desktop | Phone | Weight |
 |---|---|---|---|---|
-| Verdict line ("Open, with risk") | Newsreader | 44px / 1.1 | 32px / 1.15 | 600 |
+| Verdict headline | Newsreader | 38px / 1.12 | 38px / 1.12 | 600 |
+| Stamp center ("Open" / "with risk") | IBM Plex Mono | 22px, or 21px over 15px | same | 500 |
 | Section headline | Newsreader | 30px / 1.2 | 24px / 1.25 | 600 |
 | Subheading | Newsreader | 22px / 1.3 | 19px / 1.3 | 500 |
 | Body | Newsreader | 19px / 1.55 | 17px / 1.55 | 400 |
@@ -61,9 +62,11 @@ Two fonts, both free on Google Fonts, both with full Latin support.
 
 **Main button ("Check this posting").** Clay fill, Sheet-colored text, Newsreader 18px 600, 14px by 28px padding, 6px corner radius, no shadow, no icon. Hover darkens Clay by 8%. Disabled state is Rule fill with Graphite text, and the label changes to "Checking…" while a check runs. Every other button is a text button in Ink with an underline on hover.
 
-**The form.** One large paste box on Sheet with a 1px Rule border and a 2px Deep teal border on focus. The placeholder reads like a person: "Paste the whole job posting here, including the 'At a glance' box if there is one." Below it, the situation picker is three side-by-side choices (CPT, OPT, STEM OPT) styled as a single segmented row with an Ink outline, and the selected one filled Ink with Sheet text. No dropdowns, no extra fields. The four saved examples sit under the form as one line of text links, not cards.
+**The intro.** The headline is one sentence, "The posting tells you what they say. Their H-1B filings tell you what they do.", with a hand-drawn Clay underline under "what they do". Under it, one smaller Graphite line: "Most postings never say whether they hire international applicants. When this one doesn't, we show you what the company has actually done." "What's an H-1B?" is a small teal link that expands the explanation. It is closed on arrival.
 
-**The verdict sheet.** One Sheet panel with a 1px Rule border. Inside, in order: the verdict in Newsreader, one sentence on what it means for this student's situation, then the evidence quote in a mono block with a 3px Ink left rule, the deciding words highlighted in Clay. Under the quote, one Graphite mono caption: "From the employer's text" or "From a job-board field, not the employer's text."
+**The form.** The situation picker sits above the paste box. Three pills, CPT, OPT, and STEM OPT, each with the name in IBM Plex Mono and one short line under it: "During your degree", "After you graduate", "The 24-month extension". CPT is selected on arrival. A selected pill is Ink with Sheet text and `aria-pressed="true"`. On a narrow screen the pills stack. The paste box is Sheet with a 1px Rule border and a 2px Deep teal border on focus. While the box is empty and not focused, a Graphite IBM Plex Mono line cycles through three real posting snippets: a citizenship requirement, a "now or in the future" line, and a line that welcomes OPT/CPT. The cycle stops on focus. When the person prefers reduced motion, the first snippet stays still. Under the box, a "Try one" row of three text links (Silent, Closed, Welcoming) fills the box with a saved posting and selects the matching situation. It does not submit.
+
+**The verdict sheet.** One Sheet panel with a 1px Rule border. The header is a row: the text on the left, the stamp on the right. On a narrow screen the stamp moves above the text. The text is the employer and situation in mono, a short headline, then the sentence on what the verdict means. The stamp is teal (`#2F5D5B`) for every verdict: "Can I even apply?" on the top arc, the date of the check on the bottom arc, and the verdict in the center. Two-word verdicts split onto two lines ("Open" / "with risk", "Not" / "mentioned"). The rings keep a displaced edge and a light speckle; the words sit outside that filter so they stay solid. It tilts four degrees and plays one short thump. Reduced motion leaves it still. Then the evidence quote in a mono block with a 3px Ink left rule, the deciding words highlighted in Clay. Under the quote, one Graphite mono caption: "From the employer's text" or "From a job-board field, not the employer's text." A closed card shows other employers there, in place of the recruiter question: a lead-in naming the state, the chart, then the note that a filing history is not a promise and that OPT and CPT hires are missing from the data. Every other verdict shows one actual question to ask the recruiter, in the wording the check writes now ("Will you sponsor…", not "Will they…").
 
 **Chart panels.** Each chart sits in a Sheet panel with its title in Newsreader 22px saying exactly what it counts and which fiscal years. Above the charts, a two- to three-sentence company takeaway in body text. Bars are flat, no rounded tops, horizontal axis labels, gridlines in Rule only on the value axis. The lottery note sits under the chart as a Graphite caption, not a banner.
 
@@ -113,14 +116,14 @@ Flat. Depth comes from the Paper vs Sheet contrast and 1px Rule borders, never f
 - No rows of identical cards. The sample postings are text links, not a card grid.
 - No big numbers used as decoration. A number appears only inside a sentence, table, or chart.
 - No traffic-light colors (red, amber, green) for verdicts.
-- No generated photos of people, no stock photos, no illustrations, no logo mark, no emoji.
+- No generated photos of people, no stock photos, no illustrations, no logo mark, no emoji. The Clay underline and the stamp ring are the two drawn marks.
 - No panels inside panels.
 
 **Don't: how it moves**
 - No confetti or celebration when the verdict is Open.
-- No fake progress bars. While a check runs, show the real steps as they happen ("Reading the posting · Checking three times · Looking up filings").
+- No fake progress bars and no timer that advances on its own. While a check runs, each line waits until that stage actually starts: "Reading the fine print", "Asking three times to be sure", "Matching [the employer] to its filings", "Pulling four years of filings", "Checking the official rules". A finished line gets a teal check. The line in progress gets a Clay dot. A line that has not started stays pending. A closed posting never marks the last two, because those stages do not run.
 - No parallax, scroll-triggered fades, or bouncing elements.
-- No auto-playing anything. Charts appear without animation.
+- No auto-playing anything, except the empty paste box cycling three quoted lines until it is focused, and the stamp's one thump. Neither runs when the person prefers reduced motion. Charts appear without animation.
 
 **Don't: how the copy sounds**
 - No italic one-liners between sections.
@@ -144,7 +147,7 @@ When you change the page:
 - Do not change the meaning of any copy, the verdict wording, the order of the sections, or where any button or link leads. Ask first if a change seems needed.
 - Use only the colors in section 2, in their stated roles, and only the two fonts in section 3.
 - Our words in Newsreader, the posting's words and all data in IBM Plex Mono. Check every new element against that rule.
-- Keep verdict logic, the card schema, and the API untouched. Style changes live in app/templates/ and app/static/ only.
+- Keep verdict logic, the card schema, and the JSON card from POST /check untouched. A request that accepts a stream may also receive progress events for the stages the check actually runs. Everything else on the page lives in app/templates/ and app/static/.
 - Use the saved demo cards to check every state: Open, Open with risk, Closed, Not mentioned, Unclear, a Closed card with alternatives, and a card with no history.
 - At the end, go through section 7 line by line, fix anything that breaks it, and list in the pull request description each rule you checked.
 - Attach screenshots at 1280px and 390px wide.

@@ -1140,3 +1140,14 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Evidence: the D-043 route check, cosine 0.822, 3072 and 3072; `app/rag/retrieve.py`; `scripts/embed_corpus_vertex.sh`; `cloudbuild.yaml`; `data/corpus/VERTEX_EMBEDDINGS_VERSION`.
 - Tradeoff or risk: A production image cannot be built until Valentina runs the script, pastes the printed object name and SHA-256 into `VERTEX_EMBEDDINGS_VERSION`, and commits that file. The `.npy` stays out of git. Local `config.prod.yaml` will not boot until `embeddings.vertex.npy` is present. Dev still boots on the Gemini file.
 - Correction: 2026-12-06. The Vertex rerun is uploaded, and its SHA-256 `db562c7941ba05f17b1e18d682d50a756d4c301e197fbe7e4b65d2de2929ac9e` (3,170,432 bytes) is byte-identical to `data/corpus/embeddings.gemini.npy`. The routes produce the same vectors. The 2026-12-05 cosine 0.822 was `scripts/check_embedding_routes.py` sending all three sentences in one embedding call and hitting the Vertex batch merge. That call does not return one vector per sentence. The text above stays as written.
+
+### D-117: Sponsor size follows the yearly filing count
+- Date: 2026-12-06
+- Status: PROPOSED
+- Supersedes: D-113
+- Numbered D-117 because D-114 and D-115 are already used by pull request #20 and D-116 is the timeout decision.
+- Decision: The takeaway still leads with a size phrase, the yearly volume, and the role-and-state rank when both are known, then the entry-level share compared with all sponsors. The size no longer comes from the two-year percentile in D-113. It uses the same yearly count the sentence prints: a large sponsor at 1,000 or more, a regular sponsor from 50 to 999, and an occasional sponsor under 50. The latest-year clause names the entry-level filings in that year, as in "423 entry-level filings in FY2026", instead of "423 were in FY2026". A year with no entry-level filings still says "none in FY...". An employer that is not in the filings keeps the not-found takeaway and does not get a size phrase.
+- Options considered: keep the top 1% and top 10% cutoffs from D-113; size the company from the exact average instead of the rounded count printed in the sentence.
+- Why: Under D-113 the top 1% starts low enough that Grainger, about 90 H-1Bs a year, and Microsoft, about 8,060 a year, are both called a large sponsor. The rounded yearly count is the number already in the sentence.
+- Evidence: app/static/page.js.
+- Tradeoff or risk: Companies whose printed yearly counts fall in the same band share a word. The percentile is still computed and is not shown.

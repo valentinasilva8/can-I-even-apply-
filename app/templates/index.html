@@ -13,54 +13,71 @@
   <a class="skip" href="#verdict-sheet">Skip to the verdict</a>
   <div class="wrap" id="top">
     <header class="site prose">
-      <h1 class="site-title">Can I even apply?</h1>
-      <p class="site-lead">Paste a job posting and pick the work authorization you'd use for this job, CPT during your degree, OPT after you graduate, or STEM OPT if you have the 24-month STEM extension. The page tells you whether the posting lets you apply and shows the company's history with H-1B visas.</p>
-      <p class="h1b-line">What's an H-1B? It's the work visa most international graduates move to when OPT runs out. The employer has to sponsor it by filing paperwork for you and entering you in a yearly lottery. A company's past H-1B filings show whether it has done that before, and for whom.</p>
+      <h1 class="site-title">The posting tells you what they say. Their H-1B filings tell you <span class="do-mark">what they do<svg class="do-underline" viewBox="0 0 140 14" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 C 16 4, 28 12, 44 7 S 72 3, 90 8 S 118 12, 138 6" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span>.</h1>
+      <p class="site-aside">Most postings never say whether they hire international applicants. When this one doesn't, we show you what the company has actually done.</p>
+      <details class="h1b-more">
+        <summary>What's an H-1B?</summary>
+        <p>It's the work visa most international graduates move to when OPT runs out. The employer has to sponsor it by filing paperwork for you and entering you in a yearly lottery. A company's past H-1B filings show whether it has done that before, and for whom.</p>
+      </details>
     </header>
 
     <form id="check-form" class="sheet form-sheet">
+      <div class="pills" role="group" aria-label="Your situation">
+        <button type="button" class="pill" data-situation="CPT" aria-pressed="true"><b>CPT</b><span>During your degree</span></button>
+        <button type="button" class="pill" data-situation="OPT" aria-pressed="false"><b>OPT</b><span>After you graduate</span></button>
+        <button type="button" class="pill" data-situation="STEM OPT" aria-pressed="false"><b>STEM OPT</b><span>The 24-month extension</span></button>
+      </div>
       <label class="field-label" for="posting">Job posting</label>
-      <textarea id="posting" name="posting" rows="8" required placeholder="Paste the whole job posting here, including the 'At a glance' box if there is one."></textarea>
-      <fieldset class="situation-field">
-        <legend class="field-label">Your situation</legend>
-        <div class="situations">
-          <label class="situation"><input type="radio" name="situation" value="CPT" required> CPT</label>
-          <label class="situation"><input type="radio" name="situation" value="OPT"> OPT</label>
-          <label class="situation"><input type="radio" name="situation" value="STEM OPT"> STEM OPT</label>
-        </div>
-      </fieldset>
+      <div class="paste">
+        <textarea id="posting" name="posting" rows="8" required></textarea>
+        <p id="paste-ghost" class="paste-ghost" aria-hidden="true"></p>
+      </div>
+      <p class="try-one">Try one
+        <a href="/samples/silent" data-fill="silent">Silent</a>
+        <span class="dot" aria-hidden="true">·</span>
+        <a href="/samples/closed" data-fill="closed">Closed</a>
+        <span class="dot" aria-hidden="true">·</span>
+        <a href="/samples/welcoming" data-fill="welcoming">Welcoming</a>
+      </p>
       <p id="form-error" class="form-error" hidden></p>
       <button class="primary" id="check-button" type="submit">Check this posting</button>
     </form>
 
-    <p class="examples">
-      <a href="/demo-cards/open" data-sample="open">Bridge Legal</a>
-      <span class="dot" aria-hidden="true">·</span>
-      <a href="/demo-cards/open_with_risk" data-sample="open_with_risk">Grainger</a>
-      <span class="dot" aria-hidden="true">·</span>
-      <a href="/demo-cards/closed" data-sample="closed">Space Dynamics Laboratory</a>
-      <span class="dot" aria-hidden="true">·</span>
-      <a href="/demo-cards/not_mentioned" data-sample="not_mentioned">Clearwater Analytics</a>
-      <span class="dot" aria-hidden="true">·</span>
-      <a href="/gallery">Saved cards</a>
-    </p>
-
     <p id="page-status" class="page-status" role="status" hidden></p>
 
     <section id="loading" class="loading" hidden>
-      <p id="loading-steps" class="loading-steps">Reading the posting · Checking three times · Looking up filings</p>
+      <ol id="loading-steps" class="steps">
+        <li data-step="reading" data-state="pending"><span class="step-icon"></span><span class="step-label">Reading the fine print</span></li>
+        <li data-step="asking" data-state="pending"><span class="step-icon"></span><span class="step-label">Asking three times to be sure</span><span class="meta"></span></li>
+        <li data-step="matching" data-state="pending" data-label="Matching the employer to its filings"><span class="step-icon"></span><span class="step-label">Matching the employer to its filings</span></li>
+        <li data-step="filings" data-state="pending"><span class="step-icon"></span><span class="step-label">Pulling four years of filings</span></li>
+        <li data-step="rules" data-state="pending"><span class="step-icon"></span><span class="step-label">Checking the official rules</span></li>
+      </ol>
       <button type="button" class="text-button" id="loading-cancel">Cancel</button>
     </section>
 
-    <article id="verdict-sheet" class="sheet verdict-sheet prose" hidden>
-      <h2 id="verdict-word" class="verdict-word"></h2>
+    <article id="verdict-sheet" class="sheet verdict-sheet" hidden>
+      <div class="verdict">
+        <div class="text">
+          <span id="employer-line" class="verdict-kicker"></span>
+          <h3 id="verdict-headline"></h3>
+          <p id="means" class="means"></p>
+        </div>
+        <svg id="verdict-stamp" class="stamp" role="img" viewBox="0 0 230 230" aria-label=""></svg>
+      </div>
       <p class="role" id="role-line"></p>
-      <p class="employer" id="employer-line"></p>
-      <p id="means" class="means"></p>
       <blockquote id="evidence" class="evidence" hidden></blockquote>
       <p id="evidence-caption" class="caption" hidden></p>
-      <h3 class="ask-heading">A question to ask the recruiter</h3>
-      <p id="ask-recruiter"></p>
+      <div id="ask-block">
+        <h3 class="ask-heading">A question to ask the recruiter</h3>
+        <p id="ask-recruiter"></p>
+      </div>
+      <section id="alternatives" class="alternatives" hidden>
+        <p id="alternatives-lead" class="alternatives-lead" hidden></p>
+        <div id="alternatives-chart" class="chart-row chart-row-single"></div>
+        <p id="alternatives-note" class="prose alternatives-note" hidden></p>
+        <p id="alternatives-lottery" class="caption" hidden></p>
+      </section>
     </article>
 
     <section id="takeaway-section" class="takeaway-section" hidden>
@@ -74,12 +91,6 @@
         <span class="switch-label" id="numbers-label">See the numbers</span>
       </label>
       <div id="numbers" class="numbers" hidden></div>
-    </section>
-
-    <section id="alternatives" class="alternatives" hidden>
-      <div id="alternatives-chart" class="chart-row chart-row-single"></div>
-      <p id="alternatives-note" class="prose alternatives-note" hidden></p>
-      <p id="alternatives-lottery" class="caption" hidden></p>
     </section>
 
     <section id="follow-up" class="follow-up" hidden>
