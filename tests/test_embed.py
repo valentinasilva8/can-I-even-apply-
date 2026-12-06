@@ -50,6 +50,56 @@ def test_embed_uses_vertex_route_and_the_price_table(monkeypatch):
     assert result["cost_usd"] == pytest.approx(1000 / 1_000_000 * 0.20)
 
 
+def test_vertex_sends_one_input_when_the_response_has_one_vector(monkeypatch):
+    """gemini-embedding-2 on vertex_ai returns one vector per request, even for several inputs."""
+    import litellm
+
+    calls = []
+
+    def embedding(**kwargs):
+        calls.append(kwargs["input"])
+
+        class Response:
+            data = [{"index": 0, "embedding": [float(len(calls))]}]
+            usage = _Usage()
+
+        return Response()
+
+    monkeypatch.setattr(litellm, "embedding", embedding)
+    result = embed_texts(_vertex_cfg(), ["one", "two", "three"])
+    assert calls == [["one"], ["two"], ["three"]]
+    assert result["vectors"] == [[1.0], [2.0], [3.0]]
+
+
+def test_gemini_still_sends_the_whole_list_in_one_request(monkeypatch):
+    import litellm
+
+    calls = []
+
+    def embedding(**kwargs):
+        calls.append(kwargs["input"])
+
+        class Response:
+            data = [
+                {"index": 0, "embedding": [1.0]},
+                {"index": 1, "embedding": [2.0]},
+                {"index": 2, "embedding": [3.0]},
+            ]
+            usage = _Usage()
+
+        return Response()
+
+    monkeypatch.setattr(litellm, "embedding", embedding)
+    cfg = {
+        "llm": {"route": "gemini", "models": {"embedding": "gemini-embedding-2"}},
+        "gemini": {"api_key": "test-key"},
+        "prices": {"gemini-embedding-2": {"input": 0.20, "output": 0.0}},
+    }
+    result = embed_texts(cfg, ["one", "two", "three"])
+    assert calls == [["one", "two", "three"]]
+    assert result["vectors"] == [[1.0], [2.0], [3.0]]
+
+
 def test_embed_stops_before_the_call_when_the_estimate_is_over_budget(monkeypatch):
     import litellm
 

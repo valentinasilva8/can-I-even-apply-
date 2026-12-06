@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from offline.corpus_text import extract_html, render_page  # noqa: E402
+from offline.corpus_text import extract_ecfr_paragraph, extract_html, render_page  # noqa: E402
 from offline.sources import PAGES, SourceRejected, assert_allowed  # noqa: E402
 
 PAGES_DIR = ROOT / "data" / "corpus" / "pages"
@@ -44,7 +44,13 @@ def download(url: str, timeout=40) -> tuple[str, str]:
         try:
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 final = response.geturl()
-                assert_allowed(final)
+                try:
+                    assert_allowed(final)
+                except SourceRejected as exc:
+                    # A scripted request to eCFR is sent to the Federal Register
+                    # access wall. The next user agent may stay on the allowlist.
+                    last_error = exc
+                    continue
                 charset = response.headers.get_content_charset() or "utf-8"
                 html = response.read().decode(charset, errors="replace")
             return final, html
@@ -104,13 +110,15 @@ def run(pages=None, directory=PAGES_DIR, pause_s=0.4) -> dict:
     fetched_on = fetch_date_et()
     saved, skipped = [], []
     for spec in pages or PAGES:
+        request_url = (spec.get("fetch_url") or spec["url"]).split("#", 1)[0]
         try:
             assert_allowed(spec["url"])
+            assert_allowed(request_url)
         except SourceRejected as exc:
             skipped.append({"id": spec["id"], "url": spec["url"], "reason": str(exc)})
             continue
         try:
-            final, html = download_with_fallback(spec["url"])
+            final, html = download_with_fallback(request_url)
         except SourceRejected as exc:
             skipped.append({"id": spec["id"], "url": spec["url"], "reason": f"redirect rejected: {exc}"})
             continue
@@ -120,7 +128,13 @@ def run(pages=None, directory=PAGES_DIR, pause_s=0.4) -> dict:
         except urllib.error.URLError as exc:
             skipped.append({"id": spec["id"], "url": spec["url"], "reason": f"URL error: {exc.reason}"})
             continue
-        extracted = extract_html(html)
+        if spec.get("paragraph"):
+            extracted = extract_ecfr_paragraph(html, spec["paragraph"])
+            if extracted.get("error"):
+                skipped.append({"id": spec["id"], "url": final, "reason": extracted["error"]})
+                continue
+        else:
+            extracted = extract_html(html)
         reason = accept_page(extracted)
         if reason:
             skipped.append({"id": spec["id"], "url": final, "reason": reason})
@@ -128,7 +142,7 @@ def run(pages=None, directory=PAGES_DIR, pause_s=0.4) -> dict:
         page = {
             "id": spec["id"],
             "source": spec["source"],
-            "url": final,
+            "url": spec["url"] if spec.get("paragraph") else final,
             "title": spec.get("title") or extracted["title"],
             "fetch_date": fetched_on,
             "text": extracted["text"],

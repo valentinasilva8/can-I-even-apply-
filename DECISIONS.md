@@ -1110,3 +1110,32 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: A single litellm timeout was an uncaught 500, and the smoke step exited 127 because that image has no python3. Traffic never moved.
 - Evidence: app/pipeline/consistency.py; app/llm.py; app/schemas/card.py; cloudbuild.yaml; tests/test_check.py.
 - Tradeoff or risk: A card can rest on one returned run. The 503 is a clean error, not a verdict.
+
+### D-110: Add the STEM CIP list and the USCIS students-and-employment page
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: The guidance corpus adds two public pages: the Study in the States list of CIP codes eligible for the STEM OPT extension, and the USCIS students-and-employment page. They were fetched on 2026-12-05 and embedded with gemini-embedding-2 on the gemini route. The four Columbia ISSO pages still return HTTP 403, so they stay out (D-042). D-108 and D-109 are in separate pull requests.
+- Options considered: retry only the ISSO pages; leave the corpus at 18 pages.
+- Why: STEM OPT eligibility and the general student-employment rules were not their own pages. ISSO still requires a login wall.
+- Evidence: offline/sources.py; data/corpus/pages/sits-stem-cip.md; data/corpus/pages/uscis-students-employment.md; data/corpus/meta.json.
+- Tradeoff or risk: The new embeddings were appended. Older chunks keep their previous vectors. A full re-embed was not run. ISSO advice is still absent.
+
+### D-115: Add 8 CFR 214.2(f) and the cap-gap, reporting, and E-Verify pages
+- Date: 2026-12-05
+- Status: PROPOSED
+- Numbered D-115 because main already uses D-111 for the smoke slice.
+- Decision: The guidance corpus adds seven public pages, fetched on 2026-12-05 and embedded with gemini-embedding-2 on the gemini route. Older chunks keep their vectors. The pages are 8 CFR 214.2(f) (the student paragraph only, from the eCFR section 214.2 page), the USCIS cap-gap page, the Study in the States unemployment counter, the Study in the States page for adding or editing an OPT employer, the student and employer STEM OPT reporting pages, and the E-Verify answer that a STEM OPT employer must be enrolled in E-Verify. Paragraph (f) is kept in full, 84,033 characters and 71 chunks. The usual 24,000-character page cap would have stopped before practical training, so that cap is not applied to this paragraph. A script user agent sent to the eCFR page is redirected to unblock.federalregister.gov, a "Federal Register :: Request Access" wall, and that host stays off the allowlist. The browser user agent stays on www.ecfr.gov and returns the section. E-Verify returned the page. The four Columbia ISSO pages were not fetched again and stay out (D-042, D-110). Before this add the embedded corpus was 20 pages, 141 chunks, and 56,246 tokens. After it, 27 pages, 245 chunks, and 87,413 tokens. The new embedding call was 31,167 tokens and $0.006233.
+- Options considered: save all of section 214.2; cut paragraph (f) at 24,000 characters; skip eCFR after the script user agent was redirected.
+- Why: Cap-gap, the unemployment limits, OPT and STEM OPT reporting, the student regulation, and the E-Verify employer rule were not their own pages.
+- Evidence: offline/sources.py; offline/corpus_text.py; data/corpus/pages/cfr-214-2-f.md; data/corpus/pages/uscis-cap-gap.md; data/corpus/pages/sits-opt-unemployment.md; data/corpus/pages/sits-opt-reporting.md; data/corpus/pages/sits-stem-reporting.md; data/corpus/pages/sits-stem-employer-reporting.md; data/corpus/pages/everify-stem-opt.md; data/corpus/meta.json.
+- Tradeoff or risk: Paragraph (f) is 71 of the 245 chunks, so retrieval can surface admission rules as well as practical training. Older vectors were not recomputed. ISSO advice is still absent.
+
+### D-114: Gemini and Vertex embeddings are separate files
+- Date: 2026-12-05
+- Status: PROPOSED
+- Supersedes: the assumption in D-015 and in D-043 item 3 that one embedding file can serve either route. Those entries stay as written. Numbered D-114 because main already used D-112 for the card category and D-113 for the sponsor-size phrase (merge b1cb7e5).
+- Decision: The D-043 check failed. The same three sentences embedded with gemini-embedding-2 at default settings, 3072 dimensions on both routes, had cosine 0.822 between `gemini/` and `vertex_ai/`. That is below the 0.999 bar, so a Vertex query must not search Gemini corpus vectors. Dev and evals keep `data/corpus/embeddings.gemini.npy`, committed, stamped `route: gemini` in `embeddings.gemini.json`. Production uses `embeddings.vertex.npy`, which is not committed. Config route `gemini` reads the Gemini file and route `vertex_ai` reads the Vertex file. The app refuses to start if the file's recorded route is not the query route. `scripts/embed_corpus_vertex.sh` is the Cloud Shell command: Vertex through Application Default Credentials, no API key, the same `embed_texts` call a query uses, then upload to `gs://can-i-apply-data-vt2450/corpus/` under a name that includes the SHA-256. `cloudbuild.yaml` copies that object to `data/corpus/embeddings.vertex.npy` and fails unless the SHA-256 matches `data/corpus/VERTEX_EMBEDDINGS_VERSION`, the same pattern as `DB_VERSION` (D-050). The version file in this pull request is a placeholder (`corpus/embeddings-vertex-PLACEHOLDER.npy`, SHA-256 sixty-four zeros). The copy fails because that object is not in the bucket, and the hash check would fail on any other file.
+- Options considered: re-embed the whole corpus through Vertex and drop the Gemini file; keep one file and accept cosine 0.822.
+- Why: Live retrieval was comparing Vertex query vectors with Gemini corpus vectors. The routes are not interchangeable.
+- Evidence: the D-043 route check, cosine 0.822, 3072 and 3072; `app/rag/retrieve.py`; `scripts/embed_corpus_vertex.sh`; `cloudbuild.yaml`; `data/corpus/VERTEX_EMBEDDINGS_VERSION`.
+- Tradeoff or risk: A production image cannot be built until Valentina runs the script, pastes the printed object name and SHA-256 into `VERTEX_EMBEDDINGS_VERSION`, and commits that file. The `.npy` stays out of git. Local `config.prod.yaml` will not boot until `embeddings.vertex.npy` is present. Dev still boots on the Gemini file.

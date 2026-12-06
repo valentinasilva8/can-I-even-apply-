@@ -24,7 +24,8 @@ DOL LCA Excel files (FY2023 to FY2026)  --offline/build_db.py-->  data/lca.db (r
                                           company families + aliases, drop FEIN after linking (D-019)
 Official guidance pages (USCIS, DHS, ICE; Columbia ISSO only if public, D-042)
                                         --offline/fetch_corpus.py-->  data/corpus/*.md + meta.json (URL, fetch date)
-                                        --offline/embed_corpus.py-->  data/corpus/chunks.jsonl + embeddings.npy
+                                        --offline/embed_corpus.py-->  data/corpus/chunks.jsonl + embeddings.gemini.npy
+                                        --scripts/embed_corpus_vertex.sh-->  embeddings.vertex.npy (Cloud Shell, D-114)
 lca.db  --upload-->  private Cloud Storage bucket  --Cloud Build copies it into the image-->  Cloud Run (D-016)
 ```
 
@@ -125,7 +126,7 @@ can-i-even-apply/
       alternatives.py    similar employers ranking
       text2sql.py        glossary prompt, SQL validator, executor
     rag/
-      retrieve.py        query built from category + situation + role type; cosine search over embeddings.npy; chunks with URL and fetch date
+      retrieve.py        query built from category + situation + role type; cosine search over the .npy for the query route; chunks with URL and fetch date
     charts.py            Vega-Lite specs built from query results
     templates/  static/
   data/
@@ -135,7 +136,7 @@ can-i-even-apply/
     family_overrides.yaml manual family fixes
     examples/            real_sentences.csv (Valentina labels; header only so far), candidates_unlabeled.csv (98 Test 4 sentences, D-063)
       postings/          full postings as .txt (grainger_ds_intern.txt to come from Valentina), sample postings for the 4 buttons
-    corpus/              fetched guidance pages, meta.json, chunks.jsonl, embeddings.npy
+    corpus/              fetched guidance pages, meta.json, chunks.jsonl, embeddings.gemini.npy; embeddings.vertex.npy is copied in by Cloud Build (D-114)
   offline/               build-time only, never imported by app/
     download_lca.sh  lca_rules.py  build_db.py  families.py  package_db.py  fetch_corpus.py  embed_corpus.py
   evals/

@@ -11,4 +11,7 @@ __pycache__/
 .venv/
 data/build/
 data/corpus/raw/
+# Built in Cloud Shell and copied into the image (D-114). Do not commit them.
+data/corpus/embeddings.vertex.npy
+data/corpus/embeddings.vertex.manifest
 raw
