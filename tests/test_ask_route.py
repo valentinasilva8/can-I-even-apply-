@@ -112,27 +112,134 @@ def test_market_query_counts_every_family(tiny_db):
     assert rows[0][1] == 12
 
 
-def test_rules_answer_quotes_a_chunk_and_does_not_write_sql():
-    index = CorpusIndex(
+def _one_chunk_index():
+    return CorpusIndex(
         [{
             "id": "sits-opt-000",
             "page_id": "sits-opt",
             "url": "https://studyinthestates.dhs.gov/opt",
             "title": "OPT",
+            "fetch_date": "2026-12-04",
             "text": "Optional practical training is permission to work in a related job.",
         }],
         np.array([[1.0, 0.0]], dtype=np.float32),
     )
 
-    def embed(texts):
-        return {"vectors": [[1.0, 0.0]], "cost_usd": 0.0, "input_tokens": 4, "output_tokens": 0}
 
-    out = answer_rules("What is OPT?", index, embed)
+def _embed(texts):
+    return {"vectors": [[1.0, 0.0] for _ in texts], "cost_usd": 0.0, "input_tokens": 4, "output_tokens": 0}
+
+
+def test_rules_answer_quotes_a_chunk_and_does_not_write_sql():
+    def complete(messages):
+        return {
+            "text": json.dumps({
+                "claims": [{
+                    "text": "Optional practical training is permission to work in a related job.",
+                    "chunk_id": "sits-opt-000",
+                }],
+            }),
+            "cost_usd": 0.0,
+            "input_tokens": 10,
+            "output_tokens": 8,
+        }
+
+    out = answer_rules("What is OPT?", _one_chunk_index(), _embed, complete_fn=complete)
     assert out["route"] == "rules"
     assert out["sql"] == ""
     assert out["chart"] is None
-    assert out["citations"][0]["url"].startswith("https://studyinthestates.dhs.gov/")
+    cite = out["citations"][0]
+    assert cite["url"].startswith("https://studyinthestates.dhs.gov/")
+    assert cite["chunk_id"] == "sits-opt-000"
     assert "permission to work" in out["note"]
+
+
+def test_rules_answer_rejects_an_uncited_claim_and_says_to_ask_the_dso():
+    def complete(messages):
+        return {
+            "text": json.dumps({
+                "claims": [{"text": "A student may work on the first day.", "chunk_id": "not-a-chunk"}],
+            }),
+            "cost_usd": 0.0,
+            "input_tokens": 10,
+            "output_tokens": 8,
+        }
+
+    out = answer_rules("Can I work tomorrow?", _one_chunk_index(), _embed, complete_fn=complete)
+    assert out["citations"] == []
+    assert out["note"] == "The official pages I have don't answer this. Ask your DSO."
+    assert out["ok"] is False
+
+
+def test_rules_answer_sends_the_top_eight_chunks_to_the_explainer():
+    chunks = []
+    for i in range(9):
+        chunks.append({
+            "id": f"sits-opt-{i:03d}",
+            "page_id": "sits-opt",
+            "url": "https://studyinthestates.dhs.gov/opt",
+            "title": "OPT",
+            "fetch_date": "2026-12-04",
+            "text": f"Rule number {i} about optional practical training and the school official.",
+        })
+    index = CorpusIndex(chunks, np.ones((9, 2), dtype=np.float32))
+    seen = {}
+
+    def complete(messages):
+        seen["user"] = messages[-1]["content"]
+        return {
+            "text": json.dumps({"claims": [{"text": "A DSO records the training.", "chunk_id": "sits-opt-000"}]}),
+            "cost_usd": 0.0,
+            "input_tokens": 1,
+            "output_tokens": 1,
+        }
+
+    answer_rules("What is OPT?", index, _embed, complete_fn=complete)
+    assert seen["user"].count("[chunk_id:") == 8
+    assert "sits-opt-008" not in seen["user"]
+
+
+def test_rules_answer_keeps_a_second_page_inside_the_eight():
+    chunks = []
+    vectors = []
+    for i in range(8):
+        chunks.append({
+            "id": f"sits-cpt-{i:03d}",
+            "page_id": "sits-cpt",
+            "url": "https://studyinthestates.dhs.gov/cpt",
+            "title": "CPT",
+            "fetch_date": "2026-12-04",
+            "text": f"Curricular practical training rule {i} for a full academic year.",
+        })
+        vectors.append([1.0, 0.0])
+    chunks.append({
+        "id": "cfr-214-2-f-048",
+        "page_id": "cfr-214-2-f",
+        "url": "https://www.ecfr.gov/current/title-8/section-214.2",
+        "title": "8 CFR 214.2(f)",
+        "fetch_date": "2026-12-05",
+        "text": "Practical training may be authorized after one full academic year.",
+    })
+    vectors.append([0.9, 0.1])
+    index = CorpusIndex(chunks, np.array(vectors, dtype=np.float32))
+    seen = {}
+
+    def complete(messages):
+        seen["user"] = messages[-1]["content"]
+        return {
+            "text": json.dumps({"claims": [{"text": "Training follows one full academic year.", "chunk_id": "cfr-214-2-f-048"}]}),
+            "cost_usd": 0.0,
+            "input_tokens": 1,
+            "output_tokens": 1,
+        }
+
+    def embed(texts):
+        return {"vectors": [[1.0, 0.0] for _ in texts], "cost_usd": 0.0, "input_tokens": 1, "output_tokens": 0}
+
+    out = answer_rules("Can I do CPT in my first year?", index, embed, complete_fn=complete)
+    assert "cfr-214-2-f-048" in seen["user"]
+    assert seen["user"].count("[chunk_id:") == 8
+    assert out["citations"][0]["chunk_id"] == "cfr-214-2-f-048"
 
 
 def test_ask_sends_a_market_question_to_market_sql(tiny_db, tmp_path, monkeypatch):

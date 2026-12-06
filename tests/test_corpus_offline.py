@@ -1,5 +1,12 @@
 """Offline corpus text: allowlist, HTML extraction, chunk metadata. No network."""
-from offline.corpus_text import chunk_page, extract_ecfr_paragraph, extract_html, read_page, render_page
+from offline.corpus_text import (
+    chunk_page,
+    extract_ecfr_paragraph,
+    extract_html,
+    read_page,
+    render_page,
+    strip_page_boilerplate,
+)
 from offline.sources import PAGES, SourceRejected, assert_allowed
 
 
@@ -71,6 +78,61 @@ def test_ecfr_paragraph_keeps_one_letter_and_does_not_use_the_page_cap():
     missing = extract_ecfr_paragraph("<p>no paragraph div</p>", "f")
     assert missing["error"]
     assert missing["text"] == ""
+
+
+def test_chunking_drops_headers_nav_and_the_photo_alert():
+    page = {
+        "id": "uscis-opt",
+        "url": "https://www.uscis.gov/opt",
+        "title": "Optional Practical Training (OPT) for F-1 Students | USCIS",
+        "fetch_date": "2026-12-04",
+        "text": """
+Optional Practical Training (OPT) for F-1 Students | USCIS Skip to main content
+- Sign In
+- Create Account
+Alert Type info
+ALERT: Please remember that photos submitted to USCIS must be unmounted and unretouched. Unretouched means the photos must not be edited or digitally enhanced.
+## Breadcrumb
+- Home
+- Students
+## Optional Practical Training
+## Quick Links:
+- Types of OPT
+- Applying
+Federal law limits unemployment on post-completion OPT to 90 days. A student may not work past that limit without a new authorization.
+""",
+    }
+    cleaned = strip_page_boilerplate(page["text"])
+    assert "Skip to main content" not in cleaned
+    assert "unretouched" not in cleaned
+    assert "Breadcrumb" not in cleaned
+    assert "Quick Links" not in cleaned
+    assert "90 days" in cleaned
+    chunks = chunk_page(page)
+    assert chunks
+    assert "unretouched" not in chunks[0]["text"]
+    assert "90 days" in chunks[0]["text"]
+
+
+def test_regulation_keeps_the_practical_training_rule_in_one_chunk():
+    earlier = "An F-1 student may work on campus under paragraph (f)(9). " * 30
+    rule = (
+        "(10) Practical training. Practical training may be authorized to an F-1 student "
+        "who has been lawfully enrolled for one full academic year. "
+        "(i) Curricular practical training. An F-1 student may be authorized by the DSO "
+        "to participate in curricular practical training that is an integral part of the curriculum."
+    )
+    page = {
+        "id": "cfr-214-2-f",
+        "url": "https://www.ecfr.gov/current/title-8/chapter-I/subchapter-B/part-214/section-214.2",
+        "title": "(f) Students",
+        "fetch_date": "2026-12-05",
+        "text": earlier + rule,
+    }
+    chunks = chunk_page(page)
+    holding = [c for c in chunks if "one full academic year" in c["text"] and "Curricular practical training" in c["text"]]
+    assert len(holding) == 1
+    assert "work on campus" not in holding[0]["text"]
 
 
 def test_page_roundtrip_keeps_url_title_and_fetch_date():
