@@ -1056,7 +1056,34 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Evidence: app/gallery.py; app/templates/gallery.html; tests/test_gallery.py.
 - Tradeoff or risk: The sample alternatives bars are not filings for a named employer. The role-and-state chart uses the one recent count stored on the Grainger card, not a year-by-year series.
 
-### D-108: The card stores category and evidence source
+### D-108: Alternatives widen from the worksite state to neighboring states, then nationwide
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: When a CLOSED, OPEN WITH RISK, or UNCLEAR card looks for similar employers and the same role family in the worksite state has none, the search tries neighboring states, then every state. The alternatives note names the scope. A same-state list starts "These are in Indiana." A wider list starts "No similar employers in Indiana, so these are nationwide." or "so these are in neighboring states." A posting that names several states uses a Locations line when that line names one state. No new card field is added.
+- Options considered: leave the list empty when the worksite state has no match; add an alternatives_scope field.
+- Why: A student with a closed posting in a thin state should still see employers. The sentence has to say the list is not limited to that state.
+- Evidence: app/data/alternatives.py; app/data/states.py; tests/test_alternatives.py.
+- Tradeoff or risk: A nationwide list can name employers far from the worksite. Neighboring states are a fixed border list. The Locations line is ignored when it names more than one state.
+
+### D-109: POST /ask picks employer SQL, market SQL, official guidance, or a refusal
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: POST /ask reads the question and picks one route. A phrase list still sends a confident market question to SQL over every certified H-1B filing, through a market_lca view, and a confident rules question to the guidance corpus with no SQL. Market SQL must be aggregate. A question that matches neither list, or both, gets one small structured-output call whose route is employer_sql, market_sql, rules, or out_of_scope. out_of_scope returns the fixed refusal and does not run SQL or retrieval. The response includes route and route_method. The log line names the method that picked the route. A question about this employer still requires a matched employer. D-108 is the alternatives decision in a separate pull request.
+- Options considered: send every unmatched question through employer SQL; let the model pick the route for every question.
+- Why: A student asks three kinds of follow-ups, and some questions are none of those. The employer filter is wrong for a market question, a filings table cannot answer a rules question, and a row-level market query would dump filings.
+- Evidence: app/pipeline/ask_route.py; app/data/text2sql.py; app/rag/ask_rules.py; tests/test_ask_route.py; evals/datasets/ask_router.json.
+- Tradeoff or risk: The phrase list can still miss a wording it does not contain, and the small model can pick the wrong route. Market SQL can return employers the student did not name.
+
+### D-111: The smoke slice is 18/20 labels, 19/20 verdicts
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: The 20-row Vertex smoke slice is recorded as "18/20 labels, 19/20 verdicts". c029 and r017 are NOT MENTIONED on both routes, per D-072. Their labels differ (Gemini citizenship_or_clearance_required with mandatory false, Vertex silent). The one verdict mismatch is c011: Gemini OPEN WITH RISK, Vertex UNCLEAR, both labeled authorized_to_work_only. Prompt text was not changed. D-109 and D-110 are in other pull requests, so this file skips those numbers.
+- Options considered: change the prompt so the labels match; treat the label pass line as the only record.
+- Why: D-072 says a preferred or future clearance is not a restriction, so the verdict is the comparison that matters for those two rows. The label gap is still reported.
+- Evidence: evals/results.md; evals/datasets/smoke_slice.json.
+- Tradeoff or risk: The Gemini verdict is one eval call with history supplied. The Vertex verdict is the full deployed check. c011 is UNCLEAR because that sentence names no employer.
+
+### D-112: The card stores category and evidence source
 - Date: 2026-12-05
 - Status: PROPOSED
 - Decision: Card gains category (one of the six prescan labels) and evidence_source. POST /check fills category from the category already chosen before the verdict is combined, and evidence_source from the same source stored on evidence. The page picks the "what this means" sentence from category, verdict, and situation. Company baselines (a percentile among sponsors in the last two fiscal years, the Level I share across all sponsors, and a rank for a role family in a state) are computed from the database at startup and served by GET /baselines. They are not card fields and they do not call a model.
@@ -1065,7 +1092,7 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Evidence: app/schemas/card.py; app/pipeline/check.py; app/data/baselines.py.
 - Tradeoff or risk: Saved cards and fixtures have to carry the two fields. The percentile uses the last two fiscal years in the database, while the yearly average on the card uses every year the card shows.
 
-### D-109: The takeaway names a sponsor size instead of a percentile
+### D-113: The takeaway names a sponsor size instead of a percentile
 - Date: 2026-12-05
 - Status: PROPOSED
 - Decision: The company takeaway does not say "more than X% of sponsors." The same two-year percentile becomes a size phrase: a large sponsor for the top 1%, a regular sponsor for the top 10% but not the top 1%, and an occasional sponsor otherwise. The sentence leads with that phrase, the yearly volume, and the role-and-state rank when both are known, then the entry-level share compared with all sponsors.

@@ -581,7 +581,21 @@ class Card(_Strict):
 
     def _alternatives_note(self):
         if self.alternatives:
-            if self.alternatives_note != ALTERNATIVES_NOTE:
+            note = self.alternatives_note
+            widened = (
+                note.startswith("These are in ")
+                or note.startswith("No similar employers in ")
+                or note.startswith("No single worksite state was named, so these are nationwide.")
+            )
+            if note != ALTERNATIVES_NOTE and not widened:
+                raise ValueError(
+                    "A card with alternatives includes the filing-history note and the shared no-record note."
+                )
+            if "A filing history is not a promise they will sponsor this role." not in note:
+                raise ValueError(
+                    "A card with alternatives includes the filing-history note and the shared no-record note."
+                )
+            if not note.endswith(NO_RECORD_NOTE):
                 raise ValueError(
                     "A card with alternatives includes the filing-history note and the shared no-record note."
                 )

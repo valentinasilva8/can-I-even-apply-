@@ -6,7 +6,7 @@ from app import config as C
 from app.llm import ensure_budget, model_id, model_name, route_kwargs
 
 # Steps that call a model. A missing price row raises "no price for {step}".
-PRICED_STEPS = ("classifier", "orchestrator", "text2sql", "guidance", "embedding")
+PRICED_STEPS = ("classifier", "orchestrator", "text2sql", "router", "guidance", "embedding")
 
 
 def test_prod_config_holds_no_secret_and_uses_vertex():

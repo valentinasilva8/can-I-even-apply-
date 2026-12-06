@@ -14,7 +14,7 @@ import time
 from app.data.alternatives import similar_employers
 from app.data.history import WEAK, company_history, db_years
 from app.data.roles import resolve_role
-from app.data.states import extract_state
+from app.data.states import alternatives_state, extract_state
 from app.guardrails import prepare_posting
 from app.config import ConfigError
 from app.llm import CostLimit, estimate_cost, estimate_tokens
@@ -367,13 +367,13 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
             db,
             family_id=match.get("family_id") if found else None,
             role_soc6=list(role["soc6"]) if role else None,
-            state=state,
+            state=alternatives_state(prepared),
             years=years,
             role_family=role["label"] if role else "",
         )
         alternatives = list(found_alts.get("employers") or [])
         if alternatives:
-            alternatives_note = ALTERNATIVES_NOTE
+            alternatives_note = found_alts.get("note") or ALTERNATIVES_NOTE
             alternatives_chart = found_alts.get("chart")
 
     optional = []

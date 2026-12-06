@@ -1,9 +1,11 @@
 """Similar employers: same role family and state, stronger Level I history."""
 import json
 
-from app.data.alternatives import ALTERNATIVE_VERDICTS, alternatives_for_verdict, similar_employers
+from app.config import ROOT
+from app.data.alternatives import ALTERNATIVE_VERDICTS, alternatives_for_verdict, scope_note, similar_employers
 from app.data.db import ReadOnlyDB
-from app.notes import LOTTERY_NOTE, NO_RECORD_NOTE
+from app.data.states import alternatives_state, extract_state
+from app.notes import ALTERNATIVES_NOTE, LOTTERY_NOTE, NO_RECORD_NOTE
 from app.pipeline.verdict import CLOSED, NOT_MENTIONED, OPEN, OPEN_RISK, UNCLEAR
 from tests.conftest import lca_row, make_db
 
@@ -55,8 +57,11 @@ def test_ranks_stronger_level_i_in_the_same_role_and_state(tmp_path):
         db, family_id=1, role_soc6=["15-2051"], state="ny", years=[2024, 2025, 2026],
     )
     assert result["shown"] is True
+    assert result["scope"] == "state"
     assert result["years"] == [2025, 2026]
     assert result["state"] == "NY"
+    assert result["note"].startswith("These are in New York. ")
+    assert ALTERNATIVES_NOTE in result["note"]
     assert result["note"].endswith(NO_RECORD_NOTE)
     names = [row["employer_name"] for row in result["employers"]]
     assert names == ["Stronger Co", "Middle Co"]
@@ -86,14 +91,39 @@ def test_unknown_employer_still_lists_stronger_filers(tmp_path):
     assert "Tiny Co" not in [row["employer_name"] for row in result["employers"]]
 
 
-def test_no_stronger_employer_has_no_chart(tmp_path):
+def test_no_stronger_employer_in_state_widens_nationwide(tmp_path):
     db = ReadOnlyDB(build(tmp_path))
     result = similar_employers(db, family_id=2, role_soc6=["15-2051"], state="NY", years=[2026])
-    assert result["shown"] is False
-    assert result["employers"] == []
-    assert result["chart"] is None
+    assert result["shown"] is True
+    assert result["scope"] == "nationwide"
+    assert [row["employer_name"] for row in result["employers"]] == ["Texas Co"]
+    assert result["employers"][0]["state"] == "TX"
+    assert result["note"].startswith("No similar employers in New York, so these are nationwide.")
+    assert "nationwide" in result["note"]
     assert result["current"]["employer_name"] == "Stronger Co"
     assert result["current"]["level_i_filings"] == 12
+
+
+def test_neighbor_scope_stops_before_nationwide(tmp_path):
+    rows = []
+    for i in range(4):
+        rows.append(_row(f"C-{i}", 1, "Current Co", 2026, "15-2051", "NY", "I"))
+    for i in range(10):
+        rows.append(_row(f"N-{i}", 2, "Neighbor Co", 2026, "15-2051", "NJ", "I"))
+    for i in range(20):
+        rows.append(_row(f"T-{i}", 3, "Texas Co", 2026, "15-2051", "TX", "I"))
+    families = [
+        (1, "Current Co", 1, 4, 4, "single"),
+        (2, "Neighbor Co", 1, 10, 10, "single"),
+        (3, "Texas Co", 1, 20, 20, "single"),
+    ]
+    employers = [(name.lower(), name, fid, n, n) for fid, name, _e, n, _h, _how in families]
+    db = ReadOnlyDB(make_db(tmp_path / "near.db", rows, families, employers))
+    result = similar_employers(db, family_id=1, role_soc6=["15-2051"], state="NY", years=[2026])
+    assert result["scope"] == "neighbors"
+    assert [row["employer_name"] for row in result["employers"]] == ["Neighbor Co"]
+    assert result["note"].startswith("No similar employers in New York, so these are in neighboring states.")
+    assert "Texas Co" not in result["note"]
 
 
 def test_missing_role_or_bad_code_does_not_query(tmp_path):
@@ -128,5 +158,14 @@ def test_weak_current_employer_label(tmp_path):
 def test_one_alternative_has_no_chart(tmp_path):
     db = ReadOnlyDB(build(tmp_path))
     result = similar_employers(db, family_id=3, role_soc6=["15-2051"], state="NY", years=[2026])
+    assert result["scope"] == "state"
     assert [row["employer_name"] for row in result["employers"]] == ["Stronger Co"]
     assert result["chart"] is None
+
+
+def test_locations_line_picks_indiana_when_the_posting_names_several_states():
+    text = (ROOT / "data/examples/postings/jpr_civil_engineering_intern.txt").read_text(encoding="utf-8")
+    assert extract_state(text) is None
+    assert alternatives_state(text) == "IN"
+    note = scope_note("nationwide", "IN")
+    assert note.startswith("No similar employers in Indiana, so these are nationwide.")

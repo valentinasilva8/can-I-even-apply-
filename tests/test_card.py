@@ -351,6 +351,14 @@ def test_alternatives_note_uses_the_shared_no_record_sentence():
     with pytest.raises(ValidationError):
         Card.model_validate(raw)
 
+    raw = _raw("closed_with_alternatives")
+    raw["alternatives_note"] = (
+        "No similar employers in Indiana, so these are nationwide. "
+        + ALTERNATIVES_NOTE.replace(" in this state ", " nationwide ")
+    )
+    card = Card.model_validate(raw)
+    assert card.alternatives_note.startswith("No similar employers in Indiana, so these are nationwide.")
+
 
 def test_citation_needs_a_chunk_id():
     raw = _raw("open")
