@@ -14,7 +14,7 @@ From the repo root:
 python -m evals.run_unseen
 ```
 
-That runs keywords only, LLM only, and LLM plus rules. The report is `evals/unseen_results.md`. Each run also writes `evals/runs/unseen/<timestamp>-unseen/report.md`. The metrics match the Phase 2 report, including overall verdict accuracy.
+That runs keywords only, LLM only, and LLM plus rules. The report is `evals/unseen_results.md`. Each run also writes `evals/runs/unseen/<timestamp>-unseen/report.md` and `rows.jsonl` (gold versus each method, no posting text). The metrics match the Phase 2 report, including overall verdict accuracy.
 
 If this folder has no `.txt` files and no manifest, the command stops and does not call the model. A manifest with no postings, or postings with no manifest, also stops.
 
