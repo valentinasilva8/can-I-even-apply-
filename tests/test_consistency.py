@@ -4,7 +4,10 @@ import threading
 import time
 
 from app.pipeline.classifier import Classification, classify
-from app.pipeline.consistency import fanout, fanout_with_escalation, indexes_to_rerun, majority_raw, runs_disagree
+from app.pipeline.consistency import (
+    escalation_timeout_seconds, fanout, fanout_with_escalation, indexes_to_rerun,
+    majority_raw, runs_disagree,
+)
 from app.pipeline.prescan import prescan
 from evals.run_phase3 import SPEND_CAP, over_cap
 
@@ -134,10 +137,10 @@ def test_a_timed_out_high_call_gets_one_different_low_subset(caplog):
                 "input_tokens": 1, "output_tokens": 1}
 
     caplog.set_level(logging.INFO, logger="app.pipeline.consistency")
-    cfg = {"llm": {"timeout_seconds": 60, "escalation_timeout_seconds": 240}}
+    cfg = {"llm": {"timeout_seconds": 60, "escalation_timeout_seconds": {"eval": 240, "app": 40}}}
     clfs, rerun, escalation = fanout_with_escalation(
         cfg, "Visa sponsorship is not available.", prescan("Visa sponsorship is not available."),
-        complete_fn=fake,
+        complete_fn=fake, path="app",
     )
     assert rerun == [1]
     assert calls.count("high") == 1
@@ -169,9 +172,10 @@ def test_the_high_call_uses_the_config_timeout(monkeypatch):
                 "input_tokens": 1, "output_tokens": 1}
 
     monkeypatch.setattr("app.llm.complete", fake_complete)
-    cfg = {"llm": {"timeout_seconds": 60, "escalation_timeout_seconds": 240}}
+    cfg = {"llm": {"timeout_seconds": 60, "escalation_timeout_seconds": {"eval": 240, "app": 90}}}
     clfs, rerun, escalation = fanout_with_escalation(
         cfg, "Visa sponsorship is not available.", prescan("Visa sponsorship is not available."),
+        path="eval",
     )
     assert rerun == [1]
     assert ("high", 240) in seen
@@ -179,6 +183,25 @@ def test_the_high_call_uses_the_config_timeout(monkeypatch):
     assert all(timeout is None for effort, timeout in seen if effort == "low")
     assert escalation["resolved"] is True
     assert runs_disagree(clfs) is False
+    seen.clear()
+    fanout_with_escalation(
+        cfg, "Visa sponsorship is not available.", prescan("Visa sponsorship is not available."),
+        path="app",
+    )
+    assert ("high", 40) in seen
+
+
+def test_app_timeout_stays_at_most_40_seconds():
+    nested = {"llm": {"escalation_timeout_seconds": {"eval": 240, "app": 90}}}
+    assert escalation_timeout_seconds(nested, "eval") == 240
+    assert escalation_timeout_seconds(nested, "app") == 40
+    short = {"llm": {"escalation_timeout_seconds": {"eval": 240, "app": 15}}}
+    assert escalation_timeout_seconds(short, "app") == 15
+    # A single number is the eval wait. The app path does not inherit it.
+    assert escalation_timeout_seconds({"llm": {"escalation_timeout_seconds": 240}}, "eval") == 240
+    assert escalation_timeout_seconds({"llm": {"escalation_timeout_seconds": 240}}, "app") == 40
+    assert escalation_timeout_seconds({"llm": {}}, "app") == 40
+    assert escalation_timeout_seconds({"llm": {}}, "eval") == 240
 
 
 def test_fallback_subset_is_not_one_of_the_three_runs():

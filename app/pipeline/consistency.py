@@ -1,9 +1,10 @@
 """Three classifier runs at once, each with a different few-shot subset (D-087).
 
 Every call starts at low effort. If the effective categories differ, or any run fails to
-parse, only the disagreeing runs are called again at high effort, on the longer timeout
-in llm.escalation_timeout_seconds. If that call times out, one more low-effort
-run uses a different 8-of-12 subset. The verdict is UNCLEAR only if they still disagree.
+parse, only the disagreeing runs are called again at high effort. That call reads
+llm.escalation_timeout_seconds: eval may wait 240 seconds, and the app waits at most
+40 seconds. If that call times out, one more low-effort run uses a different 8-of-12
+subset. The verdict is UNCLEAR only if they still disagree.
 The critic is not part of this step (D-086).
 """
 import asyncio
@@ -59,14 +60,25 @@ def indexes_to_rerun(clfs: list[Classification]) -> list[int]:
     return list(range(len(clfs)))
 
 
-def escalation_timeout_seconds(cfg) -> float:
-    """The high-effort rerun waits longer than a normal classifier call."""
+APP_ESCALATION_TIMEOUT_MAX = 40.0
+EVAL_ESCALATION_TIMEOUT_SECONDS = 240.0
+
+
+def escalation_timeout_seconds(cfg, path: str = "app") -> float:
+    """Seconds for the high-effort rerun. Eval reads its own value. The app never waits past 40."""
+    if path not in ("app", "eval"):
+        raise ValueError(f"escalation path must be app or eval, got {path!r}")
     llm = (cfg or {}).get("llm") or {}
     raw = llm.get("escalation_timeout_seconds")
-    if raw is None:
-        base = float(llm.get("timeout_seconds") or 60)
-        return max(base * 3.0, 180.0)
-    return float(raw)
+    if path == "eval":
+        if isinstance(raw, dict) and raw.get("eval") is not None:
+            return float(raw["eval"])
+        if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+            return float(raw)
+        return EVAL_ESCALATION_TIMEOUT_SECONDS
+    if isinstance(raw, dict) and raw.get("app") is not None:
+        return min(float(raw["app"]), APP_ESCALATION_TIMEOUT_MAX)
+    return APP_ESCALATION_TIMEOUT_MAX
 
 
 def _timed_out(exc: BaseException) -> bool:
@@ -78,7 +90,7 @@ def _timed_out(exc: BaseException) -> bool:
     return "timed out" in text or "deadline exceeded" in text
 
 
-def fanout_with_escalation(cfg, posting: str, rule=None, complete_fn=None):
+def fanout_with_escalation(cfg, posting: str, rule=None, complete_fn=None, path: str = "app"):
     """Low effort first. Rerun only the disagreeing runs at high effort.
 
     Returns the three classifications, the rerun indexes, and an escalation record:
@@ -98,7 +110,7 @@ def fanout_with_escalation(cfg, posting: str, rule=None, complete_fn=None):
     if not rerun:
         return clfs, rerun, record
 
-    high_timeout = escalation_timeout_seconds(cfg)
+    high_timeout = escalation_timeout_seconds(cfg, path)
     timed_out_at = []
     for index in rerun:
         started = time.perf_counter()

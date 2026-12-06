@@ -76,7 +76,7 @@ def main() -> int:
             print(f"stopped at ${spent:.2f}")
             return 2
         rule = prescan(row["text"])
-        clfs, rerun, escalation = fanout_with_escalation(cfg, row["text"], rule)
+        clfs, rerun, escalation = fanout_with_escalation(cfg, row["text"], rule, path="eval")
         disagree = runs_disagree(clfs)
         pred = majority_raw(clfs)
         picked = next((c for c in clfs if c.category == pred and not c.parse_error), clfs[0])

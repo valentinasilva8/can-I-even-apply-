@@ -20,8 +20,10 @@ llm:
     text2sql: gemini-3.8-flash
     embedding: gemini-embedding-2
   timeout_seconds: 60
-  # High-effort disagreement rerun only. Longer than timeout_seconds.
-  escalation_timeout_seconds: 240
+  # High-effort disagreement rerun only. Eval may wait 240 seconds. The app never waits past 40.
+  escalation_timeout_seconds:
+    eval: 240
+    app: 40
 
 gemini:
   api_key: YOUR_GEMINI_API_KEY

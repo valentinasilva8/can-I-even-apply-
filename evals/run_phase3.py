@@ -245,7 +245,9 @@ def run_consistency(rows, cfg, out_dir: Path, done_ids: set[str]):
         item = _base_item(row, rule)
         try:
             clfs, rerun, escalation = _call_with_retries(
-                lambda rule=rule, text=row["text"]: fanout_with_escalation(cfg, text, rule)
+                lambda rule=rule, text=row["text"]: fanout_with_escalation(
+                    cfg, text, rule, path="eval",
+                )
             )
         except Exception as exc:
             item["llm_error"] = _safe_error(exc)
