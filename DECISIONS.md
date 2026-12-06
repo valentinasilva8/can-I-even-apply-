@@ -1101,9 +1101,10 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Evidence: app/static/page.js; app/data/baselines.py.
 - Tradeoff or risk: A company just inside the top 1% and one at the very top share the same word.
 
-### D-114: A classifier timeout is one retry, then the runs that came back
+### D-116: A classifier timeout is one retry, then the runs that came back
 - Date: 2026-12-05
 - Status: PROPOSED
+- Numbered D-116 because pull request #20 already uses D-114 for the embedding split and D-115 for the pages.
 - Decision: Each low-effort classifier call on POST /check waits 20 seconds. A timeout is logged with the run index and the elapsed time, then retried once with a different few-shot subset. If one or two runs still time out, the card is built from the runs that returned. Card.meta.timed_out_runs lists those indexes. If the returned runs disagree, the verdict is UNCLEAR. If all three time out, POST /check returns HTTP 503 and the sentence "The model did not respond. Try again." It does not return a traceback or HTTP 500. POST /ask model calls use the same 20 second limit, one retry, and the same 503. The classifier section stays inside 55 seconds. The deploy smoke step runs in python:3.12-slim and talks to the tagged URL with urllib. gcloud stays in the deploy and traffic steps.
 - Options considered: let one 60 second timeout fail the whole check; keep python3 inside the Cloud SDK slim image.
 - Why: A single litellm timeout was an uncaught 500, and the smoke step exited 127 because that image has no python3. Traffic never moved.
