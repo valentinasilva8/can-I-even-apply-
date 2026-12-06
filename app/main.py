@@ -20,7 +20,10 @@ from app.config import ROOT, config_source_label, load_config
 from app.gallery import gallery_view
 from app.data.db import ReadOnlyDB
 from app.data.matcher import Matcher
-from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, answer_question
+from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, answer_market, answer_question
+from app.pipeline.ask_route import choose_route
+from app.rag.ask_rules import answer_rules
+from app.rag.retrieve import get_index
 from app.llm import estimate_cost
 from app.pipeline.check import CheckFailed, check_posting, estimate_check_usd
 from app.pipeline.orchestrator import run_history
@@ -203,18 +206,27 @@ def history(body: HistoryIn):
 
 @app.post("/ask")
 def ask(body: AskIn):
-    """One follow-up question. Text2SQL, then a bar or line chart if the model picks one."""
+    """One follow-up. Employer SQL, market SQL, or official guidance. The route is chosen in code."""
     if not body.question.strip():
         return JSONResponse({"ok": False, "error": "question is required"}, status_code=400)
-    match = STATE["matcher"].match(body.employer)
-    if match.get("status") != "found":
-        return {"ok": False, "error": "employer not found", "family_id": None}
+    route = choose_route(body.question)
     cfg = STATE.get("cfg")
     estimate = estimate_cost(cfg, "text2sql", ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS) or 0
     blocked = ASK.refusal(cfg, estimate)
     if blocked:
-        return {"ok": False, "error": blocked, "rows": [], "chart": None}
-    result = answer_question(STATE["db"], match, body.question, cfg=cfg)
+        return {"ok": False, "route": route, "error": blocked, "rows": [], "chart": None}
+    if route == "rules":
+        from app.llm import embed_texts
+
+        result = answer_rules(body.question, get_index(), lambda texts: embed_texts(cfg, texts))
+    elif route == "market":
+        result = answer_market(STATE["db"], body.question, cfg=cfg)
+    else:
+        match = STATE["matcher"].match(body.employer)
+        if match.get("status") != "found":
+            return {"ok": False, "route": "employer", "error": "employer not found", "family_id": None}
+        result = answer_question(STATE["db"], match, body.question, cfg=cfg)
+        result["route"] = "employer"
     usage = result.get("usage") or {}
     if usage.get("calls"):
         ASK.record(usage.get("cost_usd") or 0)
