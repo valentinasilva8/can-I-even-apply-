@@ -17,10 +17,11 @@ from app.data.roles import resolve_role
 from app.data.states import alternatives_state, extract_state
 from app.guardrails import prepare_posting
 from app.config import ConfigError
-from app.llm import CostLimit, estimate_cost, estimate_tokens
+from app.llm import ModelNoResponse, estimate_cost, estimate_tokens
 from app.notes import ALTERNATIVES_NOTE
 from app.pipeline.classifier import build_messages
 from app.pipeline.consistency import (
+    CLASSIFIER_CALL_TIMEOUT,
     app_escalation_timeout_seconds,
     effective_category,
     fanout_with_escalation,
@@ -54,6 +55,8 @@ from app.schemas.card import DISCLAIMER, Card
 log = logging.getLogger(__name__)
 
 CLASSIFIER_OUTPUT_TOKENS = 400
+# The classifier section stops at 55s. This leaves the rest of POST /check inside 60s.
+CHECK_DEADLINE_S = 58.0
 GUIDANCE_INPUT_TOKENS = 4000
 GUIDANCE_OUTPUT_TOKENS = 800
 EMBED_INPUT_TOKENS = 200
@@ -104,6 +107,9 @@ def estimate_check_usd(cfg, posting: str):
 
 
 def _pick(clfs):
+    clfs = [clf for clf in clfs if not clf.timed_out]
+    if not clfs:
+        return None
     cats = [effective_category(c) for c in clfs]
     counts = {}
     for cat in cats:
@@ -274,7 +280,10 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
     app_timeout = app_escalation_timeout_seconds(cfg)
     clfs, _rerun, escalation = fanout_with_escalation(
         cfg, prepared, rule, timeout_seconds=app_timeout,
+        low_timeout=CLASSIFIER_CALL_TIMEOUT,
     )
+    if clfs and all(clf.timed_out for clf in clfs):
+        raise ModelNoResponse()
     disagree = runs_disagree(clfs)
     picked = _pick(clfs)
     category = _category(rule, picked, disagree)
@@ -325,11 +334,15 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
         summary = GUIDANCE_SKIP_SUMMARY
         skip_reason = GUIDANCE_SKIP_REASON
     else:
+        def _seconds_left():
+            return CHECK_DEADLINE_S - (time.perf_counter() - started)
+
         if embed_fn is None:
             from app.llm import embed_texts
 
             def embed_fn(texts, _cfg=cfg):
-                return embed_texts(_cfg, texts)
+                left = _seconds_left()
+                return embed_texts(_cfg, texts, timeout_seconds=max(1.0, min(20.0, left)))
 
         try:
             index = get_index()
@@ -343,6 +356,7 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
                 index=index,
                 embed_fn=embed_fn,
                 explain_guidance=True,
+                guidance_timeout=_seconds_left,
             )
         except Exception as exc:
             log.info("check guidance_skipped %s", type(exc).__name__)
@@ -386,10 +400,15 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
             if chooser is not None:
                 calls, extra = chooser(summary_for_model, note)
             else:
-                calls, extra = choose_with_llm(cfg, summary_for_model, note)
+                left = CHECK_DEADLINE_S - (time.perf_counter() - started)
+                if left < 8:
+                    raise TimeoutError("check deadline")
+                calls, extra = choose_with_llm(
+                    cfg, summary_for_model, note, timeout_seconds=min(20.0, left),
+                )
             _add_usage(usage, extra)
-        except CostLimit as exc:
-            log.info("check orchestrator_skipped %s", str(exc)[:160])
+        except Exception as exc:
+            log.info("check orchestrator_skipped %s", type(exc).__name__)
             calls = []
         context = {
             "history_skipped": route["skip_history"],
@@ -443,7 +462,23 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
         warnings.append({"text": RETURN_OFFER_NOTE})
     role_title = ((picked.role_title if picked else "") or "").strip() or "Role"
     effort = "high" if escalation.get("fired") else "low"
-    categories = [effective_category(clf) or "parse_error" for clf in clfs]
+    timed_out_runs = [clf.run_index for clf in clfs if clf.timed_out]
+    live = [clf for clf in clfs if not clf.timed_out]
+    if timed_out_runs and not disagree and live:
+        fill = effective_category(live[0]) or "parse_error"
+        categories = [
+            fill if clf.timed_out else (effective_category(clf) or "parse_error")
+            for clf in clfs
+        ]
+    else:
+        categories = [
+            "timeout" if clf.timed_out else (effective_category(clf) or "parse_error")
+            for clf in clfs
+        ]
+    meta = {
+        "timed_out_runs": timed_out_runs,
+        "runs_completed": len(live),
+    }
     latency_ms = int((time.perf_counter() - started) * 1000)
     payload = {
         "verdict": verdict.verdict,
@@ -475,6 +510,7 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
         "ask_recruiter": _ask_recruiter(verdict.verdict, situation, platform_welcome),
         "reasoning_effort": effort,
         "run_agreement": {"runs": 3, "agreed": not disagree, "categories": categories},
+        "meta": meta,
         "cost_usd": round(usage["cost_usd"], 6),
         "latency_ms": latency_ms,
         "input_tokens": usage["input_tokens"],

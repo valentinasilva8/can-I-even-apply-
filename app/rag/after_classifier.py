@@ -47,6 +47,7 @@ def run_after_classifier(
     complete_fn=None,
     k=TOP_K,
     explain_guidance=True,
+    guidance_timeout=None,
 ):
     """Guidance RAG, then alternatives when the verdict is CLOSED or risky.
 
@@ -84,9 +85,15 @@ def run_after_classifier(
         guidance["input_tokens"] = found.get("input_tokens") or 0
         guidance["cost_usd"] = found.get("cost_usd")
         if explain_guidance and (complete_fn is not None or cfg is not None):
-            written = explain(
-                situation, category, role_type, found["hits"], cfg=cfg, complete_fn=complete_fn,
-            )
+            limit = 20.0 if guidance_timeout is None else float(guidance_timeout())
+            if limit < 8:
+                guidance["reason"] = "Not enough time left to ask for guidance."
+                written = {"claims": [], "rejected": [], "ok": False}
+            else:
+                written = explain(
+                    situation, category, role_type, found["hits"], cfg=cfg, complete_fn=complete_fn,
+                    timeout_seconds=min(20.0, limit),
+                )
             guidance["claims"] = written["claims"]
             guidance["rejected"] = written["rejected"]
             guidance["ok"] = written["ok"]

@@ -421,6 +421,13 @@ class MoreContext(_Strict):
     chart: VegaLiteChart | None = None
 
 
+class CardMeta(_Strict):
+    """Which classifier runs returned. A timed-out run is not a category."""
+
+    timed_out_runs: list[int] = []
+    runs_completed: int = 3
+
+
 class Card(_Strict):
     """Everything the verdict card shows, including the footer."""
 
@@ -449,11 +456,20 @@ class Card(_Strict):
     ask_recruiter: str = Field(min_length=1)
     reasoning_effort: ReasoningEffort
     run_agreement: RunAgreement
+    meta: CardMeta = Field(default_factory=CardMeta)
     cost_usd: float = Field(ge=0)
     latency_ms: int = Field(ge=0)
     input_tokens: int = Field(ge=0)
     output_tokens: int = Field(ge=0)
     disclaimer: Literal[DISCLAIMER]
+
+    def model_dump(self, **kwargs):
+        """Leave meta off the card unless a classifier run timed out."""
+        data = super().model_dump(**kwargs)
+        meta = data.get("meta")
+        if isinstance(meta, dict) and not meta.get("timed_out_runs") and meta.get("runs_completed") == 3:
+            data.pop("meta", None)
+        return data
 
     @model_validator(mode="before")
     @classmethod

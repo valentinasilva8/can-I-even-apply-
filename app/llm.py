@@ -7,12 +7,24 @@ Routes (D-044):
 Cost uses the price table in config, not LiteLLM's cost map (D-014).
 """
 import json
+import logging
 import time
 
 from app.config import ConfigError
 
+logger = logging.getLogger(__name__)
+
 # One pipeline call, or a batch of them, must stay under this estimate or we do not call the model.
 CALL_BUDGET_USD = 5.0
+ASK_CALL_TIMEOUT = 20.0
+MODEL_UNAVAILABLE = "The model did not respond. Try again."
+
+
+class ModelNoResponse(Exception):
+    """Every attempt timed out. POST /check and POST /ask return this as HTTP 503."""
+
+    def __init__(self):
+        super().__init__(MODEL_UNAVAILABLE)
 
 ROUTES = {"gemini", "vertex_ai"}
 _last_call = 0.0
@@ -181,6 +193,59 @@ def complete(cfg, step, messages, reasoning_effort=None, response_schema=None, *
     }
 
 
+def _call_timed_out(exc: BaseException) -> bool:
+    if isinstance(exc, TimeoutError):
+        return True
+    if "timeout" in type(exc).__name__.lower():
+        return True
+    text = str(exc).lower()
+    return "timed out" in text or "deadline exceeded" in text
+
+
+def _retry_timeout(step, run_index, fn):
+    """Call fn twice at most. A second timeout becomes ModelNoResponse."""
+    for attempt in (1, 2):
+        started = time.perf_counter()
+        try:
+            return fn()
+        except Exception as exc:
+            elapsed = time.perf_counter() - started
+            if not _call_timed_out(exc):
+                raise
+            logger.warning(
+                "model timeout run_index=%s step=%s elapsed_s=%.3f",
+                run_index, step, elapsed,
+            )
+            if attempt == 2:
+                raise ModelNoResponse() from exc
+    raise ModelNoResponse()
+
+
+def resilient_complete(cfg, step, messages, reasoning_effort=None, response_schema=None, *,
+                       schema_name="classification", tools=None, tool_choice=None, skip_pace=False,
+                       run_index="-"):
+    """One /ask chat call with a 20 second limit and one retry."""
+
+    def once():
+        return complete(
+            cfg, step, messages, reasoning_effort=reasoning_effort,
+            response_schema=response_schema, schema_name=schema_name,
+            tools=tools, tool_choice=tool_choice, skip_pace=skip_pace,
+            timeout_seconds=ASK_CALL_TIMEOUT,
+        )
+
+    return _retry_timeout(step, run_index, once)
+
+
+def resilient_embed(cfg, texts, step="embedding", run_index="-"):
+    """One /ask embedding call with a 20 second limit and one retry."""
+
+    def once():
+        return embed_texts(cfg, texts, step=step, timeout_seconds=ASK_CALL_TIMEOUT)
+
+    return _retry_timeout(step, run_index, once)
+
+
 def estimate_tokens(text: str) -> int:
     """Rough input size used only to decide whether a call is over the stop. Not a bill."""
     return max(1, len(text or "") // 4)
@@ -197,7 +262,7 @@ def _embedding_counts(usage) -> dict:
     return counts
 
 
-def embed_texts(cfg, texts, step="embedding"):
+def embed_texts(cfg, texts, step="embedding", timeout_seconds=None):
     """Embed a list of strings. Same route, price table, and budget check as a chat call.
 
     Production uses the vertex_ai route (D-044). Cost comes from the config price table.
@@ -214,10 +279,12 @@ def embed_texts(cfg, texts, step="embedding"):
     _pace(cfg)
     llm, _route = _llm(cfg)
     started = time.time()
+    if timeout_seconds is None:
+        timeout_seconds = llm.get("timeout_seconds", 60)
     resp = litellm.embedding(
         model=model,
         input=texts,
-        timeout=llm.get("timeout_seconds", 60),
+        timeout=timeout_seconds,
         **route_kwargs(cfg),
     )
     rows = list(resp.data or [])

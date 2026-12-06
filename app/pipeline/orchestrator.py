@@ -187,13 +187,14 @@ def _record_orchestrator(optional):
     return snapshot
 
 
-def choose_with_llm(cfg, summary, note):
+def choose_with_llm(cfg, summary, note, timeout_seconds=20):
     """One tool-calling completion. Refuses the call when the estimate is over $5 or unpriced."""
     ensure_budget(cfg, "orchestrator", 1, ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS)
     from app import llm
     resp = llm.complete(
         cfg, "orchestrator", messages_for(summary, note),
         reasoning_effort="low", tools=TOOLS, tool_choice="auto",
+        timeout_seconds=timeout_seconds,
     )
     usage = {
         "input_tokens": int(resp.get("input_tokens") or 0),

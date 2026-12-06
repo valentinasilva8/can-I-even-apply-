@@ -28,7 +28,8 @@ def parse_guidance(text: str) -> dict:
     return data
 
 
-def explain(situation, category, role_type, chunks, cfg=None, complete_fn=None) -> dict:
+def explain(situation, category, role_type, chunks, cfg=None, complete_fn=None,
+           timeout_seconds=20) -> dict:
     """Ask for claims, then drop any claim that does not cite a retrieved chunk.
 
     complete_fn(messages) is for tests. When it is omitted, cfg is required and the
@@ -44,6 +45,7 @@ def explain(situation, category, role_type, chunks, cfg=None, complete_fn=None) 
         raw = complete(
             cfg, step, messages, reasoning_effort="low",
             response_schema=GUIDANCE_SCHEMA, schema_name="guidance",
+            timeout_seconds=timeout_seconds,
         )
     else:
         raw = complete_fn(messages)
