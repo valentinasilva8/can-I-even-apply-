@@ -145,6 +145,41 @@ def extract_html(html: str) -> dict:
     return {"title": title, "text": text, "truncated": truncated}
 
 
+def _tighten_marks(text: str) -> str:
+    """Join paragraph marks the eCFR renderer splits across tags, such as '( f )'."""
+    return re.sub(r"\(\s+([0-9A-Za-z]+)\s+\)", r"(\1)", text or "")
+
+
+def extract_ecfr_paragraph(html: str, paragraph: str) -> dict:
+    """Text of one lettered paragraph from an eCFR section page.
+
+    Section 214.2 is every nonimmigrant class. The corpus keeps paragraph (f),
+    the student rules, and stops before the next letter. The 24,000-character
+    page cap is not applied: that cut falls before practical training.
+    """
+    letter = (paragraph or "").strip().lower()
+    if not re.fullmatch(r"[a-z]", letter):
+        return {"title": "", "text": "", "truncated": False, "error": f"not a lettered paragraph: {paragraph}"}
+    # The id is the lettered paragraph itself, not a deeper mark such as (a)(5)(ii)(F).
+    opener = re.compile(rf'<div id="p-[^"(]+\({letter}\)">')
+    match = opener.search(html or "")
+    if not match:
+        return {"title": "", "text": "", "truncated": False, "error": f"paragraph ({letter}) was not in the page"}
+    nxt = re.compile(rf'<div id="p-[^"(]+\({chr(ord(letter) + 1)}\)">')
+    nxt_match = nxt.search(html, match.end())
+    fragment = html[match.start(): nxt_match.start() if nxt_match else len(html)]
+    parser = PageExtractor()
+    parser.feed(fragment)
+    parser.close()
+    text = _tighten_marks(_clean("".join(parser.parts)))
+    title = ""
+    for line in text.splitlines():
+        if line.strip():
+            title = line.strip()
+            break
+    return {"title": title[:300], "text": text, "truncated": False}
+
+
 def render_page(page: dict) -> str:
     """Markdown file with the URL, title, and fetch date in front matter."""
     title = (page.get("title") or page["id"]).replace("\n", " ")

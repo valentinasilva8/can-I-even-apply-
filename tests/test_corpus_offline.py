@@ -1,5 +1,5 @@
 """Offline corpus text: allowlist, HTML extraction, chunk metadata. No network."""
-from offline.corpus_text import chunk_page, extract_html, read_page, render_page
+from offline.corpus_text import chunk_page, extract_ecfr_paragraph, extract_html, read_page, render_page
 from offline.sources import PAGES, SourceRejected, assert_allowed
 
 
@@ -8,6 +8,8 @@ def test_allowlist_accepts_official_hosts_and_rejects_others():
     assert assert_allowed("https://studyinthestates.dhs.gov/students") == "studyinthestates.dhs.gov"
     assert assert_allowed("https://isso.columbia.edu/content/f-1-stem-opt-extension") == "isso.columbia.edu"
     assert assert_allowed("https://www.federalregister.gov/documents/x") == "www.federalregister.gov"
+    assert assert_allowed("https://www.ecfr.gov/current/title-8/section-214.2") == "www.ecfr.gov"
+    assert assert_allowed("https://www.e-verify.gov/faq/stem-opt") == "www.e-verify.gov"
     for url in ("https://example.com/uscis.gov", "https://uscis.gov.evil.test/opt", "notaurl", "file:///tmp/x"):
         try:
             assert_allowed(url)
@@ -43,6 +45,32 @@ def test_extract_html_drops_nav_script_and_site_banner():
     assert "official website of the United States government" not in extracted["text"]
     assert "Home Jobs" not in extracted["text"]
     assert "Contact us" not in extracted["text"]
+
+
+def test_ecfr_paragraph_keeps_one_letter_and_does_not_use_the_page_cap():
+    body = "An F-1 student may accept practical training related to the major. " * 600
+    html = (
+        '<div id="p-214.2(e)(1)(F)"><p>(F) After-sales services must not be the student paragraph.</p></div>'
+        '<div id="p-214.2(e)"><p>(e) Other class.</p></div>'
+        '<div id="p-214.2(f)">'
+        '<p><span class="paren">(</span>f<span class="paren">)</span> Students.</p>'
+        f"<p>{body}</p>"
+        '<p>This paragraph (f)(10) allows practical training.</p>'
+        "</div>"
+        '<div id="p-214.2(g)"><p>(g) Representatives to international organizations must not appear here.</p></div>'
+    )
+    extracted = extract_ecfr_paragraph(html, "f")
+    assert extracted["title"].startswith("(f) Students")
+    assert "practical training related to the major" in extracted["text"]
+    assert "This paragraph (f)(10)" in extracted["text"]
+    assert "( f )" not in extracted["text"]
+    assert "international organizations" not in extracted["text"]
+    assert "After-sales" not in extracted["text"]
+    assert extracted["truncated"] is False
+    assert len(extracted["text"]) > 24000
+    missing = extract_ecfr_paragraph("<p>no paragraph div</p>", "f")
+    assert missing["error"]
+    assert missing["text"] == ""
 
 
 def test_page_roundtrip_keeps_url_title_and_fetch_date():
