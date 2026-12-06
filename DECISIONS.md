@@ -1055,3 +1055,12 @@ D-001 to D-011 were made by Valentina before Phase 0. D-012 was hers but left PR
 - Why: The saved cards and the chart sizes should be reviewable without another check.
 - Evidence: app/gallery.py; app/templates/gallery.html; tests/test_gallery.py.
 - Tradeoff or risk: The sample alternatives bars are not filings for a named employer. The role-and-state chart uses the one recent count stored on the Grainger card, not a year-by-year series.
+
+### D-110: Add the STEM CIP list and the USCIS students-and-employment page
+- Date: 2026-12-05
+- Status: PROPOSED
+- Decision: The guidance corpus adds two public pages: the Study in the States list of CIP codes eligible for the STEM OPT extension, and the USCIS students-and-employment page. They were fetched on 2026-12-05 and embedded with gemini-embedding-2 on the gemini route. The four Columbia ISSO pages still return HTTP 403, so they stay out (D-042). D-108 and D-109 are in separate pull requests.
+- Options considered: retry only the ISSO pages; leave the corpus at 18 pages.
+- Why: STEM OPT eligibility and the general student-employment rules were not their own pages. ISSO still requires a login wall.
+- Evidence: offline/sources.py; data/corpus/pages/sits-stem-cip.md; data/corpus/pages/uscis-students-employment.md; data/corpus/meta.json.
+- Tradeoff or risk: The new embeddings were appended. Older chunks keep their previous vectors. A full re-embed was not run. ISSO advice is still absent.

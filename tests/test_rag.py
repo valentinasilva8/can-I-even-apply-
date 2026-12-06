@@ -238,6 +238,7 @@ def test_shipped_corpus_matches_its_embeddings():
     assert meta["embed_tokens"] > 0
     pages = {c["page_id"] for c in index.chunks}
     assert pages == set(meta["page_ids"])
+    assert {"sits-stem-cip", "uscis-students-employment"} <= pages
     for chunk in index.chunks:
         assert chunk["url"].startswith("https://")
         assert chunk["title"]

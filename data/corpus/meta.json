@@ -2,7 +2,7 @@
   "fetch_date": "2026-12-04",
   "embed_model": "gemini-embedding-2",
   "embed_route": "gemini",
-  "pages": 18,
+  "pages": 20,
   "page_ids": [
     "dol-h1b",
     "dol-prevailing-wage",
@@ -14,6 +14,7 @@
     "sits-cpt",
     "sits-i983",
     "sits-opt",
+    "sits-stem-cip",
     "sits-stem-eligibility",
     "sits-stem-hub",
     "sits-training",
@@ -21,15 +22,16 @@
     "uscis-h1b-cap",
     "uscis-opt",
     "uscis-stem-opt",
+    "uscis-students-employment",
     "uscis-weighted-selection"
   ],
-  "chunks": 136,
-  "embed_tokens": 54785,
+  "chunks": 141,
+  "embed_tokens": 56246,
   "embed_tokens_from_api": true,
-  "embed_cost_usd": 0.010957,
+  "embed_cost_usd": 0.011249,
   "estimated_tokens": 60975,
   "estimated_cost_usd": 0.012195,
-  "char_count": 191648,
+  "char_count": 198743,
   "dimensions": 3072,
   "truncated_pages": [
     "uscis-h1b",
@@ -80,5 +82,9 @@
     "uscis-weighted-selection-001",
     "uscis-weighted-selection-002"
   ],
-  "embed_tokens_note": "embed_tokens and embed_cost_usd are the original API call. Fee chunks were dropped from the shipped files without a second embed."
+  "embed_tokens_note": "embed_tokens and embed_cost_usd are the original API call. Fee chunks were dropped from the shipped files without a second embed.",
+  "added_pages": [
+    "sits-stem-cip",
+    "uscis-students-employment"
+  ]
 }
