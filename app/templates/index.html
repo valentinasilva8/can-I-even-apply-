@@ -33,39 +33,29 @@
     </form>
 
     <section class="samples-section" aria-labelledby="samples-heading">
-      <h2 id="samples-heading">Sample cards</h2>
+      <h2 id="samples-heading">Sample postings</h2>
       <div class="samples">
-        <button type="button" class="sample" data-fixture="open" aria-pressed="false">
+        <button type="button" class="sample" data-sample="open" aria-pressed="false">
           <span class="sample-kicker">Open</span>
           <span class="sample-title">Welcomes sponsorship</span>
-          <span class="sample-meta">Bridge Legal</span>
+          <span class="sample-meta">Bridge Legal · saved example</span>
         </button>
-        <button type="button" class="sample" data-fixture="open_with_risk" aria-pressed="false">
+        <button type="button" class="sample" data-sample="open_with_risk" aria-pressed="false">
           <span class="sample-kicker">Open with risk</span>
           <span class="sample-title">Authorization only</span>
-          <span class="sample-meta">Grainger</span>
+          <span class="sample-meta">Grainger · saved example</span>
         </button>
-        <button type="button" class="sample" data-fixture="closed" aria-pressed="false">
+        <button type="button" class="sample" data-sample="closed" aria-pressed="false">
           <span class="sample-kicker">Closed</span>
           <span class="sample-title">Citizenship required</span>
-          <span class="sample-meta">Space Dynamics Laboratory</span>
+          <span class="sample-meta">Space Dynamics Laboratory · saved example</span>
         </button>
-        <button type="button" class="sample" data-fixture="not_mentioned" aria-pressed="false">
+        <button type="button" class="sample" data-sample="not_mentioned" aria-pressed="false">
           <span class="sample-kicker">Not mentioned</span>
           <span class="sample-title">Posting is silent</span>
-          <span class="sample-meta">Clearwater Analytics</span>
+          <span class="sample-meta">Clearwater Analytics · saved example</span>
         </button>
       </div>
-      <label class="field-label more-label" for="more-fixtures">More example cards</label>
-      <select id="more-fixtures">
-        <option value="" selected>Choose a card</option>
-        <option value="unclear">Lyft — unclear</option>
-        <option value="closed_with_alternatives">Jones Petrie Rafinski — closed, other employers</option>
-        <option value="not_found">Northline Analytics — employer not in the filings</option>
-        <option value="no_role_or_state">U.S. Foods — no role family or state</option>
-        <option value="large_employer">Adobe — large employer</option>
-        <option value="platform_only_welcome">Raise — Handshake badge only</option>
-      </select>
     </section>
 
     <p id="empty-hint" class="empty-hint">Paste a posting, or open a sample card.</p>
@@ -89,11 +79,13 @@
     </section>
 
     <article id="card" class="card" hidden aria-labelledby="verdict-word">
+      <p id="saved-example" class="saved-example" hidden>saved example</p>
       <header id="verdict-band" class="verdict-band"></header>
       <div id="decision"></div>
       <section id="history" class="history" hidden></section>
       <section id="charts" class="charts" hidden></section>
       <section id="alternatives" class="alternatives" hidden></section>
+      <section id="more-context" class="more-context" hidden></section>
       <section id="guidance" class="guidance" hidden></section>
       <section id="ask" class="ask" hidden></section>
       <footer id="card-meta" class="card-meta"></footer>
@@ -101,8 +93,8 @@
 
     <section id="follow-up" class="follow-up" aria-labelledby="follow-up-heading">
       <h2 id="follow-up-heading">Follow-up</h2>
-      <p class="follow-lead">A note is sent with this card. A card that does not mention sponsorship runs that check when it opens.</p>
-      <label class="field-label" for="follow-up-note">A note about this card</label>
+      <p class="follow-lead">Ask a question about this employer’s H-1B filings.</p>
+      <label class="field-label" for="follow-up-note">Question</label>
       <textarea id="follow-up-note" rows="3" placeholder="For example: compare this employer with another company."></textarea>
       <button type="button" class="secondary" id="follow-up-send">Send follow-up</button>
       <p id="follow-up-status" class="page-status" role="status" hidden></p>

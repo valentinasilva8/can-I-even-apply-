@@ -397,6 +397,14 @@ def _title_has_years(title: str) -> bool:
     return "FY2023" in title and "FY2026" in title
 
 
+class MoreContext(_Strict):
+    """One optional orchestrator result the student can see."""
+
+    text: str = Field(min_length=1, max_length=280)
+    tool: Literal["nearby_state", "compare_company", "extra_slice"]
+    chart: VegaLiteChart | None = None
+
+
 class Card(_Strict):
     """Everything the verdict card shows, including the footer."""
 
@@ -419,6 +427,7 @@ class Card(_Strict):
     guidance_summary: str = Field(min_length=1)
     guidance: list[GuidanceCitation] = []
     guidance_skip_reason: str = ""
+    more_context: list[MoreContext] = []
     ask_recruiter: str = Field(min_length=1)
     reasoning_effort: ReasoningEffort
     run_agreement: RunAgreement
@@ -565,8 +574,6 @@ class Card(_Strict):
             if self.guidance_skip_reason.strip():
                 raise ValueError("guidance_skip_reason is set only when guidance is empty.")
             return
-        if self.verdict != "CLOSED":
-            raise ValueError("Guidance may be empty only when the verdict is CLOSED.")
         if not self.guidance_skip_reason.strip():
             raise ValueError("An empty guidance list needs a non-empty guidance_skip_reason.")
 

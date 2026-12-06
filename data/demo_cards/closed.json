@@ -1,0 +1,41 @@
+{
+  "verdict": "CLOSED",
+  "note": "",
+  "evidence": {
+    "quote": "Must be a U.S. citizen with the ability to obtain and maintain a U.S. Government security clearance",
+    "source": "employer_text"
+  },
+  "platform_only_note": "",
+  "situation": "CPT",
+  "situation_warnings": [],
+  "role_title": "Summer Intern - Machine Learning and Large Language Models",
+  "employer_name": "Space Dynamics Laboratory",
+  "history_purpose": "skipped",
+  "history_strength": "",
+  "history_strength_line": "",
+  "history": null,
+  "charts": null,
+  "alternatives": [],
+  "alternatives_chart": null,
+  "alternatives_note": "",
+  "guidance_summary": "This posting is closed for an F-1 student.",
+  "guidance": [],
+  "guidance_skip_reason": "This posting is closed, so official guidance is not retrieved.",
+  "more_context": [],
+  "ask_recruiter": "This posting is closed for F-1 students. Confirm that with your DSO before you spend time on an application.",
+  "reasoning_effort": "low",
+  "run_agreement": {
+    "runs": 3,
+    "agreed": true,
+    "categories": [
+      "citizenship_or_clearance_required",
+      "citizenship_or_clearance_required",
+      "citizenship_or_clearance_required"
+    ]
+  },
+  "cost_usd": 0.016309,
+  "latency_ms": 2637,
+  "input_tokens": 9148,
+  "output_tokens": 345,
+  "disclaimer": "Not legal advice. Confirm with your DSO."
+}

@@ -272,6 +272,46 @@ def stratified_subsets(pool: dict, n_runs: int = 3, size: int = SUBSET_SIZE,
     return runs
 
 
+def fallback_examples(pool: dict | None = None) -> list[dict]:
+    """One 8-of-12 subset that is not any of the three consistency subsets.
+
+    Same shape as those runs: the first pool sentence of every label, plus the second
+    sentence of two labels. The extra pair is the first seed-43 combination that the
+    three runs did not use. Used when a high-effort rerun times out.
+    """
+    pool = pool if pool is not None else json.loads(POOL_PATH.read_text(encoding="utf-8"))
+    runs = stratified_subsets(pool)
+    used = {frozenset(run["extra_labels"]) for run in runs}
+    by_label: dict[str, list[str]] = {}
+    for ex in pool["examples"]:
+        by_label.setdefault(ex["category"], []).append(ex["id"])
+    label_order = list(LABELS)
+    random.Random(SUBSET_SEED).shuffle(label_order)
+    pool_order = [ex["id"] for ex in pool["examples"]]
+    by_id = {ex["id"]: ex for ex in pool["examples"]}
+    for left, right in _pairs(label_order):
+        pair = frozenset((left, right))
+        if pair in used:
+            continue
+        chosen = {by_label[label][0] for label in LABELS}
+        chosen.add(by_label[left][1])
+        chosen.add(by_label[right][1])
+        ordered = [i for i in pool_order if i in chosen]
+        if len(ordered) != SUBSET_SIZE:
+            continue
+        signature = tuple(ordered)
+        if any(signature == tuple(run["pool_ids"]) for run in runs):
+            continue
+        return [by_id[i] for i in ordered]
+    raise ValueError("no 8-of-12 subset is left outside the three consistency runs")
+
+
+def _pairs(labels: list[str]):
+    for i, left in enumerate(labels):
+        for right in labels[i + 1:]:
+            yield left, right
+
+
 def build_sets(pool: dict) -> dict:
     """Three different subsets of the pool (D-087). Not three orders of the same 12."""
     return {

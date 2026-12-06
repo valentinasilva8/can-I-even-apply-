@@ -302,7 +302,7 @@ def test_found_employer_keeps_charts_on_open_risk_and_unclear():
             Card.model_validate(raw)
 
 
-def test_guidance_is_empty_only_on_closed_with_a_skip_reason():
+def test_empty_guidance_needs_a_skip_reason_on_any_verdict():
     raw = _raw("closed")
     raw["guidance"] = []
     raw["guidance_skip_reason"] = "   "
@@ -316,9 +316,9 @@ def test_guidance_is_empty_only_on_closed_with_a_skip_reason():
 
     raw = _raw("open")
     raw["guidance"] = []
-    raw["guidance_skip_reason"] = "Skipped."
-    with pytest.raises(ValidationError):
-        Card.model_validate(raw)
+    raw["guidance_skip_reason"] = "No matching official guidance was found for this case."
+    card = Card.model_validate(raw)
+    assert card.verdict == "OPEN" and card.guidance == []
 
     raw = _raw("open")
     raw["guidance_skip_reason"] = "Not skipped."

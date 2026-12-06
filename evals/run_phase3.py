@@ -244,7 +244,7 @@ def run_consistency(rows, cfg, out_dir: Path, done_ids: set[str]):
         rule = prescan(row["text"])
         item = _base_item(row, rule)
         try:
-            clfs, rerun = _call_with_retries(
+            clfs, rerun, escalation = _call_with_retries(
                 lambda rule=rule, text=row["text"]: fanout_with_escalation(cfg, text, rule)
             )
         except Exception as exc:
@@ -276,6 +276,7 @@ def run_consistency(rows, cfg, out_dir: Path, done_ids: set[str]):
         item["consistency"] = {
             "disagree": disagree,
             "rerun_indexes": rerun,
+            "escalation": escalation,
             "categories": [c.category if not c.parse_error else "" for c in clfs],
             "pred_label": pred_label,
             "pred_evidence_source": picked.evidence_source,

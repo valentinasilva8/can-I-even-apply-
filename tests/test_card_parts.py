@@ -87,7 +87,7 @@ def test_built_guidance_and_alternatives_validate_on_a_card(tmp_path):
     assert card.alternatives_note == ALTERNATIVES_NOTE
 
 
-def test_empty_guidance_is_only_valid_on_a_closed_card():
+def test_empty_guidance_is_valid_when_a_skip_reason_is_set():
     closed = json.loads((FIXTURE.parent / "closed.json").read_text(encoding="utf-8"))
     opened = json.loads((FIXTURE.parent / "open.json").read_text(encoding="utf-8"))
     bundle = run_after_classifier(
@@ -109,5 +109,7 @@ def test_empty_guidance_is_only_valid_on_a_closed_card():
 
     opened["guidance"] = []
     opened["guidance_skip_reason"] = reason
-    with pytest.raises(ValidationError):
-        Card.model_validate(opened)
+    opened_card = Card.model_validate(opened)
+    assert opened_card.verdict == "OPEN"
+    assert opened_card.guidance == []
+    assert opened_card.guidance_skip_reason == reason

@@ -1,7 +1,7 @@
 "use strict";
 
-// Sample buttons load GET /fixtures/cards/{name}. There is still no full check route.
-// A follow-up note, and every NOT MENTIONED card, calls POST /history, which runs the orchestrator.
+// The paste box and the four sample buttons call POST /check.
+// The follow-up box calls POST /ask. Fixtures stay on GET /fixtures/cards for tests.
 // Lottery and no-record sentences are copied off the card payload, never retyped here.
 
 const CHECK_SPAN_MS = 40000;
@@ -98,11 +98,11 @@ function beginLoading(mode) {
   if (mode === "check") {
     document.getElementById("loading-heading").textContent = "Checking this posting";
     document.getElementById("loading-copy").textContent =
-      "A full check usually takes 10 to 50 seconds. The live check is not connected on this page yet.";
+      "A full check usually takes 10 to 50 seconds.";
     bar.classList.remove("is-indeterminate");
   } else {
-    document.getElementById("loading-heading").textContent = "Opening the sample card";
-    document.getElementById("loading-copy").textContent = "Loading an example result.";
+    document.getElementById("loading-heading").textContent = "Opening a saved example";
+    document.getElementById("loading-copy").textContent = "This card was saved. No model call.";
     bar.classList.add("is-indeterminate");
   }
   setProgress(mode === "check" ? 6 : 8, 0, 0);
@@ -124,8 +124,8 @@ function beginLoading(mode) {
 }
 
 function markActive(name) {
-  document.querySelectorAll("[data-fixture]").forEach((button) => {
-    button.setAttribute("aria-pressed", button.dataset.fixture === name ? "true" : "false");
+  document.querySelectorAll("[data-sample]").forEach((button) => {
+    button.setAttribute("aria-pressed", button.dataset.sample === name ? "true" : "false");
   });
 }
 
@@ -400,6 +400,10 @@ function fillGuidance(card) {
   root.hidden = false;
   root.appendChild(el("h2", { class: "block-title" }, "Official guidance"));
   root.appendChild(el("p", { class: "guidance-lead" }, card.guidance_summary));
+  const skip = (card.guidance_skip_reason || "").trim();
+  if (!(card.guidance || []).length && skip && skip !== (card.guidance_summary || "").trim()) {
+    root.appendChild(el("p", { class: "guidance-lead" }, skip));
+  }
   const list = el("div", { class: "citations" });
   (card.guidance || []).forEach((cite) => {
     const block = el("article", { class: "citation" });
@@ -458,15 +462,43 @@ function syncSituation(value) {
   if (input) input.checked = true;
 }
 
-function renderCard(card, gen) {
+function fillMoreContext(card, gen) {
+  const root = document.getElementById("more-context");
+  if (!root) return;
+  root.replaceChildren();
+  const items = Array.isArray(card.more_context) ? card.more_context : [];
+  if (!items.length) {
+    root.hidden = true;
+    return;
+  }
+  root.hidden = false;
+  root.appendChild(el("h2", { class: "block-title" }, "More context"));
+  items.forEach((item) => {
+    const block = el("article", { class: "more-context-item" });
+    if (item.tool) block.appendChild(el("p", { class: "sample-kicker" }, String(item.tool)));
+    if (item.text) block.appendChild(el("p", null, String(item.text)));
+    const spec = item.chart && item.chart.spec;
+    if (spec) {
+      const panel = chartPanel(spec);
+      block.appendChild(panel);
+      mountChart(panel, spec, gen);
+    }
+    root.appendChild(block);
+  });
+}
+
+function renderCard(card, gen, saved) {
   if (!still(gen)) return;
   dropViews();
   lastCard = card;
+  const label = document.getElementById("saved-example");
+  if (label) label.hidden = !saved;
   fillVerdict(card);
   fillDecision(card);
   fillHistory(card);
   fillCharts(card, gen);
   fillAlternatives(card, gen);
+  fillMoreContext(card, gen);
   fillGuidance(card);
   fillAsk(card);
   fillMeta(card);
@@ -478,28 +510,32 @@ function renderCard(card, gen) {
   const cardNode = document.getElementById("card");
   cardNode.hidden = false;
   cardNode.scrollIntoView({ behavior: "smooth", block: "start" });
-  if (card.verdict === "NOT MENTIONED") sendHistory(card, "", "card");
-  else clearFollowUp();
+  clearFollowUp();
 }
 
-async function loadFixture(name) {
-  const gen = beginLoading("sample");
-  markActive(name);
+async function postCheck(posting, situation, gen) {
   try {
-    const response = await fetch("/fixtures/cards/" + encodeURIComponent(name), {
-      headers: { Accept: "application/json" },
+    const response = await fetch("/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ posting: posting, situation: situation, student_note: "" }),
     });
     if (!still(gen)) return;
-    if (!response.ok) {
-      showFailure(gen, response.status === 404
-        ? "That example card is not on this server."
-        : "That example card could not be loaded.");
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch (err) {
+      payload = null;
+    }
+    if (!still(gen)) return;
+    if (!response.ok || !payload || payload.ok === false || !payload.verdict) {
+      const message = payload && payload.error ? payload.error : "This check could not be completed.";
+      showFailure(gen, message);
       return;
     }
-    const card = await response.json();
-    renderCard(card, gen);
+    renderCard(payload, gen);
   } catch (err) {
-    showFailure(gen, "That example card could not be loaded.");
+    showFailure(gen, "This check could not be completed.");
   }
 }
 
@@ -515,7 +551,8 @@ document.getElementById("check-form").addEventListener("submit", (event) => {
   }
   error.hidden = true;
   markActive("");
-  beginLoading("check");
+  const gen = beginLoading("check");
+  postCheck(posting, situation.value, gen);
 });
 
 document.getElementById("loading-cancel").addEventListener("click", () => {
@@ -531,14 +568,35 @@ document.getElementById("loading-cancel").addEventListener("click", () => {
   }
 });
 
-document.querySelectorAll("[data-fixture]").forEach((button) => {
-  button.addEventListener("click", () => loadFixture(button.dataset.fixture));
-});
+async function loadSaved(name, gen) {
+  try {
+    const response = await fetch("/demo-cards/" + encodeURIComponent(name));
+    if (!still(gen)) return;
+    let payload = null;
+    try {
+      payload = await response.json();
+    } catch (err) {
+      payload = null;
+    }
+    if (!still(gen)) return;
+    if (!response.ok || !payload || !payload.verdict) {
+      showFailure(gen, "This saved example could not be opened.");
+      return;
+    }
+    renderCard(payload, gen, true);
+  } catch (err) {
+    showFailure(gen, "This saved example could not be opened.");
+  }
+}
 
-document.getElementById("more-fixtures").addEventListener("change", (event) => {
-  const name = event.target.value;
-  event.target.value = "";
-  if (name) loadFixture(name);
+document.querySelectorAll("[data-sample]").forEach((button) => {
+  button.addEventListener("click", () => {
+    const name = button.dataset.sample;
+    document.getElementById("form-error").hidden = true;
+    markActive(name);
+    const gen = beginLoading("sample");
+    loadSaved(name, gen);
+  });
 });
 
 function clearFollowUp() {
@@ -558,31 +616,7 @@ function safeLine(text) {
   return value;
 }
 
-function historyPayload(card, note) {
-  const history = card.history || {};
-  const runs = card.run_agreement || {};
-  const body = {
-    employer: card.employer_name,
-    verdict: card.verdict,
-    situation: card.situation || "",
-    role_title: card.role_title || "",
-    role_family: history.role_family || "",
-    state: history.state || "",
-    posting: document.getElementById("posting").value.trim(),
-    student_note: note || "",
-  };
-  if (runs.agreed && runs.categories && runs.categories[0]) body.category = runs.categories[0];
-  return body;
-}
-
-function toolLine(item) {
-  const bits = [item.name, item.status].filter(Boolean);
-  if (item.changed_the_card) bits.push("changed the card: " + item.changed_the_card);
-  if (item.reason) bits.push(item.reason);
-  return bits.join(" · ");
-}
-
-function showHistoryResult(responseOk, payload) {
+function showAskResult(responseOk, payload) {
   const status = document.getElementById("follow-up-status");
   const result = document.getElementById("follow-up-result");
   result.replaceChildren();
@@ -592,49 +626,58 @@ function showHistoryResult(responseOk, payload) {
     status.textContent = "The follow-up could not be completed.";
     return;
   }
-  const budget = safeLine(payload.orchestrator_error);
   const error = safeLine(payload.error);
-  if (budget) status.textContent = budget;
-  else if (payload.ok === false && error) status.textContent = error;
+  const note = safeLine(payload.note);
+  if (payload.ok === false && error) status.textContent = error;
   else if (!responseOk) status.textContent = "The follow-up could not be completed.";
-  else status.textContent = "The follow-up ran. No extra comparison was added.";
+  else status.textContent = note || "The follow-up ran.";
   status.hidden = false;
-  const items = []
-    .concat(payload.optional_tools || [])
-    .concat(payload.extras || []);
-  if (!items.length) return;
-  const list = el("ul", { class: "follow-list" });
-  items.forEach((item) => {
-    const line = toolLine(item);
-    if (line) list.appendChild(el("li", null, line));
-  });
-  if (!list.childNodes.length) return;
-  result.hidden = false;
-  result.appendChild(list);
-  if (responseOk && !budget && payload.ok !== false) {
-    status.textContent = "The follow-up ran.";
+  if (payload.ok === false) return;
+  if (note) result.appendChild(el("p", null, note));
+  const rows = Array.isArray(payload.rows) ? payload.rows : [];
+  const columns = Array.isArray(payload.columns) ? payload.columns : [];
+  if (rows.length) {
+    const table = el("table", { class: "follow-table" });
+    if (columns.length) {
+      const head = el("tr");
+      columns.forEach((name) => head.appendChild(el("th", null, String(name))));
+      table.appendChild(head);
+    }
+    rows.forEach((row) => {
+      const line = el("tr");
+      (Array.isArray(row) ? row : []).forEach((cell) => {
+        line.appendChild(el("td", null, cell == null ? "" : String(cell)));
+      });
+      table.appendChild(line);
+    });
+    result.appendChild(table);
   }
+  const spec = payload.chart && payload.chart.spec;
+  if (spec) {
+    const panel = chartPanel(spec);
+    result.appendChild(panel);
+    mountChart(panel, spec, generation);
+  }
+  if (result.childNodes.length) result.hidden = false;
 }
 
-async function sendHistory(card, note, reason) {
+async function sendAsk(card, question) {
   const gen = ++followGen;
   const status = document.getElementById("follow-up-status");
   const result = document.getElementById("follow-up-result");
   result.hidden = true;
   result.replaceChildren();
   status.hidden = false;
-  status.textContent = reason === "card"
-    ? "Checking this card. Sponsorship was not mentioned."
-    : "Sending your note.";
+  status.textContent = "Sending your question.";
   if (!card || !(card.employer_name || "").trim()) {
-    status.textContent = "Open a card before sending a note.";
+    status.textContent = "Open a card before sending a question.";
     return;
   }
   try {
-    const response = await fetch("/history", {
+    const response = await fetch("/ask", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(historyPayload(card, note)),
+      body: JSON.stringify({ employer: card.employer_name, question: question }),
     });
     if (gen !== followGen) return;
     let payload = null;
@@ -644,7 +687,7 @@ async function sendHistory(card, note, reason) {
       payload = null;
     }
     if (gen !== followGen) return;
-    showHistoryResult(response.ok, payload);
+    showAskResult(response.ok, payload);
   } catch (err) {
     if (gen !== followGen) return;
     status.hidden = false;
@@ -657,13 +700,13 @@ document.getElementById("follow-up-send").addEventListener("click", () => {
   const note = document.getElementById("follow-up-note").value.trim();
   if (!lastCard) {
     status.hidden = false;
-    status.textContent = "Open a card before sending a note.";
+    status.textContent = "Open a card before sending a question.";
     return;
   }
   if (!note) {
     status.hidden = false;
-    status.textContent = "Write a note first.";
+    status.textContent = "Write a question first.";
     return;
   }
-  sendHistory(lastCard, note, "note");
+  sendAsk(lastCard, note);
 });

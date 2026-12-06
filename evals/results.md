@@ -1509,3 +1509,9 @@ Macro F1 (one call, LLM plus rules, labels with support): 1.000.
 | authorized_to_work_only | P 100% / R 100% (support 11) |
 | explicitly_welcomes | P 100% / R 100% (support 6) |
 | silent | P 100% / R 100% (support 82) |
+
+## D-030 changed-card rate
+
+An orchestrator run counts as a change only when the card gains a more_context item (nearby state, compare company, or extra slice). The check log line is `changed_card=true` in that case. A tool result that is not shown does not count. Earlier logs counted a tool result as a change even when the student could not see it. No full eval was rerun for this definition. The rate is the share of orchestrator runs with `changed_card=true`.
+
+On 2026-12-05 the four sample postings were checked once (Bridge Legal OPT, Grainger CPT, Space Dynamics Laboratory CPT, Clearwater Analytics CPT). One of the four ran the orchestrator (Clearwater, NOT MENTIONED). It added no more_context item. Changed-card rate for that run: 0/1. The other three checks did not run the orchestrator, so they are not in the rate.

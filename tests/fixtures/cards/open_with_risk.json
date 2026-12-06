@@ -256,6 +256,7 @@
     }
   ],
   "guidance_skip_reason": "",
+  "more_context": [],
   "ask_recruiter": "Ask the recruiter whether a return offer would include H-1B sponsorship.",
   "reasoning_effort": "high",
   "run_agreement": {

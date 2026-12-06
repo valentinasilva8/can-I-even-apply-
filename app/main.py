@@ -2,7 +2,9 @@
 
 GET /health proves the deploy path: the baked-in DB opens read-only, the config file loads, and
 (on Cloud Run) one Vertex chat call and one embedding call succeeded. No config value is returned.
+POST /check runs one posting through the card pipeline (D-104).
 """
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -13,12 +15,13 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from app import smoke
+from app.ask_budget import ASK, CHECK, UNPRICED_MESSAGE
 from app.config import ROOT, config_source_label, load_config
 from app.data.db import ReadOnlyDB
-from app.ask_budget import ASK
 from app.data.matcher import Matcher
 from app.data.text2sql import ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS, answer_question
 from app.llm import estimate_cost
+from app.pipeline.check import CheckFailed, check_posting, estimate_check_usd
 from app.pipeline.orchestrator import run_history
 from app.schemas.card import Card, UnknownCardFixture, load_card_fixture
 
@@ -87,10 +90,29 @@ templates = Jinja2Templates(directory=str(_APP_DIR / "templates"))
 app.mount("/static", StaticFiles(directory=str(_APP_DIR / "static")), name="static")
 
 
+DEMO_CARDS = ROOT / "data" / "demo_cards"
+_DEMO_NAME = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
+
+
 @app.get("/", response_class=HTMLResponse)
 def index(request: Request):
-    """Student page. The browser fills the card from a fixture or, later, a live check."""
+    """Student page. The paste box calls POST /check. Sample buttons load a saved card."""
     return templates.TemplateResponse(request, "index.html")
+
+
+@app.get("/demo-cards/{name}")
+def demo_card(name: str):
+    """A saved example card. No model call."""
+    if not _DEMO_NAME.fullmatch(name or ""):
+        raise HTTPException(status_code=404, detail="No saved example with that name.")
+    path = DEMO_CARDS / f"{name}.json"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="No saved example with that name.")
+    try:
+        card = Card.model_validate_json(path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        raise HTTPException(status_code=404, detail="No saved example with that name.") from exc
+    return card.model_dump(mode="json")
 
 
 @app.get("/health")
@@ -136,6 +158,32 @@ class HistoryIn(BaseModel):
 class AskIn(BaseModel):
     employer: str
     question: str
+
+
+class CheckIn(BaseModel):
+    posting: str
+    situation: str
+    student_note: str = ""
+
+
+@app.post("/check")
+def check(body: CheckIn):
+    """One posting in, one card out. Over the instance limit, no model call is made."""
+    cfg = STATE.get("cfg")
+    estimate = estimate_check_usd(cfg, body.posting)
+    if estimate is None:
+        return {"ok": False, "error": UNPRICED_MESSAGE}
+    blocked = CHECK.refusal(cfg, estimate)
+    if blocked:
+        return {"ok": False, "error": blocked}
+    try:
+        card = check_posting(
+            STATE["db"], STATE["matcher"], cfg, body.posting, body.situation, body.student_note,
+        )
+    except CheckFailed as exc:
+        return JSONResponse({"ok": False, "error": str(exc)}, status_code=400)
+    CHECK.record(card.cost_usd)
+    return card.model_dump(mode="json")
 
 
 @app.post("/history")

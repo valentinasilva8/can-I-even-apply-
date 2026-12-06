@@ -1,0 +1,64 @@
+[
+  {
+    "id": "w003",
+    "gold_label": "no_sponsorship_offered",
+    "gold_verdict": "OPEN WITH RISK",
+    "verdict": "OPEN WITH RISK",
+    "reason": "d031_return_offer",
+    "categories": [
+      "no_sponsorship_offered",
+      "no_sponsorship_offered",
+      "no_sponsorship_offered"
+    ],
+    "efforts": [
+      "low",
+      "low",
+      "low"
+    ],
+    "disagree": false,
+    "rerun_indexes": [],
+    "escalation_fired": false,
+    "escalation_latency_s": 0.0,
+    "resolved": true,
+    "timed_out": false,
+    "fallback_used": false,
+    "fallback_ids": [],
+    "cost_usd": 0.010918,
+    "call_latency_s": [
+      2.218,
+      2.421,
+      2.376
+    ]
+  },
+  {
+    "id": "w012",
+    "gold_label": "no_sponsorship_offered",
+    "gold_verdict": "OPEN WITH RISK",
+    "verdict": "OPEN WITH RISK",
+    "reason": "d031_return_offer",
+    "categories": [
+      "no_sponsorship_offered",
+      "no_sponsorship_offered",
+      "no_sponsorship_offered"
+    ],
+    "efforts": [
+      "low",
+      "low",
+      "low"
+    ],
+    "disagree": false,
+    "rerun_indexes": [],
+    "escalation_fired": false,
+    "escalation_latency_s": 0.0,
+    "resolved": true,
+    "timed_out": false,
+    "fallback_used": false,
+    "fallback_ids": [],
+    "cost_usd": 0.010918,
+    "call_latency_s": [
+      2.306,
+      2.25,
+      2.308
+    ]
+  }
+]
