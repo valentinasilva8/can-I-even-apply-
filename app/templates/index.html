@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Can I Even Apply?</title>
+  <link rel="stylesheet" href="/static/page.css">
+</head>
+<body>
+  <a class="skip" href="#card">Skip to the card</a>
+  <div class="wrap">
+    <header class="site">
+      <p class="eyebrow">For F-1 students</p>
+      <h1 class="site-title">Can I even apply?</h1>
+      <p class="site-lead">Paste a job posting and pick CPT, OPT, or STEM OPT. The card answers that question, then puts the employer’s H-1B filings and the official guidance on the page.</p>
+    </header>
+
+    <form id="check-form" class="panel">
+      <label class="field-label" for="posting">Job posting</label>
+      <textarea id="posting" name="posting" rows="8" required placeholder="Paste the full posting."></textarea>
+
+      <fieldset class="situation-field">
+        <legend class="field-label">Your situation</legend>
+        <div class="situations">
+          <label class="situation"><input type="radio" name="situation" value="CPT" required> CPT</label>
+          <label class="situation"><input type="radio" name="situation" value="OPT"> OPT</label>
+          <label class="situation"><input type="radio" name="situation" value="STEM OPT"> STEM OPT</label>
+        </div>
+      </fieldset>
+
+      <p id="form-error" class="form-error" hidden></p>
+      <button class="primary" type="submit">Check this posting</button>
+    </form>
+
+    <section class="samples-section" aria-labelledby="samples-heading">
+      <h2 id="samples-heading">Sample cards</h2>
+      <div class="samples">
+        <button type="button" class="sample" data-fixture="open" aria-pressed="false">
+          <span class="sample-kicker">Open</span>
+          <span class="sample-title">Welcomes sponsorship</span>
+          <span class="sample-meta">Bridge Legal</span>
+        </button>
+        <button type="button" class="sample" data-fixture="open_with_risk" aria-pressed="false">
+          <span class="sample-kicker">Open with risk</span>
+          <span class="sample-title">Authorization only</span>
+          <span class="sample-meta">Grainger</span>
+        </button>
+        <button type="button" class="sample" data-fixture="closed" aria-pressed="false">
+          <span class="sample-kicker">Closed</span>
+          <span class="sample-title">Citizenship required</span>
+          <span class="sample-meta">Space Dynamics Laboratory</span>
+        </button>
+        <button type="button" class="sample" data-fixture="not_mentioned" aria-pressed="false">
+          <span class="sample-kicker">Not mentioned</span>
+          <span class="sample-title">Posting is silent</span>
+          <span class="sample-meta">Clearwater Analytics</span>
+        </button>
+      </div>
+      <label class="field-label more-label" for="more-fixtures">More example cards</label>
+      <select id="more-fixtures">
+        <option value="" selected>Choose a card</option>
+        <option value="unclear">Lyft — unclear</option>
+        <option value="closed_with_alternatives">Jones Petrie Rafinski — closed, other employers</option>
+        <option value="not_found">Northline Analytics — employer not in the filings</option>
+        <option value="no_role_or_state">U.S. Foods — no role family or state</option>
+        <option value="large_employer">Adobe — large employer</option>
+        <option value="platform_only_welcome">Raise — Handshake badge only</option>
+      </select>
+    </section>
+
+    <p id="empty-hint" class="empty-hint">Paste a posting, or open a sample card.</p>
+    <p id="page-status" class="page-status" role="status" hidden></p>
+
+    <section id="loading" class="loading panel" hidden>
+      <h2 id="loading-heading">Checking this posting</h2>
+      <p id="loading-copy">A full check usually takes 10 to 50 seconds.</p>
+      <div id="loading-bar" class="loading-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-labelledby="loading-heading">
+        <span id="loading-bar-fill" class="loading-bar-fill"></span>
+      </div>
+      <p id="loading-elapsed" class="loading-elapsed">0 seconds</p>
+      <ol id="loading-stages" class="loading-stages">
+        <li>Reading the posting</li>
+        <li>Checking the wording</li>
+        <li>Matching the employer</li>
+        <li>Reading the H-1B filings</li>
+        <li>Writing the guidance</li>
+      </ol>
+      <button type="button" class="secondary" id="loading-cancel">Cancel</button>
+    </section>
+
+    <article id="card" class="card" hidden aria-labelledby="verdict-word">
+      <header id="verdict-band" class="verdict-band"></header>
+      <div id="decision"></div>
+      <section id="history" class="history" hidden></section>
+      <section id="charts" class="charts" hidden></section>
+      <section id="alternatives" class="alternatives" hidden></section>
+      <section id="guidance" class="guidance" hidden></section>
+      <section id="ask" class="ask" hidden></section>
+      <footer id="card-meta" class="card-meta"></footer>
+    </article>
+
+    <section id="follow-up" class="follow-up" aria-labelledby="follow-up-heading">
+      <h2 id="follow-up-heading">Follow-up</h2>
+      <p class="follow-lead">A note is sent with this card. A card that does not mention sponsorship runs that check when it opens.</p>
+      <label class="field-label" for="follow-up-note">A note about this card</label>
+      <textarea id="follow-up-note" rows="3" placeholder="For example: compare this employer with another company."></textarea>
+      <button type="button" class="secondary" id="follow-up-send">Send follow-up</button>
+      <p id="follow-up-status" class="page-status" role="status" hidden></p>
+      <div id="follow-up-result" hidden></div>
+    </section>
+  </div>
+  <noscript><p class="noscript">This page needs JavaScript to load a card.</p></noscript>
+  <script src="https://cdn.jsdelivr.net/npm/vega@5.30.0/build/vega.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-lite@5.21.0/build/vega-lite.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6.26.0/build/vega-embed.min.js"></script>
+  <script src="/static/page.js"></script>
+</body>
+</html>
