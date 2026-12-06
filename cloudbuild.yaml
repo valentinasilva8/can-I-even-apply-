@@ -4,7 +4,10 @@
 #
 # 1. Copy the DB named in data/DB_VERSION from the private bucket, unzip it, check its SHA-256.
 # 2. Build the image (the DB is baked in), push it to Artifact Registry.
-# 3. Deploy to Cloud Run with the runtime service account. Config is the in-image config.prod.yaml.
+# 3. Deploy a new revision with no traffic and the tag "smoke". Config is the in-image config.prod.yaml.
+# 4. Run the post-deploy smoke against that tagged URL.
+# 5. Move 100% of traffic to the new revision. This step does not run when the smoke fails,
+#    so the previous revision keeps serving.
 
 substitutions:
   _REGION: us-east1
@@ -40,24 +43,84 @@ steps:
     name: gcr.io/cloud-builders/docker
     args: ["push", "--all-tags", "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/app"]
 
+  # No traffic yet. The tag URL serves this revision while the previous revision keeps 100%.
   - id: deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
-    entrypoint: gcloud
+    entrypoint: bash
     args:
-      - run
-      - deploy
-      - ${_SERVICE}
-      - --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/app:$BUILD_ID
-      - --region=${_REGION}
-      - --service-account=${_RUN_SA}@$PROJECT_ID.iam.gserviceaccount.com
-      - --execution-environment=gen2
-      - --memory=1Gi
-      - --cpu=1
-      - --port=8080
-      - --max-instances=3
-      - --allow-unauthenticated
-      # If D-045 is rejected (config stays in Secret Manager, D-017), add this line:
-      # - --update-secrets=/secrets/config.yaml=can-i-apply-config:latest
+      - -euo
+      - pipefail
+      - -c
+      - |
+        REV="$$(gcloud run deploy ${_SERVICE} \
+          --image=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/app:$BUILD_ID \
+          --region=${_REGION} \
+          --service-account=${_RUN_SA}@$PROJECT_ID.iam.gserviceaccount.com \
+          --execution-environment=gen2 \
+          --memory=1Gi \
+          --cpu=1 \
+          --port=8080 \
+          --max-instances=3 \
+          --allow-unauthenticated \
+          --no-traffic \
+          --tag=smoke \
+          --quiet \
+          --format='value(status.latestCreatedRevisionName)' | tail -n 1 | tr -d '[:space:]')"
+        test -n "$$REV"
+        printf '%s\n' "$$REV" > /workspace/.revision
+        echo "Deployed $$REV with tag smoke and no traffic"
+
+  # Smoke the tagged URL only. A failure stops the build before the traffic step.
+  # The SDL posting is CLOSED from the employer's own citizenship line.
+  - id: smoke
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -euo
+      - pipefail
+      - -c
+      - |
+        REV="$$(tr -d '[:space:]' < /workspace/.revision)"
+        test -n "$$REV"
+        URL="$$(gcloud run services describe ${_SERVICE} --region=${_REGION} --format=json | python3 -c '
+        import json, sys
+        rev = open("/workspace/.revision", encoding="utf-8").read().strip()
+        data = json.load(sys.stdin)
+        status = data.get("status", {})
+        service = status.get("url") or ""
+        for item in status.get("traffic", []):
+            if item.get("revisionName") != rev or item.get("tag") != "smoke":
+                continue
+            url = item.get("url")
+            if not url and service.startswith("https://"):
+                url = "https://smoke---" + service[len("https://"):]
+            if url:
+                print(url)
+            break
+        ')"
+        test -n "$$URL"
+        echo "Smoking $$URL for revision $$REV"
+        CODE="$$(curl -sS -o /tmp/saved-card.json -w '%{http_code}' --max-time 60 "$$URL/demo-cards/closed")"
+        test "$$CODE" = "200"
+        grep -Eq '"verdict"[[:space:]]*:[[:space:]]*"CLOSED"' /tmp/saved-card.json
+        python3 -c 'import json,pathlib; pathlib.Path("/tmp/sdl-check.json").write_text(json.dumps({"posting": pathlib.Path("data/examples/postings/sdl_ml_llm_intern.txt").read_text(encoding="utf-8"), "situation": "CPT"}))'
+        CODE="$$(curl -sS -o /tmp/sdl-check-out.json -w '%{http_code}' --max-time 120 -H 'Content-Type: application/json' --data-binary @/tmp/sdl-check.json "$$URL/check")"
+        test "$$CODE" = "200"
+        grep -Eq '"verdict"[[:space:]]*:[[:space:]]*"CLOSED"' /tmp/sdl-check-out.json
+
+  # Reached only after the smoke step succeeds.
+  - id: traffic
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    args:
+      - -euo
+      - pipefail
+      - -c
+      - |
+        REV="$$(tr -d '[:space:]' < /workspace/.revision)"
+        test -n "$$REV"
+        gcloud run services update-traffic ${_SERVICE} --region=${_REGION} --to-revisions="$$REV=100" --quiet
+        echo "Traffic is 100% on $$REV"
 
 images:
   - ${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/app:$BUILD_ID

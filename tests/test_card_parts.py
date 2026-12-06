@@ -49,7 +49,8 @@ def test_built_guidance_and_alternatives_validate_on_a_card(tmp_path):
     employers = bundle["alternatives"]["employers"]
     assert len(citations) == 2
     assert len(employers) == 2
-    assert bundle["alternatives"]["note"] == ALTERNATIVES_NOTE
+    assert bundle["alternatives"]["note"].startswith("These are in New York. ")
+    assert ALTERNATIVES_NOTE in bundle["alternatives"]["note"]
     assert bundle["alternatives"]["note"].endswith(NO_RECORD_NOTE)
     assert bundle["guidance"]["summary"]
 
@@ -84,7 +85,7 @@ def test_built_guidance_and_alternatives_validate_on_a_card(tmp_path):
     dumped = card.model_dump_json()
     assert "fein" not in dumped.lower()
     assert "12-3456789" not in dumped
-    assert card.alternatives_note == ALTERNATIVES_NOTE
+    assert card.alternatives_note.startswith("These are in New York. ")
 
 
 def test_empty_guidance_is_valid_when_a_skip_reason_is_set():
