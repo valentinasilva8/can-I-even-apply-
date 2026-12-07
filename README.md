@@ -49,17 +49,17 @@ You paste a posting and pick your situation. A quick keyword scan looks for clea
 ```mermaid
 %%{init: {"themeVariables": {"fontSize": "13px"}, "flowchart": {"htmlLabels": false, "nodeSpacing": 30, "rankSpacing": 40}}}%%
 flowchart TD
-  A[Paste posting, pick CPT, OPT, STEM OPT] --> B[Keyword scan]
+  A[Paste, pick status] --> B[Keyword scan]
   B --> C[3 parallel model runs]
   C -->|disagree| D[Careful rerun]
   C -->|agree| E[Code decides verdict]
   D --> E
-  E -->|Closed| F[Companies that sponsor]
-  E -->|Not closed| G[H-1B history and charts]
+  E -->|Closed| F[Similar sponsors]
+  E -->|Not closed| G[History and charts]
   E --> H[Rules via RAG, cited]
   G --> I[Follow-up router]
   I --> J[Text2SQL on filings]
-  I --> K[Company comparison]
+  I --> K[Comparison]
   I --> L[Rules via RAG]
 ```
 
