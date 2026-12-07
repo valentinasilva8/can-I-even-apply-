@@ -41,7 +41,7 @@ def test_raise_platform_badge_opens_when_employer_text_only_asks_for_authorizati
     assert rule.evidence_source == "platform_field"
     assert "Eligible for visa sponsorship" in rule.evidence_quote
     assert verdict.verdict == OPEN
-    assert "Handshake badge" in verdict.note
+    assert "platform's AI summary" in verdict.note
 
 
 def test_other_badge_postings_still_follow_the_manifest():
@@ -55,7 +55,7 @@ def test_other_badge_postings_still_follow_the_manifest():
         assert rule.category == "explicitly_welcomes", name
         assert rule.evidence_source == "platform_field", name
         assert verdict.verdict == OPEN, name
-        assert "Handshake badge" in verdict.note
+        assert "platform's AI summary" in verdict.note
     rule, verdict = _verdict("bridgelegal_product_manager.txt", "OPT")
     assert rule.category == "explicitly_welcomes"
     assert rule.evidence_source == "employer_text"

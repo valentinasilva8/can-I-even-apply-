@@ -773,8 +773,8 @@ const FILING_HISTORY_NOTE = "A filing history isn't a promise to sponsor this ro
 function recruiterQuestion(card) {
   const value = ((card && card.ask_recruiter) || "").trim();
   if (/\?\s*$/.test(value)) return value;
-  if (/Handshake sponsorship badge/i.test(value)) {
-    return "Can you confirm the Handshake sponsorship badge? It is not in the job description.";
+  if (/Handshake sponsorship badge|platform's AI summary/i.test(value)) {
+    return "Can you confirm the platform's AI summary? It is not in the job description.";
   }
   const situation = (card && card.situation) || "";
   if (card && card.verdict === "OPEN") return "Does the sponsorship in this posting cover your timeline?";
