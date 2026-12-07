@@ -354,11 +354,30 @@ def _merge_usage(result, extra):
     result["usage"] = usage
 
 
-@app.post("/ask")
-def ask(body: AskIn):
-    """One follow-up. Employer SQL, market SQL, official guidance, or a refusal."""
-    if not body.question.strip():
-        return JSONResponse({"ok": False, "error": "question is required"}, status_code=400)
+def _employer_label(name):
+    text = " ".join((name or "").split())
+    return text or "this employer"
+
+
+def _route_label(route, employer):
+    """The step the page shows once the route is chosen. One line per real tool."""
+    if route == "compare":
+        return "Comparing with other companies"
+    if route == "rules":
+        return "Searching official pages (RAG)"
+    if route == "market":
+        return "Writing a query over the filings (Text2SQL)"
+    if route == "employer":
+        return f"Writing a query over {_employer_label(employer)}'s filings (Text2SQL)"
+    return ""
+
+
+def _ask_result(body, on_progress=None):
+    """One follow-up. on_progress receives each real stage as it starts."""
+    def step(name, label):
+        if on_progress is not None and label:
+            on_progress({"progress": name, "label": label})
+
     hit = keyword_route(body.question)
     cfg = STATE.get("cfg")
     estimate = estimate_cost(cfg, "text2sql", ESTIMATE_INPUT_TOKENS, ESTIMATE_OUTPUT_TOKENS) or 0
@@ -370,40 +389,38 @@ def ask(body: AskIn):
             "ok": False, "route": hit, "route_method": "keyword" if hit else None,
             "error": blocked, "rows": [], "chart": None, "sql": "",
         }
+    step("choosing", "Choosing where to look")
     try:
         decision = choose_route(body.question, cfg=cfg)
-    except ModelNoResponse:
-        return JSONResponse({"ok": False, "error": MODEL_UNAVAILABLE}, status_code=503)
     except (RouteError, CostLimit) as exc:
         return {
             "ok": False, "route": None, "route_method": "structured", "error": str(exc),
             "rows": [], "chart": None, "sql": "",
         }
     route = decision["route"]
-    try:
-        if route == "out_of_scope":
-            result = out_of_scope_result()
-        elif route == "rules":
-            from app.llm import resilient_embed
+    step("working", _route_label(route, body.employer))
+    if route == "out_of_scope":
+        result = out_of_scope_result()
+    elif route == "rules":
+        from app.llm import resilient_embed
 
-            result = answer_rules(
-                body.question, get_index(), lambda texts: resilient_embed(cfg, texts), cfg=cfg,
-            )
-        elif route == "compare":
-            result = answer_comparison(STATE.get("baselines"), body.employer, body.question)
-        elif route == "market":
-            result = answer_market(STATE["db"], body.question, cfg=cfg)
+        result = answer_rules(
+            body.question, get_index(), lambda texts: resilient_embed(cfg, texts),
+            cfg=cfg, on_progress=on_progress,
+        )
+    elif route == "compare":
+        result = answer_comparison(STATE.get("baselines"), body.employer, body.question)
+    elif route == "market":
+        result = answer_market(STATE["db"], body.question, cfg=cfg)
+    else:
+        match = STATE["matcher"].match(body.employer)
+        if match.get("status") != "found":
+            result = {
+                "ok": False, "error": "employer not found", "family_id": None,
+                "rows": [], "chart": None, "sql": "",
+            }
         else:
-            match = STATE["matcher"].match(body.employer)
-            if match.get("status") != "found":
-                result = {
-                    "ok": False, "error": "employer not found", "family_id": None,
-                    "rows": [], "chart": None, "sql": "",
-                }
-            else:
-                result = answer_question(STATE["db"], match, body.question, cfg=cfg)
-    except ModelNoResponse:
-        return JSONResponse({"ok": False, "error": MODEL_UNAVAILABLE}, status_code=503)
+            result = answer_question(STATE["db"], match, body.question, cfg=cfg)
     result["route"] = route
     result["route_method"] = decision["method"]
     _merge_usage(result, decision.get("usage"))
@@ -411,3 +428,54 @@ def ask(body: AskIn):
     if usage.get("calls"):
         ASK.record(usage.get("cost_usd") or 0)
     return result
+
+
+@app.post("/ask")
+def ask(body: AskIn, request: Request):
+    """One follow-up. Employer SQL, market SQL, official guidance, or a refusal.
+
+    A request that accepts text/event-stream gets the same result, plus a progress
+    event each time a real stage starts. Every other request still gets one JSON object.
+    """
+    if not body.question.strip():
+        return JSONResponse({"ok": False, "error": "question is required"}, status_code=400)
+    if not _wants_events(request):
+        try:
+            return _ask_result(body)
+        except ModelNoResponse:
+            return JSONResponse({"ok": False, "error": MODEL_UNAVAILABLE}, status_code=503)
+
+    events = queue.Queue()
+
+    def work():
+        try:
+            result = _ask_result(body, on_progress=lambda event: events.put(("progress", event)))
+        except ModelNoResponse:
+            events.put(("error", MODEL_UNAVAILABLE))
+        except Exception:
+            events.put(("error", "The model did not respond. Try again."))
+        else:
+            events.put(("result", result))
+        finally:
+            events.put(None)
+
+    threading.Thread(target=work, daemon=True).start()
+
+    def generate():
+        while True:
+            item = events.get()
+            if item is None:
+                break
+            kind, payload = item
+            if kind == "progress":
+                yield _event(payload if isinstance(payload, dict) else {"progress": payload})
+            elif kind == "result":
+                yield _event({"result": payload})
+            else:
+                yield _event({"ok": False, "error": payload})
+
+    return StreamingResponse(
+        generate(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

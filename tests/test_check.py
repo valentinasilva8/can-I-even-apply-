@@ -348,6 +348,19 @@ def test_page_posts_check_and_ask(tiny_db, monkeypatch):
     script = (ROOT / "app" / "static" / "page.js").read_text(encoding="utf-8")
     assert 'fetch("/check"' in script
     assert 'fetch("/ask"' in script
+    ask_source = (ROOT / "app" / "main.py").read_text(encoding="utf-8")
+    rules_source = (ROOT / "app" / "rag" / "ask_rules.py").read_text(encoding="utf-8")
+    assert "Choosing where to look" in ask_source
+    assert "Writing a query over " in ask_source
+    assert "Comparing with other companies" in ask_source
+    assert "Searching official pages (RAG)" in ask_source
+    assert "Checking every claim has a source" in rules_source
+    assert "employer_lca holds only " in script
+    assert "How many entry-level H-1Bs did " in script
+    assert "file each year?" in script
+    assert "If my H-1B is selected while I'm on OPT, can I keep working after my OPT ends?" in script
+    assert "What the official government pages say about " in script
+    assert 'classList.add("spinning")' in script
     assert 'fetch("/baselines?"' in script
     assert "a large sponsor" in script
     assert "a regular sponsor" in script

@@ -129,12 +129,14 @@
       <input id="follow-up-note" class="follow-input" type="text" placeholder="Ask about this employer, another company, or the rules.">
       <p class="examples" id="follow-examples"></p>
       <p id="follow-up-status" class="page-status" role="status" hidden></p>
+      <ol id="ask-steps" class="steps" hidden></ol>
       <div id="follow-result" hidden>
         <p id="follow-answer" class="follow-answer" hidden></p>
         <div id="follow-chart" class="chart-row chart-row-single"></div>
         <div id="follow-cites" hidden></div>
         <details id="follow-query" class="follow-query" hidden>
           <summary>See the query</summary>
+          <p id="follow-scope" class="follow-scope" hidden></p>
           <pre id="follow-sql" class="follow-sql"></pre>
         </details>
       </div>
@@ -142,8 +144,10 @@
 
     <section id="rules" class="rules" hidden>
       <details id="rules-details">
-        <summary id="rules-summary"></summary>
-        <p class="rules-sub">What official USCIS and DHS pages say about your situation.</p>
+        <summary id="rules-summary">
+          <span id="rules-title"></span>
+          <span id="rules-line" class="rules-sub"></span>
+        </summary>
         <div id="rules-body"></div>
       </details>
     </section>
