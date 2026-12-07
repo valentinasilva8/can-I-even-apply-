@@ -43,22 +43,23 @@ To run all three tasks against the live site at once: `python scripts/readme_smo
 
 ## How it works
 
-You paste a posting and pick your situation. A quick keyword scan looks for clear phrases first, like "U.S. citizen" or "now or in the future." Then three model runs read the posting at the same time, each one seeing different examples. If they agree, that's the reading. If they disagree, one slower, more careful run breaks the tie, and if it's still unclear, the answer is Unclear instead of a guess. Code, not the model, turns that reading into the verdict, and only the employer's own words can close a posting. If the posting is closed, you see similar companies that do sponsor. If not, you see the company's H-1B history with charts. Either way, you get the official rules for your situation, each with a source. Then you can ask follow-up questions, and a router sends each one to the right tool: SQL over the company's filings, a comparison with other companies, or the official rules.
+You paste a posting and pick your situation. A quick keyword scan looks for clear phrases first, like "U.S. citizen" or "now or in the future." Then three model runs read the posting at the same time, each one seeing different examples. If they agree, that's the reading. If they disagree, one slower, more careful run breaks the tie, and if it's still unclear, the answer is Unclear instead of a guess. Code, not the model, turns that reading into the verdict, and only the employer's own words can close a posting. If the posting is closed, you see similar companies that do sponsor. If not, you see the company's H-1B history with charts. Either way, you get the official rules for your situation through RAG: the agent searches 27 official government pages (USCIS, DHS, ICE, DOL, and the federal student regulation) for the passages that match your situation, and every claim it writes must cite one of them or it is dropped. Then you can ask follow-up questions, and a router sends each one to the right tool: Text2SQL, where the model writes a checked, read-only query over the company's filings; a fixed comparison with other companies hiring for the same role in the same state; or the same RAG search over the official rules.
 
 ```mermaid
+%%{init: {"themeVariables": {"fontSize": "13px"}, "flowchart": {"htmlLabels": false, "nodeSpacing": 30, "rankSpacing": 40}}}%%
 flowchart TD
-  A["You paste a posting<br/>and pick CPT, OPT, or STEM OPT"] --> B["Keyword scan<br/>for clear phrases"]
-  B --> C["3 model runs read it at once"]
-  C -->|they disagree| D["One careful rerun"]
-  C -->|they agree| E["Code decides the verdict"]
+  A[Paste posting, pick CPT, OPT, STEM OPT] --> B[Keyword scan]
+  B --> C[3 parallel model runs]
+  C -->|disagree| D[Careful rerun]
+  C -->|agree| E[Code decides verdict]
   D --> E
-  E -->|Closed| F["Similar companies that sponsor"]
-  E -->|Not closed| G["Company's H-1B history + charts"]
-  E --> H["Official rules, each with a source"]
-  G --> I["Your follow-up question"]
-  I --> J["SQL on the company's filings"]
-  I --> K["Comparison with other companies"]
-  I --> L["Official rules search"]
+  E -->|Closed| F[Companies that sponsor]
+  E -->|Not closed| G[H-1B history and charts]
+  E --> H[Rules via RAG, cited]
+  G --> I[Follow-up router]
+  I --> J[Text2SQL on filings]
+  I --> K[Company comparison]
+  I --> L[Rules via RAG]
 ```
 
 ## What it does
@@ -68,9 +69,10 @@ flowchart TD
 | A verdict: Open, Open with risk, Closed, Not mentioned, or Unclear | A keyword pre-scan plus three parallel model readings. If they disagree, a high-effort rerun; if still unclear, the answer is Unclear, never a guess. Only the employer's own words can close a posting. |
 | The exact line that decided it | Every verdict quotes its evidence from the posting. |
 | The company's H-1B record | 4 years of Department of Labor filings ([2,073,208 certified rows](results/build_fy2023-2026-v2.json), FY2023 to FY2026): filings per year, entry-level share against all sponsors, rank for your role and state, and similar companies that do sponsor when a posting is closed. |
-| Answers to follow-up questions | A router sends each question to employer data (model-written SQL), market comparisons (fixed aggregate query), official rules (retrieval with citations), or a polite refusal. |
+| The official rules for your situation | RAG over 27 official government pages split into 258 passages. Every claim must cite a retrieved passage, or it is dropped. |
+| Answers to follow-up questions | A router sends each question to employer data (Text2SQL, model-written and checked), market comparisons (fixed aggregate query), official rules (RAG with citations), or a polite refusal. |
 
-**Under the hood:** Gemini Flash on Vertex AI for reading and SQL, gemini-embedding-2 for retrieval over [27 official pages](data/corpus/meta.json) ([258 passages](data/corpus/chunks.jsonl)), a read-only SQLite copy of the filings, Vega-Lite charts, FastAPI on Cloud Run with a smoke test that must pass before any deploy gets traffic. Those pages are USCIS, DHS Study in the States, ICE, the Department of Labor, the eCFR student rule, and one Federal Register proclamation.
+**Under the hood:** Gemini Flash on Vertex AI for reading and SQL, gemini-embedding-2 for semantic RAG over [27 official pages](data/corpus/meta.json) ([258 passages](data/corpus/chunks.jsonl)), a read-only SQLite copy of the filings, Vega-Lite charts, FastAPI on Cloud Run with a smoke test that must pass before any deploy gets traffic. Those pages are USCIS, DHS Study in the States, ICE, the Department of Labor, the eCFR student rule, and one Federal Register proclamation.
 
 **How well it works:** [16 of 16](https://github.com/valentinasilva8/can-I-even-apply-/pull/25) correct verdicts on postings it had never seen, after Pfizer's gold label was corrected to a mandatory citizenship line (the scored run recorded 15 of 16 before that correction), and 0 cases of telling a student they could apply when they couldn't ([evals/results.md](evals/results.md)). About $0.02 and 6.4 seconds per check ([open](data/demo_cards/open.json), [open with risk](data/demo_cards/open_with_risk.json), [closed](data/demo_cards/closed.json), [not mentioned](data/demo_cards/not_mentioned.json)).
 
