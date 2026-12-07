@@ -2,8 +2,64 @@
 
 Most job postings never say whether they hire international students. F-1 students apply anyway and find out later. Paste a posting, pick CPT, OPT, or STEM OPT, and this agent tells you whether the posting rules you in or out, quotes the exact line, and shows what the company has actually done with H-1B visas.
 
-**Live app:** https://can-i-apply-jq4klbcf7q-ue.a.run.app · about 10 seconds per check (longer after the site has been idle)
-Not legal advice. Confirm with your school's DSO. Design, evaluation, cost, and risks: [DESIGN.md](DESIGN.md). [Decision log](docs/process/DECISIONS.md).
+**Live app:** https://can-i-apply-jq4klbcf7q-ue.a.run.app
+
+**Design, evaluation, cost, and risks:** [DESIGN.md](DESIGN.md) · [Decision log](docs/process/DECISIONS.md)
+
+## Try it: three tasks
+
+Each check takes about 10 seconds. The first one after the site has been idle can take longer.
+
+### 1. A posting that rules you out
+
+The sample is a real posting: **Summer Intern - Machine Learning and Large Language Models** at **Space Dynamics Laboratory**.
+
+* Next to **Try one**, click **Closed**. This fills the box with the posting and selects **CPT**.
+* Click **Check this posting**.
+* You should see a **Closed** stamp, the headline **This posting rules you out.**, and the quote **Must be a U.S. citizen with the ability to obtain and maintain a U.S. Government security clearance**.
+* No history for the company is shown, because the posting already decided.
+
+### 2. A posting you can apply to, with a risk
+
+The sample is a real posting: **Data Science Intern (Summer 2027)** at **Grainger**.
+
+* Next to **Try one**, click **With a risk**. This fills the box with the posting and selects **CPT**.
+* Click **Check this posting**.
+* You should see an **Open with risk** stamp and the quote **US work authorization required**.
+* Below it, you should see Grainger's H-1B history in plain words, how it compares with other sponsors, two bar charts, and a question to ask the recruiter.
+
+### 3. Follow-up questions on the Grainger card
+
+Stay on the card from task 2. Type each question under **Ask a follow-up** and press Enter.
+
+* `How does Grainger compare with other companies hiring data roles in Illinois?`
+  You should see Grainger's rank among data-role sponsors in Illinois, its entry-level share against the group, and a chart with Grainger highlighted.
+* `How many entry-level H-1Bs did Grainger file each year?`
+  You should see the count for each year from FY2023 to FY2026, a bar chart, and the SQL the agent wrote under **See the query**.
+* `If my H-1B is selected while I'm on OPT, can I keep working after my OPT ends?`
+  You should see a yes under cap-gap, with each claim linked to an official page (USCIS or the eCFR).
+
+To run all three tasks against the live site at once: `python scripts/readme_smoke.py`
+
+## How it works
+
+You paste a posting and pick your situation. A quick keyword scan looks for clear phrases first, like "U.S. citizen" or "now or in the future." Then three model runs read the posting at the same time, each one seeing different examples. If they agree, that's the reading. If they disagree, one slower, more careful run breaks the tie, and if it's still unclear, the answer is Unclear instead of a guess. Code, not the model, turns that reading into the verdict, and only the employer's own words can close a posting. If the posting is closed, you see similar companies that do sponsor. If not, you see the company's H-1B history with charts. Either way, you get the official rules for your situation, each with a source. Then you can ask follow-up questions, and a router sends each one to the right tool: SQL over the company's filings, a comparison with other companies, or the official rules.
+
+```mermaid
+flowchart TD
+  A["You paste a posting<br/>and pick CPT, OPT, or STEM OPT"] --> B["Keyword scan<br/>for clear phrases"]
+  B --> C["3 model runs read it at once"]
+  C -->|they disagree| D["One careful rerun"]
+  C -->|they agree| E["Code decides the verdict"]
+  D --> E
+  E -->|Closed| F["Similar companies that sponsor"]
+  E -->|Not closed| G["Company's H-1B history + charts"]
+  E --> H["Official rules, each with a source"]
+  G --> I["Your follow-up question"]
+  I --> J["SQL on the company's filings"]
+  I --> K["Comparison with other companies"]
+  I --> L["Official rules search"]
+```
 
 ## What it does
 
@@ -14,43 +70,9 @@ Not legal advice. Confirm with your school's DSO. Design, evaluation, cost, and 
 | The company's H-1B record | 4 years of Department of Labor filings ([2,073,208 certified rows](results/build_fy2023-2026-v2.json), FY2023 to FY2026): filings per year, entry-level share against all sponsors, rank for your role and state, and similar companies that do sponsor when a posting is closed. |
 | Answers to follow-up questions | A router sends each question to employer data (model-written SQL), market comparisons (fixed aggregate query), official rules (retrieval with citations), or a polite refusal. |
 
-```mermaid
-flowchart LR
-  P[Posting + CPT/OPT/STEM OPT] --> S[Keyword pre-scan]
-  S --> F[3 parallel readings, low effort]
-  F -->|disagree| H[High-effort rerun]
-  F --> V[Verdict rules]
-  H --> V
-  V -->|Closed| A[Alternatives that sponsor]
-  V -->|otherwise| D[H-1B history + charts]
-  V --> R[Official rules, cited]
-  D --> Q[Follow-up router]
-  Q --> T[Text2SQL on employer data]
-  Q --> M[Market comparison]
-  Q --> G[Rules RAG]
-```
-
 **Under the hood:** Gemini Flash on Vertex AI for reading and SQL, gemini-embedding-2 for retrieval over [27 official pages](data/corpus/meta.json) ([258 passages](data/corpus/chunks.jsonl)), a read-only SQLite copy of the filings, Vega-Lite charts, FastAPI on Cloud Run with a smoke test that must pass before any deploy gets traffic. Those pages are USCIS, DHS Study in the States, ICE, the Department of Labor, the eCFR student rule, and one Federal Register proclamation.
 
 **How well it works:** [16 of 16](https://github.com/valentinasilva8/can-I-even-apply-/pull/25) correct verdicts on postings it had never seen, after Pfizer's gold label was corrected to a mandatory citizenship line (the scored run recorded 15 of 16 before that correction), and 0 cases of telling a student they could apply when they couldn't ([evals/results.md](evals/results.md)). About $0.02 and 6.4 seconds per check ([open](data/demo_cards/open.json), [open with risk](data/demo_cards/open_with_risk.json), [closed](data/demo_cards/closed.json), [not mentioned](data/demo_cards/not_mentioned.json)).
-
-## Try it: three tasks
-
-**1. A posting that rules you out.** Next to **Try one**, click **Closed**, then **Check this posting**.
-You should see a **Closed** stamp, **This posting rules you out.**, and the quote **Must be a U.S. citizen with the ability to obtain and maintain a U.S. Government security clearance**. No history is shown: the posting already decided.
-
-**2. Open, with a risk.** Click **With a risk** (Grainger, CPT), then **Check this posting**.
-You should see an **Open with risk** stamp, the quote **US work authorization required**, Grainger's H-1B history in plain words with how it compares to other sponsors, two bar charts, and a question to ask the recruiter.
-
-**3. Follow-ups on the Grainger card.** Type each under **Ask a follow-up** and press Enter.
-
-| Ask | You should see |
-|---|---|
-| `How does Grainger compare with other companies hiring data roles in Illinois?` | Grainger's rank among data-role sponsors in Illinois, its entry-level share against the group, and a chart with Grainger highlighted. |
-| `How many entry-level H-1Bs did Grainger file each year?` | The count per year, FY2023 to FY2026, a bar chart, and the SQL under **See the query**. |
-| `If my H-1B is selected while I'm on OPT, can I keep working after my OPT ends?` | Yes, under cap-gap: F-1 status and work authorization continue when a cap-subject H-1B petition is pending or approved. Each claim links to an official page (USCIS or the eCFR). |
-
-To check all three at once: `python scripts/readme_smoke.py`
 
 ## Concepts, where they live, and the test that proves it
 
