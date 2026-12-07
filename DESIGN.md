@@ -6,6 +6,7 @@ As an international student applying for internships, one of the things that bot
 Initially my design was rules-based only, but companies word work authorization too differently for keywords alone, so I added an LLM layer.
 
 ```mermaid
+%%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
     A["1 Paste posting"] --> B["2 Keyword scan"]
     B --> C["3 Three classifiers"]
