@@ -17,6 +17,7 @@ def test_prod_config_holds_no_secret_and_uses_vertex():
     assert route_kwargs(cfg) == {"vertex_project": "valentinas-project-ieor4570", "vertex_location": "global"}
     assert model_name(cfg, "chat") == "vertex_ai/gemini-3.8-flash"
     assert model_name(cfg, "embedding") == "vertex_ai/gemini-embedding-2"
+    assert cfg["orchestrator"]["enabled"] is False
 
 
 def test_example_has_placeholders_only():
