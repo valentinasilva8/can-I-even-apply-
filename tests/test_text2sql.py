@@ -106,6 +106,30 @@ def test_answer_builds_a_bar_and_adds_the_lottery_note_for_entry_level(tiny_db):
     assert "Fiscal years: FY2025 to FY2026" in out["chart"]["spec"]["description"]
 
 
+def test_plain_total_names_the_years_and_not_the_second_number():
+    question = "How many entry-level H-1Bs did Grainger file?"
+    years = [2023, 2024, 2025, 2026]
+    single = plain_count_note("Grainger", question, ["n"], [[10]], years)
+    doubled = plain_count_note("Grainger", question, ["n", "filings"], [[10, 10]], years)
+    expected = "Grainger filed 10 entry-level H-1Bs from FY2023 to FY2026."
+    assert single == expected
+    assert doubled == expected
+    assert "all for" not in doubled
+    assert "filings" not in doubled and "n" not in doubled.split()
+    assert plain_count_note("Grainger", question, ["n", "filings"], [[10, 4]], years) == ""
+
+
+def test_plain_two_column_result_names_the_labels():
+    note = plain_count_note(
+        "Grainger",
+        "Which roles did Grainger file for?",
+        ["job_title", "n"],
+        [["Data Scientist", 6], ["Analyst", 4]],
+    )
+    assert note == "Grainger filed 10 H-1Bs: 6 for Data Scientist and 4 for Analyst."
+    assert "job_title" not in note and "_" not in note
+
+
 def test_plain_year_count_states_every_year_without_column_names():
     note = plain_count_note(
         "Grainger",
@@ -175,6 +199,56 @@ def test_missing_price_does_not_call_the_model(tiny_db, monkeypatch):
     out = answer_question(db, match, "How many?", cfg={"llm": {"route": "gemini", "models": {"text2sql": "m"}}})
     assert out["ok"] is False and "no price" in out["error"]
     assert called == []
+
+
+def test_answer_states_a_single_total_across_the_database_years(tiny_db):
+    db = ReadOnlyDB(tiny_db)
+    match = {"status": "found", "family_id": 1, "family_name": "Grainger"}
+
+    def fake(messages):
+        return {"text": json.dumps({
+            "sql": "SELECT COUNT(*) AS n FROM employer_lca WHERE pw_wage_level = 'I'",
+            "chart": "bar", "x": "n", "y": "n", "note": "The column n is 12.",
+        })}
+
+    out = answer_question(
+        db, match, "How many entry-level H-1Bs did Grainger file?", complete_fn=fake,
+    )
+    assert out["note"] == "Grainger filed 12 entry-level H-1Bs from FY2025 to FY2026."
+    assert "all for" not in out["note"] and "_" not in out["note"]
+
+
+def test_unhandled_shape_falls_back_to_the_model_summary(tiny_db, monkeypatch):
+    db = ReadOnlyDB(tiny_db)
+    match = {"status": "found", "family_id": 1, "family_name": "Acme"}
+
+    def fake_sql(messages):
+        return {"text": json.dumps({
+            "sql": (
+                "SELECT fiscal_year, pw_wage_level, COUNT(*) AS n FROM employer_lca "
+                "GROUP BY fiscal_year, pw_wage_level"
+            ),
+            "chart": "bar", "x": "fiscal_year", "y": "n", "note": "pw_wage_level split",
+        })}
+
+    def fake_summary(cfg, step, messages, response_schema=None, **kwargs):
+        return {
+            "text": json.dumps({"answer": "Acme had 15."}),
+            "input_tokens": 1, "output_tokens": 1, "cost_usd": 0.001,
+        }
+
+    monkeypatch.setattr("app.llm.low_effort_within", fake_summary)
+    cfg = {
+        "llm": {"route": "gemini", "models": {"text2sql": "gemini-3.8-flash"}},
+        "prices": {"gemini-3.8-flash": {"input": 1.50, "output": 7.50}},
+        "gemini": {"api_key": "test"},
+    }
+    out = answer_question(
+        db, match, "Break the filings down", complete_fn=fake_sql, cfg=cfg, years=[2025, 2026],
+    )
+    assert out["ok"] is True
+    assert out["note"] == "Acme had 15."
+    assert "pw_wage" not in out["note"]
 
 
 def test_answer_summary_uses_the_low_effort_deadline(monkeypatch):

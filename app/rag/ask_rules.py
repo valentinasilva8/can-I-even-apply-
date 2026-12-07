@@ -30,7 +30,7 @@ def _top_chunks(found, k: int) -> list:
     return (first + rest)[:k]
 
 
-def answer_rules(question: str, index, embed_fn, cfg=None, complete_fn=None, k: int = TOP_K) -> dict:
+def answer_rules(question: str, index, embed_fn, cfg=None, complete_fn=None, k: int = TOP_K, on_progress=None) -> dict:
     found = retrieve(question, index, embed_fn, k=max(k * 3, k))
     hits = _top_chunks(found, k)
     usage = {
@@ -41,6 +41,8 @@ def answer_rules(question: str, index, embed_fn, cfg=None, complete_fn=None, k: 
     }
     citations = []
     if hits and (complete_fn is not None or cfg is not None):
+        if on_progress is not None:
+            on_progress({"progress": "citing", "label": "Checking every claim has a source"})
         written = explain(
             question, "rules", "student", hits, cfg=cfg, complete_fn=complete_fn,
         )

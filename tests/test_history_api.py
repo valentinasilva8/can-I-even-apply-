@@ -163,6 +163,123 @@ def test_ask_stops_at_the_hourly_and_daily_limits(tiny_db, tmp_path, monkeypatch
     ASK.reset()
 
 
+def _events(response):
+    events = []
+    for block in response.text.split("\n\n"):
+        line = next((part for part in block.splitlines() if part.startswith("data:")), "")
+        if line:
+            events.append(json.loads(line[len("data:"):].strip()))
+    return events
+
+
+def test_ask_stream_names_the_compare_steps(tiny_db, tmp_path, monkeypatch):
+    monkeypatch.setattr(M, "load_config", lambda: (_cfg(tiny_db, tmp_path), M.ROOT / "config.prod.yaml"))
+    M.ASK.reset()
+    question = "How does Acme compare with other companies hiring data roles in New York?"
+    with TestClient(M.app) as client:
+        streamed = client.post(
+            "/ask",
+            json={"employer": "Acme", "question": question},
+            headers={"Accept": "text/event-stream"},
+        )
+        plain = client.post("/ask", json={"employer": "Acme", "question": question})
+    assert streamed.status_code == 200
+    assert "text/event-stream" in streamed.headers["content-type"]
+    events = _events(streamed)
+    assert [event.get("label") for event in events if event.get("progress")] == [
+        "Choosing where to look",
+        "Comparing with other companies",
+    ]
+    assert events[-1]["result"]["route"] == "compare"
+    assert plain.headers["content-type"].startswith("application/json")
+    assert plain.json()["route"] == "compare"
+    M.ASK.reset()
+
+
+def test_ask_stream_names_the_text2sql_step(tiny_db, tmp_path, monkeypatch):
+    monkeypatch.setattr(M, "load_config", lambda: (_cfg(tiny_db, tmp_path), M.ROOT / "config.prod.yaml"))
+    M.ASK.reset()
+
+    def fake_route(question, cfg=None, complete_fn=None):
+        return {
+            "route": "employer", "method": "keyword",
+            "usage": {"input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0, "calls": 0},
+        }
+
+    def fake_answer(db, match, question, cfg=None, complete_fn=None, years=None):
+        return {
+            "ok": True, "family_name": "Acme", "sql": "SELECT COUNT(*) AS n FROM employer_lca",
+            "columns": ["n"], "rows": [[15]], "chart": None,
+            "note": "Acme filed 15 H-1Bs from FY2025 to FY2026.",
+        }
+
+    monkeypatch.setattr(M, "choose_route", fake_route)
+    monkeypatch.setattr(M, "answer_question", fake_answer)
+    with TestClient(M.app) as client:
+        employer = client.post(
+            "/ask",
+            json={"employer": "Acme", "question": "How many H-1Bs did Acme file?"},
+            headers={"Accept": "text/event-stream"},
+        )
+    labels = [event.get("label") for event in _events(employer) if event.get("progress")]
+    assert labels == [
+        "Choosing where to look",
+        "Writing a query over Acme's filings (Text2SQL)",
+    ]
+    M.ASK.reset()
+
+
+def test_rules_stream_checks_every_claim(tiny_db, tmp_path, monkeypatch):
+    from app.rag.retrieve import load_index
+
+    monkeypatch.setattr(M, "load_config", lambda: (_cfg(tiny_db, tmp_path), M.ROOT / "config.prod.yaml"))
+    monkeypatch.setattr(M, "get_index", lambda corpus_dir=None: load_index(route="gemini"))
+    M.ASK.reset()
+    order = []
+
+    def fake_retrieve(question, index, embed_fn, k=8):
+        order.append("retrieve")
+        return {"hits": [{
+            "page_id": "uscis-opt",
+            "url": "https://www.uscis.gov/opt",
+            "title": "USCIS",
+            "fetch_date": "2026-12-05",
+            "text": "Optional practical training is permission to work in a related job.",
+            "id": "c1",
+        }], "input_tokens": 1, "output_tokens": 0, "cost_usd": 0}
+
+    def fake_explain(*args, **kwargs):
+        order.append("explain")
+        return {
+            "claims": [{
+                "text": "Optional practical training is permission to work in a related job.",
+                "url": "https://www.uscis.gov/opt",
+                "title": "USCIS",
+                "fetch_date": "2026-12-05",
+                "chunk_id": "c1",
+            }],
+            "input_tokens": 1, "output_tokens": 1, "cost_usd": 0,
+        }
+
+    monkeypatch.setattr("app.rag.ask_rules.retrieve", fake_retrieve)
+    monkeypatch.setattr("app.rag.ask_rules.explain", fake_explain)
+    with TestClient(M.app) as client:
+        rules = client.post(
+            "/ask",
+            json={"employer": "Acme", "question": "What is OPT?"},
+            headers={"Accept": "text/event-stream"},
+        )
+    events = _events(rules)
+    assert [event.get("label") for event in events if event.get("progress")] == [
+        "Choosing where to look",
+        "Searching official pages (RAG)",
+        "Checking every claim has a source",
+    ]
+    assert order == ["retrieve", "explain"]
+    assert events[-1]["result"]["route"] == "rules"
+    M.ASK.reset()
+
+
 def test_no_new_route_ends_in_z():
     paths = [r.path for r in M.app.routes]
     assert "/history" in paths and "/ask" in paths

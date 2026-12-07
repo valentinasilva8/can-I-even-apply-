@@ -387,7 +387,8 @@ function hostLabel(url) {
 
 function fillRules(card) {
   const section = document.getElementById("rules");
-  const summary = document.getElementById("rules-summary");
+  const title = document.getElementById("rules-title");
+  const line = document.getElementById("rules-line");
   const body = document.getElementById("rules-body");
   const details = document.getElementById("rules-details");
   details.open = false;
@@ -402,7 +403,8 @@ function fillRules(card) {
     }
     byUrl[cite.url].claims.push(cite.quoted_claim);
   });
-  summary.textContent = "Rules for " + card.situation + " (" + groups.length + ")";
+  title.textContent = "Rules for " + card.situation + " (" + groups.length + ")";
+  line.textContent = "What the official government pages say about " + card.situation + ", each sentence linked to its source.";
   if (!groups.length) {
     const reason = (card.guidance_skip_reason || "").trim();
     if (reason) body.appendChild(el("p", null, reason));
@@ -453,13 +455,18 @@ function clearFollowResult() {
   const query = document.getElementById("follow-query");
   query.hidden = true;
   query.open = false;
+  const scope = document.getElementById("follow-scope");
+  scope.hidden = true;
+  scope.textContent = "";
   document.getElementById("follow-sql").textContent = "";
   document.getElementById("follow-result").hidden = true;
 }
 
 function showFollowError(message) {
   clearFollowResult();
+  clearAskSteps();
   const status = document.getElementById("follow-up-status");
+  status.classList.remove("spinning");
   status.hidden = false;
   status.textContent = message || "The model did not respond. Try again.";
 }
@@ -494,10 +501,12 @@ function renderFollowCitations(citations) {
 
 function renderFollow(payload, gen) {
   if (gen !== askGeneration) return;
+  hideAskSpinner();
   if (!payload || payload.ok === false) {
     showFollowError(payload && payload.error ? payload.error : "The model did not respond. Try again.");
     return;
   }
+  finishAskSteps();
   const status = document.getElementById("follow-up-status");
   status.hidden = true;
   status.textContent = "";
@@ -522,8 +531,108 @@ function renderFollow(payload, gen) {
   const query = document.getElementById("follow-query");
   query.hidden = !sql;
   query.open = false;
+  const scope = document.getElementById("follow-scope");
+  const who = ((payload.family_name || (lastCard && lastCard.employer_name) || "") + "").trim();
+  const aboutEmployer = payload.route === "employer" || /\bemployer_lca\b/i.test(sql);
+  if (sql && aboutEmployer && who) {
+    scope.hidden = false;
+    scope.textContent = "employer_lca holds only " + who + "'s filings.";
+  } else {
+    scope.hidden = true;
+    scope.textContent = "";
+  }
   document.getElementById("follow-sql").textContent = sql;
   document.getElementById("follow-result").hidden = false;
+}
+
+function clearAskSteps() {
+  const list = document.getElementById("ask-steps");
+  list.replaceChildren();
+  list.hidden = true;
+}
+
+function hideAskSpinner() {
+  document.getElementById("follow-up-status").classList.remove("spinning");
+}
+
+function showAskSpinner() {
+  clearAskSteps();
+  const status = document.getElementById("follow-up-status");
+  status.hidden = false;
+  status.classList.add("spinning");
+  status.textContent = "Looking that up.";
+}
+
+function showAskStep(event) {
+  const list = document.getElementById("ask-steps");
+  const status = document.getElementById("follow-up-status");
+  status.hidden = true;
+  status.classList.remove("spinning");
+  status.textContent = "";
+  const name = String((event && event.progress) || "");
+  if (!name) return;
+  list.hidden = false;
+  list.querySelectorAll("[data-step]").forEach((row) => {
+    if (row.dataset.state === "now") row.dataset.state = "done";
+    paintStep(row);
+  });
+  let item = null;
+  list.querySelectorAll("[data-step]").forEach((row) => {
+    if (row.dataset.step === name) item = row;
+  });
+  const label = event.label || name;
+  if (!item) {
+    item = el("li");
+    item.dataset.step = name;
+    item.appendChild(el("span", { class: "step-icon" }));
+    item.appendChild(el("span", { class: "step-label" }, label));
+    list.appendChild(item);
+  } else {
+    const text = item.querySelector(".step-label");
+    if (text) text.textContent = label;
+  }
+  item.dataset.state = "now";
+  paintStep(item);
+}
+
+function finishAskSteps() {
+  const list = document.getElementById("ask-steps");
+  list.querySelectorAll("[data-step]").forEach((row) => {
+    if (row.dataset.state === "now") row.dataset.state = "done";
+    paintStep(row);
+  });
+  list.hidden = true;
+}
+
+async function readAskEvents(response, gen) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result = null;
+  let failed = "";
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    if (gen !== askGeneration) return null;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    let split = buffer.indexOf("\n\n");
+    while (split >= 0) {
+      const block = buffer.slice(0, split);
+      buffer = buffer.slice(split + 2);
+      const data = block.split("\n").filter((line) => line.startsWith("data:")).map((line) => line.slice(5).trim()).join("");
+      if (data) {
+        let event = null;
+        try { event = JSON.parse(data); } catch (err) { event = null; }
+        if (event && gen === askGeneration) {
+          if (event.progress) showAskStep(event);
+          if (event.result) result = event.result;
+          else if (event.ok === false) failed = event.error || "The model did not respond. Try again.";
+        }
+      }
+      split = buffer.indexOf("\n\n");
+    }
+  }
+  return { result: result, failed: failed };
 }
 
 async function askFollow(question) {
@@ -532,19 +641,42 @@ async function askFollow(question) {
   document.getElementById("follow-up-note").value = text;
   const gen = ++askGeneration;
   clearFollowResult();
+  clearAskSteps();
+  hideAskSpinner();
   const status = document.getElementById("follow-up-status");
-  status.hidden = false;
-  status.textContent = "Looking that up.";
+  status.hidden = true;
+  status.textContent = "";
   const employer = (lastCard && lastCard.employer_name) || "";
   try {
     const response = await fetch("/ask", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
       body: JSON.stringify({ employer: employer, question: text }),
     });
     if (gen !== askGeneration) return;
+    const type = response.headers.get("content-type") || "";
+    if (type.indexOf("text/event-stream") !== -1 && response.ok && response.body) {
+      let parsed = null;
+      try {
+        parsed = await readAskEvents(response, gen);
+      } catch (err) {
+        if (gen !== askGeneration) return;
+        showFollowError("The model did not respond. Try again.");
+        return;
+      }
+      if (!parsed || gen !== askGeneration) return;
+      if (parsed.result) {
+        renderFollow(parsed.result, gen);
+        return;
+      }
+      showFollowError(parsed.failed || "The model did not respond. Try again.");
+      return;
+    }
+    showAskSpinner();
     let payload = null;
     try { payload = await response.json(); } catch (err) { payload = null; }
+    if (gen !== askGeneration) return;
+    hideAskSpinner();
     if (!response.ok || !payload || payload.ok === false) {
       showFollowError(payload && payload.error ? payload.error : "The model did not respond. Try again.");
       return;
@@ -576,9 +708,9 @@ function fillFollow(card) {
   clearFollowResult();
   const employer = card.employer_name || "this employer";
   const questions = [
-    "How many entry-level H-1Bs did " + employer + " file?",
     comparisonQuestion(card),
-    "What do the official pages say about " + card.situation + "?",
+    "How many entry-level H-1Bs did " + employer + " file each year?",
+    "If my H-1B is selected while I'm on OPT, can I keep working after my OPT ends?",
   ];
   questions.forEach((question, index) => {
     if (index) examples.appendChild(el("span", { class: "dot", "aria-hidden": "true" }, "·"));

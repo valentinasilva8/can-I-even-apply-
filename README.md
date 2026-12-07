@@ -27,10 +27,11 @@ The sample is a real posting: **Data Science Intern (Summer 2027)** at **Grainge
 * Click **Check this posting**.
 * You should see an **Open with risk** stamp and the quote **US work authorization required**.
 * Below it, you should see Grainger's H-1B history in plain words, how it compares with other sponsors, two bar charts, and a question to ask the recruiter.
+* Open **Rules for CPT**. You should see what the official government pages say about CPT, each sentence linked to the page it came from. This is the RAG step: the agent searched 27 official pages for passages that match your situation, and it drops any claim it can't cite.
 
 ### 3. Follow-up questions on the Grainger card
 
-Stay on the card from task 2. Type each question under **Ask a follow-up** and press Enter.
+Stay on the card from task 2. Under **Ask a follow-up**, click each of the three suggested questions (or type it and press Enter). While it works, the page shows which tool the agent is using.
 
 * `How does Grainger compare with other companies hiring data roles in Illinois?`
   You should see Grainger's rank among data-role sponsors in Illinois, its entry-level share against the group, and a chart with Grainger highlighted.

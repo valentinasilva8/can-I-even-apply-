@@ -399,8 +399,47 @@ def _label_sentence(name, entry, pairs, kind):
     return f"{head}: {_and([phrase for phrase, _count in labeled])}."
 
 
-def plain_count_note(employer, question, columns, rows):
-    """One sentence from a simple count. Empty when the shape is not a count."""
+def _bare_number(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and float(value).is_integer():
+        return int(value)
+    text = str(value).strip()
+    if text.isdigit():
+        return int(text)
+    return None
+
+
+def _total_sentence(name, total, entry, years):
+    """One count, across the years the database actually holds."""
+    head = _filed(name, total, entry)
+    usable = [year for year in (years or []) if year is not None]
+    if not usable:
+        return f"{head}."
+    return f"{head} from {format_years(usable)}."
+
+
+def _echoes_a_column(raw, columns):
+    label = " ".join(str(raw).split())
+    if not label or "_" in label or _COLUMNISH.search(label):
+        return True
+    names = {(col or "").lower() for col in columns}
+    names.update(name.lower() for name in EMPLOYER_LCA_COLUMNS)
+    names.update(_COUNT_NAMES)
+    return label.lower() in names
+
+
+def plain_count_note(employer, question, columns, rows, years=None):
+    """One sentence from a simple count. Empty when this shape has no sentence.
+
+    A year breakdown names every filing year, including the years with none.
+    A single total names the years those filings come from. A second column of
+    text becomes "6 for Data Scientist and 4 for Analyst". Anything else,
+    including a second number that is not a year, returns nothing so the model
+    can write the sentence from the rows. The sentence never names a column.
+    """
     if not columns or not rows or len(columns) > 2:
         return ""
     numeric = []
@@ -424,7 +463,7 @@ def plain_count_note(employer, question, columns, rows):
     entry = _asks_entry(question)
     if len(columns) == 1:
         total = sum(_whole(row[measure]) for row in rows)
-        return f"{_filed(name, total, entry)}."
+        return _total_sentence(name, total, entry, years)
     dim = 1 - measure
     pairs = [(row[dim], _whole(row[measure])) for row in rows]
     key = (columns[dim] or "").lower()
@@ -440,6 +479,15 @@ def plain_count_note(employer, question, columns, rows):
         return _label_sentence(name, entry, pairs, "wage")
     if key in {"worksite_state", "employer_state"} or all(state_name(raw) for raw, _count in pairs):
         return _label_sentence(name, entry, pairs, "state")
+    bare = [_bare_number(raw) for raw, _count in pairs]
+    if all(number is not None for number in bare):
+        # Two numeric columns, and the second one is not a filing year.
+        # [10, 10] is one total. Two different numbers, or several rows, are not.
+        if len(pairs) == 1 and bare[0] == pairs[0][1] and bare[0] not in FISCAL_YEARS:
+            return _total_sentence(name, pairs[0][1], entry, years)
+        return ""
+    if any(_echoes_a_column(raw, columns) for raw, _count in pairs):
+        return ""
     return _label_sentence(name, entry, pairs, "plain")
 
 
@@ -568,10 +616,10 @@ def answer_question(db, match, question, cfg=None, complete_fn=None, years=None)
     base["columns"] = columns
     base["rows"] = [list(r) for r in rows]
     base["truncated"] = truncated
-    told = plain_count_note(family_name, question, columns, base["rows"])
+    told = plain_count_note(family_name, question, columns, base["rows"], years)
     if told:
         base["note"] = told
-    elif complete_fn is None and cfg is not None and base["rows"]:
+    elif cfg is not None and base["rows"]:
         summary, extra = summarize_rows(family_name, question, columns, base["rows"], cfg)
         _add_usage(base, extra)
         base["note"] = summary or _safe_note(note, columns)
