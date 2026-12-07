@@ -147,8 +147,19 @@ def _parse_calls(resp):
     return out
 
 
-def orchestrator_should_run(verdict, note):
-    """A follow-up note, or a NOT MENTIONED card. Other verdicts stay on fixed SQL."""
+def orchestrator_enabled(cfg):
+    """Off unless config sets orchestrator.enabled to true. A missing key stays off."""
+    block = (cfg or {}).get("orchestrator")
+    return isinstance(block, dict) and block.get("enabled") is True
+
+
+def orchestrator_should_run(verdict, note, cfg=None):
+    """A follow-up note, or a NOT MENTIONED card. Other verdicts stay on fixed SQL.
+
+    Production sets orchestrator.enabled to false, so this returns false there.
+    """
+    if not orchestrator_enabled(cfg):
+        return False
     if (note or "").strip():
         return True
     return verdict == NOT_MENTIONED
@@ -276,7 +287,9 @@ def run_history(db, matcher, req, cfg=None, chooser=None):
         except CostLimit as exc:
             orchestrator_error = str(exc)
             calls = []
-    elif cfg is not None and (req.get("run_orchestrator") or orchestrator_should_run(verdict, note)):
+    elif cfg is not None and orchestrator_enabled(cfg) and (
+        req.get("run_orchestrator") or orchestrator_should_run(verdict, note, cfg)
+    ):
         ran_orchestrator = True
         try:
             calls, usage = choose_with_llm(cfg, summary, note)

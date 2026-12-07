@@ -4,7 +4,7 @@ import json
 from app.data.db import ReadOnlyDB
 from app.data.matcher import Matcher
 from app.llm import CostLimit
-from app.pipeline.orchestrator import RULES, messages_for, run_history
+from app.pipeline.orchestrator import RULES, messages_for, orchestrator_should_run, run_history
 
 
 def _run(tiny_db, chooser, **req):
@@ -123,6 +123,23 @@ def test_over_budget_chooser_leaves_the_required_card(tiny_db):
     assert card["numbers"]["level_i"] == 12
     assert card["optional_tools"] == []
     assert "over $5.00" in card["orchestrator_error"]
+
+
+def test_orchestrator_stays_off_unless_the_config_flag_is_on(tiny_db):
+    assert orchestrator_should_run("NOT MENTIONED", "Compare this with Beta.", {}) is False
+    assert orchestrator_should_run("NOT MENTIONED", "", {"orchestrator": {"enabled": False}}) is False
+    assert orchestrator_should_run("OPEN", "a note", None) is False
+    assert orchestrator_should_run("NOT MENTIONED", "", {"orchestrator": {"enabled": True}}) is True
+    assert orchestrator_should_run("OPEN", "a note", {"orchestrator": {"enabled": True}}) is True
+    assert orchestrator_should_run("OPEN", "", {"orchestrator": {"enabled": True}}) is False
+
+    db = ReadOnlyDB(tiny_db)
+    card = run_history(db, Matcher(db), {
+        "employer": "Acme", "category": "silent", "verdict": "NOT MENTIONED",
+        "student_note": "Compare this with Beta.", "run_orchestrator": True,
+    }, cfg={"orchestrator": {"enabled": False}})
+    assert card["optional_tools"] == []
+    assert card["orchestrator_error"] == ""
 
 
 def test_prompt_has_no_em_dash():

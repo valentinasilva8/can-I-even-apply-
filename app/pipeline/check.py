@@ -430,7 +430,7 @@ def check_posting(db, matcher, cfg, posting, situation, student_note="", *,
 
     optional = []
     more_context = []
-    ran_orchestrator = orchestrator_should_run(verdict.verdict, note)
+    ran_orchestrator = orchestrator_should_run(verdict.verdict, note, cfg)
     if ran_orchestrator:
         summary_for_model = _summary(route, verdict.verdict, category, match, role, state, history)
         calls = []

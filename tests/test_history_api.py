@@ -108,7 +108,9 @@ def test_not_mentioned_and_a_student_note_run_the_orchestrator(tiny_db, tmp_path
         steps.append(step)
         return {"text": "", "tool_calls": [], "input_tokens": 1, "output_tokens": 1, "cost_usd": 0.0}
 
-    monkeypatch.setattr(M, "load_config", lambda: (_cfg(tiny_db, tmp_path), M.ROOT / "config.prod.yaml"))
+    cfg = _cfg(tiny_db, tmp_path)
+    cfg["orchestrator"] = {"enabled": True}
+    monkeypatch.setattr(M, "load_config", lambda: (cfg, M.ROOT / "config.prod.yaml"))
     monkeypatch.setattr("app.llm.complete", fake)
     with TestClient(M.app) as client:
         silent = client.post("/history", json={

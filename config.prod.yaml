@@ -30,6 +30,10 @@ prices:
   gemini-3.5-flash-lite: {input: 0.30, output: 2.50}
   gemini-embedding-2: {input: 0.20, output: 0.0}
 
+# The optional-tool model. Off in production: a note or a NOT MENTIONED card stays on fixed SQL.
+orchestrator:
+  enabled: false
+
 # Per Cloud Run instance. A call over either limit returns an error and does not call the model.
 ask:
   max_calls_per_hour: 150
