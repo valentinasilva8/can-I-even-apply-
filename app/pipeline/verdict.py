@@ -40,7 +40,7 @@ EXCLUDES_NOTE = "This posting excludes students on F-1 visas (including OPT and 
 NO_SPONSOR_CARD = (
     "You can likely work here on OPT or CPT, but they will not sponsor an H-1B later."
 )
-PLATFORM_WELCOME_NOTE = "This welcome comes only from the Handshake badge."
+PLATFORM_WELCOME_NOTE = "This welcome comes only from the platform's AI summary."
 
 
 def not_mentioned_context(n, role_family, state, years) -> str:

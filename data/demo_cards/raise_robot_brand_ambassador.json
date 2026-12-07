@@ -7,7 +7,7 @@
   },
   "category": "explicitly_welcomes",
   "evidence_source": "platform_field",
-  "platform_only_note": "This welcome comes only from the Handshake badge.",
+  "platform_only_note": "This welcome comes only from the platform's AI summary.",
   "situation": "OPT",
   "situation_warnings": [],
   "role_title": "Onsite Robot Brand Ambassador (Hypercare)",
@@ -68,7 +68,7 @@
   ],
   "guidance_skip_reason": "",
   "more_context": [],
-  "ask_recruiter": "Ask the recruiter to confirm the Handshake sponsorship badge. It is not in the job description.",
+  "ask_recruiter": "Ask the recruiter to confirm the platform's AI summary. It is not in the job description.",
   "reasoning_effort": "low",
   "run_agreement": {
     "runs": 3,

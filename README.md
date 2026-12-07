@@ -73,6 +73,14 @@ flowchart TD
 | The official rules for your situation | RAG over 27 official government pages split into 258 passages. Every claim must cite a retrieved passage, or it is dropped. |
 | Answers to follow-up questions | A router sends each question to employer data (Text2SQL, model-written and checked), market comparisons (fixed aggregate query), official rules (RAG with citations), or a polite refusal. |
 
+| Label | What it means | Wording you see |
+|---|---|---|
+| Open | The posting welcomes international applicants, in the employer's words or from a platform's AI summary that the posting does not contradict. | The stamp says Open. A summary-only welcome adds "This welcome comes only from the platform's AI summary." |
+| Open with risk | You can likely start, but the posting limits it. | For work authorization: the quote "US work authorization required". For no sponsorship: "You can likely work here on OPT or CPT, but they will not sponsor an H-1B later." CPT adds the return-offer warning. OPT and STEM OPT add that the job would likely end when OPT ends. |
+| Closed | The employer's own words rule you out. | Citizenship or clearance quotes the line, such as "Must be a U.S. citizen". Excluding F-1 students: "This posting excludes students on F-1 visas (including OPT and CPT)." |
+| Not mentioned | The posting says nothing about sponsorship, OPT, or CPT. Preferred clearance counts as silence. | "This posting doesn't mention sponsorship, OPT, or CPT." History, when we have it, is context only. |
+| Unclear | The readings disagreed, the model failed, or the only restriction came from a platform summary. We do not guess. | The stamp says Unclear. |
+
 **Under the hood:** Gemini Flash on Vertex AI for reading and SQL, gemini-embedding-2 for semantic RAG over [27 official pages](data/corpus/meta.json) ([258 passages](data/corpus/chunks.jsonl)), a read-only SQLite copy of the filings, Vega-Lite charts, FastAPI on Cloud Run with a smoke test that must pass before any deploy gets traffic. Those pages are USCIS, DHS Study in the States, ICE, the Department of Labor, the eCFR student rule, and one Federal Register proclamation.
 
 **How well it works:** [16 of 16](https://github.com/valentinasilva8/can-I-even-apply-/pull/25) correct verdicts on postings it had never seen, after Pfizer's gold label was corrected to a mandatory citizenship line (the scored run recorded 15 of 16 before that correction), and 0 cases of telling a student they could apply when they couldn't ([evals/results.md](evals/results.md)). About $0.02 and 6.4 seconds per check ([open](data/demo_cards/open.json), [open with risk](data/demo_cards/open_with_risk.json), [closed](data/demo_cards/closed.json), [not mentioned](data/demo_cards/not_mentioned.json)).

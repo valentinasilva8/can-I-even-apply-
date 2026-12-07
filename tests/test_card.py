@@ -130,7 +130,7 @@ def test_fixture_stories_the_ui_needs():
     assert grainger.history.legal_names == ["W.W. Grainger, Inc."]
     assert grainger.evidence.source == "platform_field"
     assert grainger.evidence.quote == "US work authorization required"
-    assert "Handshake summary" in grainger.platform_only_note
+    assert "platform's AI summary" in grainger.platform_only_note
     assert grainger.history_strength == STRONG
     assert grainger.history_purpose == "explains_wording"
     assert grainger.situation == "CPT" and grainger.situation_warnings

@@ -7,7 +7,7 @@
   },
   "category": "authorized_to_work_only",
   "evidence_source": "platform_field",
-  "platform_only_note": "This line is a Handshake summary, not the employer's own words. The job description does not mention sponsorship, OPT, or CPT, so this is not a hard block.",
+  "platform_only_note": "This line is the platform's AI summary, not the employer's own words. The job description does not mention sponsorship, OPT, or CPT, so this is not a hard block.",
   "situation": "CPT",
   "situation_warnings": [
     {

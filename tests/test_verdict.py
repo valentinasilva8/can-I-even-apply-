@@ -171,7 +171,7 @@ def test_authorization_does_not_contradict_a_platform_welcome():
     )
     assert from_rule.verdict == OPEN
     assert from_rule.evidence_source == "platform_field"
-    assert "Handshake badge" in from_rule.note
+    assert "platform's AI summary" in from_rule.note
     assert from_rule.reason == "explicit_welcome"
     from_model = combine(
         rule("authorized_to_work_only", source="employer_text"),
@@ -180,7 +180,7 @@ def test_authorization_does_not_contradict_a_platform_welcome():
     )
     assert from_model.verdict == OPEN
     assert from_model.evidence_source == "platform_field"
-    assert "Handshake badge" in from_model.note
+    assert "platform's AI summary" in from_model.note
     contradicted = combine(
         rule("no_sponsorship_offered"),
         llm("explicitly_welcomes", source="platform_field"),

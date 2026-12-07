@@ -72,7 +72,7 @@ ASK_RECRUITER = {
     NOT_MENTIONED: "Do you hire students on {situation}, and will you sponsor an H-1B later?",
     "UNCLEAR": "Is this role open to students on {situation}, and will you sponsor an H-1B?",
 }
-PLATFORM_ASK = "Can you confirm the Handshake sponsorship badge? It is not in the job description."
+PLATFORM_ASK = "Can you confirm the platform's AI summary? It is not in the job description."
 
 
 class CheckFailed(RuntimeError):
