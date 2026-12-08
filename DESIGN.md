@@ -19,13 +19,13 @@ flowchart TD
 ```
 
 1. The user pastes a job posting and picks their current work authorization type. It returns one of the labels {OPEN, OPEN WITH RISK, CLOSED, NOT MENTIONED, or UNCLEAR} and quoted sentence it used to decide 
-2. Keywords flag phrases like "now or in the future" or "US citizen" before any model runs. Initially my design was rules-based only but since companies word these terms differently I added an LLM layer
+2. Keywords flag phrases like "now or in the future" or "US citizen" before the model runs. Initially my design was rules-based only but since companies word these terms differently I added an LLM layer
 3. Each classifier sees different dev-set examples so they can disagree. Ties get more effort (dynamic reasoning)
 4. Final call is made by a deterministic combiner that contains guardrails
-5. CLOSED shows similar companies that sponsor nearby as alternatives. Other labels display the company’s historical data on sponsorship and how they compare to others. 
-6. RAG to find official rules for user’s situation. 258 embedded chunks of government pages. Every claim cites source chunk.
-7. A cheap model sends each follow-up question to one of three tools.
-8. Company history questions write one SELECT on that employer's rows (Text2SQL). Markey comparison uses fixed SQL. Policy rules go back to RAG.
+5. CLOSED shows similar companies that sponsor nearby as alternatives. Other labels display the company’s historical data on sponsorship and how they compare to others
+6. RAG to find official rules for user’s situation. 258 embedded chunks of government pages. Every claim cites source chunk
+7. A cheap model sends each follow-up question to one of three tools
+8. Company history questions write one SELECT on that employer's rows (Text2SQL). Market comparison uses fixed SQL. Policy rules go back to RAG.
 
 ## Evaluation
 I built my own test dataset from real postings across different job platforms.
@@ -43,7 +43,7 @@ Depending on the verdict, a check costs between $0.016 and $0.025, and a follow-
 2- Closed postings skip the history and rules
 3- Comparisons between companies don't call the model (fixed SQL)
 4- A cheaper model handles follow-up routing, since sorting questions into three tools is an easy task
-5- Next step could be to enable prompt caching for repeated system instructions. 
+Next step could be to enable prompt caching for repeated system instructions. 
 
 ## Metrics
 1. Wrong "you can apply" rate = sampled OPEN or OPEN WITH RISK verdicts I re-label as CLOSED ÷ all sampled. I'd re-label 50 random ones each week, and two or more wrong would mean something changed.
