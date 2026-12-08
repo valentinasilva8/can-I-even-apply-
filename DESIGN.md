@@ -1,57 +1,58 @@
 ## User story
 
-As an international student applying for internships, one of the things that bothered me the most was spending more time scanning job postings looking for one line about work authorization than on the applications themselves. In most of the postings the language was either unclear, or there was nothing at all. So I thought it would be useful to build a tool called “Can I even apply?” targeted to internationals on the job hunt. The goal was to find out whether a posting mentions work authorization at all, and when there’s none, to display the company’s historical data on visa sponsorship so that the user can decide whether it’s worth applying.
+When looking through job postings as an international student, the majority of my time was spent reading through job postings to see if they mentioned anything about work authorization. Most postings either didn’t include any information on this topic or used very unclear language. So I built “Can I even apply?” to show international job seekers if a particular posting even addresses the issue. If not, the site then shows the user the company’s previous visa sponsorship decisions to assist them in deciding whether it's worth applying. 
+
 
 ## Design
 
 ```mermaid
 %%{init: {"flowchart": {"htmlLabels": false}}}%%
 flowchart TD
-    A["1 Paste posting"] --> B["2 Keyword scan"]
-    B --> C["3 Three classifiers"]
+    A["1 Paste job"] --> B["2 Keyword scan"]
+    B --> C["3 3 classifiers"]
     C --> D["4 Combiner"]
     D -->|CLOSED| E["5a Similar sponsors"]
     D -->|Other labels| F["5b H-1B history"]
-    E --> G["6 Rules RAG"]
+    E --> G["6 RAG"]
     F --> G
-    G --> H["7 Follow-up router"]
-    H --> I["8 Three tools"]
+    G --> H["7 Follow-ups"]
+    H --> I["8 3 tools"]
 ```
 
-1. The user pastes a job posting and picks their current work authorization type. It returns one of the labels {OPEN, OPEN WITH RISK, CLOSED, NOT MENTIONED, or UNCLEAR} and quoted sentence it used to decide 
-2. Keywords flag phrases like "now or in the future" or "US citizen" before the model runs. Initially my design was rules-based only but since companies word these terms differently I added an LLM layer
-3. Each classifier sees different dev-set examples so they can disagree. Ties get more effort (dynamic reasoning)
-4. Final call is made by a deterministic combiner that contains guardrails
-5. CLOSED shows similar companies that sponsor nearby as alternatives. Other labels display the company’s historical data on sponsorship and how they compare to others
+1.The user pastes in a job posting and selects their current work authorization status. The app applies one of the following labels with an explanation to the user; OPEN, OPEN WITH RISK, CLOSED, NOT MENTIONED or UNCLEAR.
+2. Prior to running any model on the text some keywords are checked for to flag potential issues. Originally I was going to use only rules to perform this task but since companies use various wordings I added an LLM component.
+3. The 3 classifiers are shown different examples from my labeled set so they may come to different conclusions. In the case of a tie the more effort is expended to make a decision
+4. The final decision is made by a hard coded combiner with guardrails
+5. If the decision is CLOSED other companies in the area that sponsor employees are identified for the user. With the other labels historical data on the company is retrieved and compared to other companies
 6. RAG to find official rules for user’s situation. 258 embedded chunks of government pages. Every claim cites source chunk
-7. A cheap model sends each follow-up question to one of three tools
-8. Company history questions write one SELECT on that employer's rows (Text2SQL). Market comparison uses fixed SQL. Policy rules go back to RAG.
+7. Cheap model to send each follow up to their respective tools
+8. Company history questions are answered using Text2SQL (one SELECT on that employer's rows).  Fixed SQL statements are used to compare company to peers in the market. General rules related questions go back to RAG.
 
 ## Evaluation
-I built my own test dataset from real postings across different job platforms.
-I collected every sentence mentioning work authorization and manually labeled 196 of them into six categories (from "explicitly welcomes" to "excludes F-1 students”) and then labeled their postings, which sometimes were tricky to define. One wrote that it "may not support future H-1B" sponsorship which made me question whether "we don't sponsor" and "we won't ever sponsor" should be treated as the same thing. Since CPT/OPT let students work for a while without the need for sponsorship, a company that doesn't sponsor for a role can still sponsor someone later as they grow there. On the other hand, a company that won't support a future visa won't hire anyone who will ever need one, and every F-1 student eventually does. So I labeled that CLOSED and made it a rule that any wording about future sponsorship closes a posting. 
+I created my own test data using job postings found on various websites.
+I first divided 145 sentences referring to work authorization into one of 6 categories ranging from ‘explicitly welcomes’ to ‘excludes F-1 students’, which sometimes were tricky to define. One posting mentioned they may not sponsor an H-1B visa in the future so I had to decide if ‘we don’t sponsor’ should be interpreted the same as ‘we will never sponsor’. Since a company has no effect on an individual’s ability to do CPT or OPT to work, a company is free to not sponsor an individual for one position and later sponsor them for another. Conversely, a company that states they will never sponsor an employee to work in the U.S. with any type of visa would never hire an individual who would fall into that category. Therefore I considered postings with language regarding future visa sponsorship to mean the company would not consider hiring an F-1 student and classified those ‘CLOSED’.
 
-Then I split the data into a 196 case development set and a 16 cases holdout test set.
-The first I used while building to fix rules as responses came back wrong. The second was the actual test dataset with 16 postings the system had never seen. It got all 16 right, which was a big improvement from using keywords alone which had previously missed a clearance requirement and a line hidden in an equal opportunity paragraph. In both sets, it never told anyone they could apply when they couldn't, which was the main error I wanted to avoid. 
+132 sentences + 64 labeled postings made 196 cases that were used to correct rules based on incorrect classifications (excluding the 13 used by the classifiers). I later used new 16 unseen sample postings to test. The system correctly classified all 16 samples as opposed to previously misclassifying samples using keywords only.
 
 
 ## Token cost
 
-Depending on the verdict, a check costs between $0.016 and $0.025, and a follow-up question about $0.002. The amount of input tokens coming from the postings was driving all the costs, so I aimed to cut costs in 4 ways: 
+The price of each check is between $0.016 and $0.025 depending on the verdict. The costs were mostly associated with the amount of input tokens, but I aimed to cut costs in the following areas:
 
-1- The runs use low effort unless they disagree
-2- Closed postings skip the history and rules
-3- Comparisons between companies don't call the model (fixed SQL)
-4- A cheaper model handles follow-up routing, since sorting questions into three tools is an easy task
-Next step could be to enable prompt caching for repeated system instructions. 
+1- Most runs use low effort unless models disagree
+2- With ‘closed’ postings there is no need to explain the history of the company
+3- Comparisons between companies use a fixed SQL and no model is needed
+4- Rerouting the questions to three different tools to perform the follow up work could be done using a cheaper model
 
 ## Metrics
-1. Wrong "you can apply" rate = sampled OPEN or OPEN WITH RISK verdicts I re-label as CLOSED ÷ all sampled. I'd re-label 50 random ones each week, and two or more wrong would mean something changed.
-2. Suspicious pair rate = flagged OPEN verdicts (like a company with zero H-1B filings, or a verdict based only on a job-board badge) ÷ all OPEN verdicts. I'd review these first.
-3. Disagreement and UNCLEAR rates = checks where the three runs disagreed, and UNCLEAR verdicts, each ÷ all checks. A rise in either means the model or the way companies write postings is changing.
-4. Usage and operations = postings per visit and one-week return rate. Speed, failure rate and cost per check.
+1. Wrong "you can apply" rate = sampled OPEN or OPEN WITH RISK verdicts I re-label as CLOSED over all sampled. I'd re-label 50 random ones each week, and if more than 2 of these 50 had been erroneously labeled I'd investigate. 
 
+2.“Suspicious pair rate” is the ratio of “OPEN” verdicts determined to be suspicious to all “OPEN” verdicts (like "OPEN" coming from a company with zero H-1B filings)
+
+3.Increases in either the ‘Disagreement’ or ‘UNCLEAR’ rate would signify the method used by companies to post jobs is changing
+
+4.Other measures could include the average number of jobs posted per visit to the site and the percentage of users returning in a week’s time. 
 
 ## Risks
-One of the biggest risks was cutting the rules in half while dividing the chunks in the RAG, so I split them at their numbers to keep all of them whole. Another risk was the model making up rankings for the market comparison follow ups, so I made those questions skip the LLM and rely on a fixed query. Lastly, saying that company x filled 90 visa applications doesn’t tell people much without context. My first summary said Grainger files more H-1Bs than 99.3% of sponsors, which was massively overselling it. Most sponsors only file one or two petitions, so any regular sponsor lands in the top 1% which was making Grainger look overly friendly for new grads right before I found that only 2.7% of its filings were entry level. Since most of my user base are students targeting entry-level roles, I decided to show them the entry-level share among total filings and the company's rank for their role in their state.
+While dividing the chunks in the RAG, I was scared that the same rule would end up in different segments, so I separated them at the numbers to keep them all intact. Another risk was having the model invent rank order lists to compare to other companies in the market. To mitigate this I made those questions bypass the LLM and use a hard coded query. Lastly, stating company X filed 90 H-1B applications gives very little information to users. In one of my initial summaries I stated Grainger files more H-1Bs than 99.3% of other companies. Very few companies file more than 1 or 2 of these applications so from a student’s point of view Grainger looks very generous in filing H-1Bs for recent graduates when in reality only 2.7% of their filings were entry-level. So I began showing users the percentage of each company’s filings that were for entry-level roles and that company’s rank in that occupation in the job's state.
 
