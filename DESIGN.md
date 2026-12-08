@@ -42,22 +42,22 @@ I first divided 145 sentences referring to work authorization into one of 6 cate
 
 ## Token cost
 
-The price of each check is between $0.016 and $0.025 depending on the verdict. The costs were mostly associated with the amount of input tokens, but I aimed to cut costs in the following areas:
+The price of each check is between $0.016 and $0.025 depending on the verdict. The costs were mostly associated with the amount of input tokens, but I tried to reduce costs in the following areas:
 
-1. Most runs use low effort unless models disagree.
-2. With ‘closed’ postings there is no need to explain the history of the company.
-3. Comparisons between companies use a fixed SQL and no model is needed.
-4. Rerouting the questions to three different tools to perform the follow up work could be done using a cheaper model.
+1. Most runs use low effort unless models disagree
+2. For ‘closed’ postings there is no need to explain company's history to user
+3. Comparisons between companies use a fixed SQL and no model is needed
+4. For the follow ups, rerouting used a cheaper model 
 
 ## Metrics
 
-1. Wrong "you can apply" rate = sampled OPEN or OPEN WITH RISK verdicts I re-label as CLOSED over all sampled. I'd re-label 50 random ones each week, and if more than 2 of these 50 had been erroneously labeled I'd investigate.
+1. Wrong "you can apply" rate = I would randomly select 50 of the ‘OPEN’ or ‘OPEN WITH RISK’ verdicts each week and if I re-labeled more than 2 as ‘CLOSED’ I'd investigate. RELABELED sampled OPEN or OPEN WITH RISK over all sampled
 
-2. “Suspicious pair rate” is the ratio of “OPEN” verdicts determined to be suspicious to all “OPEN” verdicts (like "OPEN" coming from a company with zero H-1B filings).
+2. “Suspicious pair rate” is the ratio of “OPEN” verdicts determined to be suspicious over all “OPEN” verdicts (such as "OPEN" coming from a company with zero H-1B filings)
 
-3. Increases in either the ‘Disagreement’ or ‘UNCLEAR’ rate would signify the method used by companies to post jobs is changing.
+3. Increases in either the ‘Disagreement’ or ‘UNCLEAR’ rate would signify the method used by companies to post jobs is changing
 
-4. Other measures could include the average number of jobs posted per visit to the site and the percentage of users returning in a week’s time.
+4. Other measures could include the average number of jobs posted per visit to the site and the percentage of users returning in a week’s time
 
 ## Risks
 While dividing the chunks in the RAG, I was scared that the same rule would end up in different segments, so I separated them at the numbers to keep them all intact. Another risk was having the model invent rank order lists to compare to other companies in the market. To mitigate this I made those questions bypass the LLM and use a hard coded query. Lastly, stating company X filed 90 H-1B applications gives very little information to users. In one of my initial summaries I stated Grainger files more H-1Bs than 99.3% of other companies. Very few companies file more than 1 or 2 of these applications so from a student’s point of view Grainger looks very generous in filing H-1Bs for recent graduates when in reality only 2.7% of their filings were entry-level. So I began showing users the percentage of each company’s filings that were for entry-level roles and that company’s rank in that occupation in the job's state.
